@@ -34,7 +34,7 @@ composer require --dev infection/infection testo/bridge-infection
 }
 ```
 
-Для сбора покрытия понадобится расширение PCOV или XDebug. О настройке расширений и компромиссах между ними подробно написано на странице <plugin>Codecov</plugin>.
+Для сбора покрытия понадобится расширение turbocov, PCOV или XDebug. О настройке расширений и компромиссах между ними подробно написано на странице <plugin>Codecov</plugin>.
 
 Дальше запускайте мутационное тестирование как обычно — через [плагин для IDE](https://plugins.jetbrains.com/plugin/28650-infection) или из консоли:
 

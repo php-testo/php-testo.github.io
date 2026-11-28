@@ -35,7 +35,7 @@ In Infection's configuration (usually `infection.json`), just declare that tests
 }
 ```
 
-Coverage requires the PCOV or XDebug extension. See the <plugin>Codecov</plugin> page for setup details and the trade-offs between the two.
+Coverage requires the turbocov, PCOV or XDebug extension. See the <plugin>Codecov</plugin> page for setup details and the trade-offs between them.
 
 Then run mutation testing as usual — through the [JetBrains IDE plugin](https://plugins.jetbrains.com/plugin/28650-infection) or from the console:
 
