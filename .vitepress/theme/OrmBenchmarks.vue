@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useData } from 'vitepress'
 import { data as runs, type Run, type ScenarioGroup } from './orm-benchmarks.data'
+import HistoryChart from './HistoryChart.vue'
 
 const { lang } = useData()
 
@@ -38,7 +39,6 @@ const TEXT = {
     memory: 'Memory',
     memoryHint: 'Peak memory of the process loading all 10 000 posts.',
     history: 'History',
-    historySoon: 'The charts comparing runs appear once a second run is published.',
     historyTime: 'Overall time',
     historyTimeHint: 'Geometric mean of the time relative to hand-written PDO across all scenarios, for every published run. Lower is better. Click a point to open the run.',
     historyMemory: 'Memory',
@@ -94,7 +94,6 @@ const TEXT = {
     memory: 'Память',
     memoryHint: 'Пик памяти процесса, загружающего все 10 000 постов.',
     history: 'История',
-    historySoon: 'Графики сравнения прогонов появятся, когда будет опубликован второй прогон.',
     historyTime: 'Итоговое время',
     historyTimeHint: 'Среднее геометрическое времени относительно ручного PDO по всем сценариям для каждого опубликованного прогона. Меньше — лучше. Клик по точке открывает прогон.',
     historyMemory: 'Память',
@@ -326,15 +325,13 @@ function historyChart(value: Value, baseline: (r: Run, db: string) => number | n
     })),
   }
 }
-const charts = computed(() => [
-  {
-    key: 'time',
+const history = computed(() => ({
+  time: {
     title: t.value.historyTime,
     hint: t.value.historyTimeHint,
     chart: historyChart(score, () => 1, v => `${v.toFixed(1)}×`),
   },
-  {
-    key: 'memory',
+  memory: {
     title: t.value.historyMemory,
     hint: t.value.historyMemoryHint,
     chart: historyChart(
@@ -343,7 +340,9 @@ const charts = computed(() => [
       formatBytes,
     ),
   },
-])
+}))
+// The history of a chart opens under it on demand.
+const historyOpen = ref({ time: false, memory: false })
 
 function formatTime(us: number): string {
   if (us >= 1000) return `${(us / 1000).toFixed(2)} ms`
@@ -416,7 +415,13 @@ function formatDate(iso: string): string {
           · {{ db.machine.runner ?? db.machine.os }} · PHP {{ db.machine.php }}
         </p>
 
-        <h3 class="section">{{ t.summary }}</h3>
+        <div class="section-head">
+          <h3 class="section">{{ t.summary }}</h3>
+          <button v-if="history.time.chart" class="history-toggle" :class="{ active: historyOpen.time }" :aria-expanded="historyOpen.time" @click="historyOpen.time = !historyOpen.time">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 15l4-4 3 3 5-6" /></svg>
+            {{ t.history }}
+          </button>
+        </div>
         <p class="hint">{{ t.summaryHint }}</p>
         <div class="bars">
           <div v-for="r in ranking" :key="r.id" class="bar-row">
@@ -425,6 +430,14 @@ function formatDate(iso: string): string {
             <span class="bar-value">{{ r.score.toFixed(2) }}×</span>
           </div>
         </div>
+        <HistoryChart
+          v-if="historyOpen.time && history.time.chart"
+          :chart="history.time.chart"
+          :title="history.time.title"
+          :hint="history.time.hint"
+          :active="index"
+          @select="index = $event"
+        />
 
         <h3 class="section">{{ t.matrix }}</h3>
         <p class="hint">{{ t.matrixHint }}</p>
@@ -526,7 +539,13 @@ function formatDate(iso: string): string {
       </template>
 
       <template v-if="db && memory.rows.length">
-        <h3 class="section">{{ t.memory }}</h3>
+        <div class="section-head">
+          <h3 class="section">{{ t.memory }}</h3>
+          <button v-if="history.memory.chart" class="history-toggle" :class="{ active: historyOpen.memory }" :aria-expanded="historyOpen.memory" @click="historyOpen.memory = !historyOpen.memory">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 15l4-4 3 3 5-6" /></svg>
+            {{ t.history }}
+          </button>
+        </div>
         <p class="hint">{{ t.memoryHint }}</p>
         <div class="bars with-baseline">
           <div v-if="memory.baseline" class="baseline" :style="{ '--at': memory.baseline.at / 100 }">
@@ -541,52 +560,16 @@ function formatDate(iso: string): string {
             </span>
           </div>
         </div>
+        <HistoryChart
+          v-if="historyOpen.memory && history.memory.chart"
+          :chart="history.memory.chart"
+          :title="history.memory.title"
+          :hint="history.memory.hint"
+          :active="index"
+          @select="index = $event"
+        />
       </template>
 
-      <template v-if="db">
-        <h3 class="section">{{ t.history }} · {{ db.label }}</h3>
-        <p v-if="!charts[0].chart" class="hint">{{ t.historySoon }}</p>
-        <template v-for="c in charts" :key="c.key">
-          <template v-if="c.chart">
-            <h4 class="chart-title">{{ c.title }}</h4>
-            <p class="hint">{{ c.hint }}</p>
-            <svg class="chart" :viewBox="`0 0 ${c.chart.W} ${c.chart.H}`" role="img" :aria-label="c.title">
-              <g v-for="tick in c.chart.ticks" :key="tick.y">
-                <line :x1="c.chart.L" :x2="c.chart.W - c.chart.R" :y1="tick.y" :y2="tick.y" class="grid" />
-                <text :x="c.chart.L - 6" :y="tick.y + 4" text-anchor="end" class="axis">{{ tick.label }}</text>
-              </g>
-              <g v-for="col in c.chart.columns" :key="col.index" class="column" @click="index = col.index">
-                <line :x1="col.x" :x2="col.x" :y1="c.chart.T" :y2="c.chart.H - c.chart.B" :class="col.active ? 'cursor' : 'grid'" />
-                <text :x="col.x" :y="c.chart.H - c.chart.B + 18" text-anchor="middle" class="axis" :class="{ strong: col.active }">{{ col.label }}</text>
-              </g>
-              <g v-for="line in c.chart.lines" :key="line.id">
-                <polyline
-                  :points="line.points.map(p => `${p.x},${p.y}`).join(' ')"
-                  fill="none"
-                  stroke-width="2"
-                  :stroke-dasharray="line.dashed ? '6 4' : undefined"
-                  :style="{ stroke: line.color }"
-                />
-                <circle
-                  v-for="p in line.points"
-                  :key="p.index"
-                  :cx="p.x"
-                  :cy="p.y"
-                  :r="p.index === index ? 5 : 3.5"
-                  :style="{ fill: line.color }"
-                  class="point"
-                  @click="index = p.index"
-                ><title>{{ p.text }}</title></circle>
-              </g>
-            </svg>
-            <div class="legend">
-              <span v-for="line in c.chart.lines" :key="line.id">
-                <span class="dot" :class="{ dashed: line.dashed }" :style="{ background: line.color }" /> {{ line.label }}
-              </span>
-            </div>
-          </template>
-        </template>
-      </template>
     </template>
 
     <Teleport to="body">
@@ -665,6 +648,40 @@ button.active {
   margin-top: 40px;
 }
 
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 40px;
+}
+
+.section-head .section {
+  margin: 0;
+}
+
+.history-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+}
+
+.history-toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.history-toggle:hover {
+  border-color: var(--vp-c-brand-1);
+  color: var(--vp-c-brand-1);
+}
+
 .hint,
 .machine {
   color: var(--vp-c-text-2);
@@ -720,9 +737,7 @@ button.active {
 /* Charts don't grow with the wide page: past this width the bars stop being comparable at a glance. */
 .bars,
 .duel,
-.duel-pick,
-.chart,
-.legend {
+.duel-pick {
   max-width: 960px;
 }
 
@@ -960,57 +975,6 @@ button.active {
 
 .across-pick {
   margin-top: 4px;
-}
-
-.chart-title {
-  margin: 24px 0 0;
-  font-size: 16px;
-}
-
-.dot.dashed {
-  width: 14px;
-  height: 0;
-  border-radius: 0;
-  border-top: 2px dashed var(--vp-c-text-3);
-  background: none !important;
-  vertical-align: middle;
-}
-
-.chart {
-  width: 100%;
-  height: auto;
-  margin-top: 12px;
-}
-
-.chart .grid {
-  stroke: var(--vp-c-divider);
-}
-
-.chart .cursor {
-  stroke: var(--vp-c-brand-1);
-  stroke-dasharray: 4 3;
-}
-
-.chart .axis {
-  fill: var(--vp-c-text-2);
-  font-size: 11px;
-}
-
-.chart .axis.strong {
-  fill: var(--vp-c-text-1);
-  font-weight: 600;
-}
-
-.chart .column,
-.chart .point {
-  cursor: pointer;
-}
-
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
-  font-size: 14px;
 }
 
 @media (max-width: 640px) {
