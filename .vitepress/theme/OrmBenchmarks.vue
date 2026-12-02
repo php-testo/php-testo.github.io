@@ -19,7 +19,6 @@ const TEXT = {
     latest: 'latest',
     release: 'Release',
     date: 'Date',
-    commit: 'Commit',
     versions: 'Versions under test',
     was: 'was',
     machine: 'Machine',
@@ -73,7 +72,6 @@ const TEXT = {
     latest: 'последний',
     release: 'Релиз',
     date: 'Дата',
-    commit: 'Коммит',
     versions: 'Версии библиотек',
     was: 'было',
     machine: 'Машина',
@@ -363,10 +361,6 @@ const repoUrl = computed(() => `https://github.com/${run.value?.source.repositor
         <div>
           <dt>PHP</dt>
           <dd>{{ run.php }}</dd>
-        </div>
-        <div v-if="run.source.commit">
-          <dt>{{ t.commit }}</dt>
-          <dd><a :href="`${repoUrl}/tree/${run.source.commit}`" target="_blank" rel="noopener"><code>{{ run.source.commit.slice(0, 7) }}</code></a></dd>
         </div>
       </dl>
 
