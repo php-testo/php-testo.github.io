@@ -20,7 +20,6 @@ const TEXT = {
     release: 'Release',
     date: 'Date',
     commit: 'Commit',
-    workflow: 'Workflow run',
     versions: 'Versions under test',
     was: 'was',
     machine: 'Machine',
@@ -75,7 +74,6 @@ const TEXT = {
     release: 'Релиз',
     date: 'Дата',
     commit: 'Коммит',
-    workflow: 'Запуск workflow',
     versions: 'Версии библиотек',
     was: 'было',
     machine: 'Машина',
@@ -369,10 +367,6 @@ const repoUrl = computed(() => `https://github.com/${run.value?.source.repositor
         <div v-if="run.source.commit">
           <dt>{{ t.commit }}</dt>
           <dd><a :href="`${repoUrl}/tree/${run.source.commit}`" target="_blank" rel="noopener"><code>{{ run.source.commit.slice(0, 7) }}</code></a></dd>
-        </div>
-        <div v-if="run.source.run">
-          <dt>{{ t.workflow }}</dt>
-          <dd><a :href="run.source.run" target="_blank" rel="noopener">GitHub Actions</a></dd>
         </div>
       </dl>
 
