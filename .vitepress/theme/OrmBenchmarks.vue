@@ -43,8 +43,8 @@ const TEXT = {
     history: 'History',
     historyHint: 'The overall score of every published run on this database. Click a point to open the run.',
     baseline: 'PDO baseline',
-    expand: '⤢ Expand',
-    collapse: '✕ Close',
+    expand: 'Expand',
+    collapse: 'Close',
     peak: 'Peak memory',
     runs: (revs: number, iterations: number) => `${iterations} iterations of ${revs} ${revs === 1 ? 'operation' : 'operations'}, each iteration in a fresh process.`,
     groups: { read: 'Reads', relations: 'Relations', bulk: 'Bulk', write: 'Writes' } as Record<ScenarioGroup, string>,
@@ -98,8 +98,8 @@ const TEXT = {
     history: 'История',
     historyHint: 'Итоговая оценка каждого опубликованного прогона на этой базе. Клик по точке открывает прогон.',
     baseline: 'Базовый PDO',
-    expand: '⤢ Развернуть',
-    collapse: '✕ Свернуть',
+    expand: 'Развернуть',
+    collapse: 'Свернуть',
     peak: 'Пик памяти',
     runs: (revs: number, iterations: number) => `${iterations} ${plural(iterations, 'итерация', 'итерации', 'итераций')} по ${revs} ${plural(revs, 'операции', 'операции', 'операций')}, каждая итерация в новом процессе.`,
     groups: { read: 'Чтение', relations: 'Связи', bulk: 'Массовая загрузка', write: 'Запись' } as Record<ScenarioGroup, string>,
@@ -242,6 +242,8 @@ watch(contenders, list => {
 
 // A table opens over the whole screen when the page column is too narrow for it; Esc closes it.
 const expanded = ref<string | null>(null)
+const ICON_EXPAND = 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'
+const ICON_CLOSE = 'M6 6l12 12M18 6L6 18'
 function toggle(key: string) {
   expanded.value = expanded.value === key ? null : key
 }
@@ -418,7 +420,10 @@ const repoUrl = computed(() => `https://github.com/${run.value?.source.repositor
           <button :class="{ active: mode === 'absolute' }" @click="mode = 'absolute'">{{ t.absolute }}</button>
         </div>
         <div class="table-wrap" :class="{ expanded: expanded === 'matrix' }">
-          <button class="expand" @click="toggle('matrix')">{{ expanded === 'matrix' ? t.collapse : t.expand }}</button>
+          <button class="expand" @click="toggle('matrix')">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="expanded === 'matrix' ? ICON_CLOSE : ICON_EXPAND" /></svg>
+            {{ expanded === 'matrix' ? t.collapse : t.expand }}
+          </button>
           <table class="matrix">
             <thead>
               <tr>
@@ -484,7 +489,10 @@ const repoUrl = computed(() => `https://github.com/${run.value?.source.repositor
         <p class="hint">{{ t.databasesHint }}</p>
         <select v-model="across" class="across-pick"><option v-for="c in contenders" :key="c.id" :value="c.id">{{ c.label }}</option></select>
         <div class="table-wrap" :class="{ expanded: expanded === 'across' }">
-          <button class="expand" @click="toggle('across')">{{ expanded === 'across' ? t.collapse : t.expand }}</button>
+          <button class="expand" @click="toggle('across')">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="expanded === 'across' ? ICON_CLOSE : ICON_EXPAND" /></svg>
+            {{ expanded === 'across' ? t.collapse : t.expand }}
+          </button>
           <table class="matrix">
             <thead>
               <tr>
@@ -797,9 +805,27 @@ button.active {
 }
 
 .expand {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 0 0 8px auto;
-  font-size: 13px;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+
+.expand svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.expand:hover {
+  border-color: var(--vp-c-brand-1);
+  color: var(--vp-c-brand-1);
 }
 
 /* Over the whole page, above the nav; the table stays as wide as its content and scrolls if the screen is too narrow. */
