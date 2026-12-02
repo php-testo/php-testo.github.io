@@ -85,6 +85,7 @@ gtag('config', 'G-VYGDN3X0PR');`],
         nav: [
           { text: 'Docs', link: '/docs/intro/getting-started.md' },
           { text: 'Blog', link: '/blog/' },
+          { text: 'Benchmarks', link: '/benchmarks/', activeMatch: '^/benchmarks/' },
         ],
         editLink: {
           pattern: 'https://github.com/php-testo/php-testo.github.io/edit/master/:path',
@@ -154,6 +155,15 @@ gtag('config', 'G-VYGDN3X0PR');`],
               items: [],
             },
           ],
+          '/benchmarks/': [
+            {
+              text: 'Benchmarks',
+              link: '/benchmarks/',
+              items: [
+                { text: 'ORM', link: '/benchmarks/orm.md' },
+              ],
+            },
+          ],
         },
       },
     },
@@ -170,6 +180,7 @@ gtag('config', 'G-VYGDN3X0PR');`],
         nav: [
           { text: 'Документация', link: '/ru/docs/intro/getting-started.md' },
           { text: 'Блог', link: '/ru/blog/' },
+          { text: 'Бенчмарки', link: '/ru/benchmarks/', activeMatch: '^/ru/benchmarks/' },
         ],
         editLink: {
           pattern: 'https://github.com/php-testo/php-testo.github.io/edit/master/:path',
@@ -237,6 +248,15 @@ gtag('config', 'G-VYGDN3X0PR');`],
             {
               text: 'Гараж',
               items: [],
+            },
+          ],
+          '/ru/benchmarks/': [
+            {
+              text: 'Бенчмарки',
+              link: '/ru/benchmarks/',
+              items: [
+                { text: 'ORM', link: '/ru/benchmarks/orm.md' },
+              ],
             },
           ],
         },
