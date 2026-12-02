@@ -341,8 +341,7 @@ const history = computed(() => ({
     ),
   },
 }))
-// The history of a chart opens under it on demand.
-const historyOpen = ref({ time: false, memory: false })
+
 
 function formatTime(us: number): string {
   if (us >= 1000) return `${(us / 1000).toFixed(2)} ms`
@@ -417,7 +416,7 @@ function formatDate(iso: string): string {
 
         <div class="section-head">
           <h3 class="section">{{ t.summary }}</h3>
-          <button v-if="history.time.chart" class="history-toggle" :class="{ active: historyOpen.time }" :aria-expanded="historyOpen.time" @click="historyOpen.time = !historyOpen.time">
+          <button v-if="history.time.chart" class="history-toggle" @click="toggle('history-time')">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 15l4-4 3 3 5-6" /></svg>
             {{ t.history }}
           </button>
@@ -430,25 +429,37 @@ function formatDate(iso: string): string {
             <span class="bar-value">{{ r.score.toFixed(2) }}×</span>
           </div>
         </div>
-        <HistoryChart
-          v-if="historyOpen.time && history.time.chart"
-          :chart="history.time.chart"
-          :title="history.time.title"
-          :hint="history.time.hint"
-          :active="index"
-          @select="index = $event"
-        />
+        <div v-if="expanded === 'history-time' && history.time.chart" class="overlay">
+          <button class="expand close" @click="toggle('history-time')">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ICON_CLOSE" /></svg>
+            {{ t.collapse }}
+          </button>
+          <h3 class="overlay-title">{{ history.time.title }} · {{ db.label }}</h3>
+          <HistoryChart
+            :chart="history.time.chart"
+            :title="history.time.title"
+            :hint="history.time.hint"
+            :active="index"
+            @select="index = $event"
+          />
+        </div>
 
         <h3 class="section">{{ t.matrix }}</h3>
         <p class="hint">{{ t.matrixHint }}</p>
-        <div class="toggle">
-          <button :class="{ active: mode === 'relative' }" @click="mode = 'relative'">{{ t.relative }}</button>
-          <button :class="{ active: mode === 'absolute' }" @click="mode = 'absolute'">{{ t.absolute }}</button>
+        <div class="toolbar">
+          <div class="toggle">
+            <button :class="{ active: mode === 'relative' }" @click="mode = 'relative'">{{ t.relative }}</button>
+            <button :class="{ active: mode === 'absolute' }" @click="mode = 'absolute'">{{ t.absolute }}</button>
+          </div>
+          <button class="expand" @click="toggle('matrix')">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ICON_EXPAND" /></svg>
+            {{ t.expand }}
+          </button>
         </div>
         <div class="table-wrap" :class="{ expanded: expanded === 'matrix' }">
-          <button class="expand" @click="toggle('matrix')">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="expanded === 'matrix' ? ICON_CLOSE : ICON_EXPAND" /></svg>
-            {{ expanded === 'matrix' ? t.collapse : t.expand }}
+          <button v-if="expanded === 'matrix'" class="expand close" @click="toggle('matrix')">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ICON_CLOSE" /></svg>
+            {{ t.collapse }}
           </button>
           <table class="matrix">
             <thead>
@@ -513,11 +524,17 @@ function formatDate(iso: string): string {
       <template v-if="run.databases.length > 1">
         <h3 class="section">{{ t.databases }}</h3>
         <p class="hint">{{ t.databasesHint }}</p>
-        <select v-model="across" class="across-pick"><option v-for="c in contenders" :key="c.id" :value="c.id">{{ c.label }}</option></select>
-        <div class="table-wrap" :class="{ expanded: expanded === 'across' }">
+        <div class="toolbar">
+          <select v-model="across"><option v-for="c in contenders" :key="c.id" :value="c.id">{{ c.label }}</option></select>
           <button class="expand" @click="toggle('across')">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="expanded === 'across' ? ICON_CLOSE : ICON_EXPAND" /></svg>
-            {{ expanded === 'across' ? t.collapse : t.expand }}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ICON_EXPAND" /></svg>
+            {{ t.expand }}
+          </button>
+        </div>
+        <div class="table-wrap" :class="{ expanded: expanded === 'across' }">
+          <button v-if="expanded === 'across'" class="expand close" @click="toggle('across')">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ICON_CLOSE" /></svg>
+            {{ t.collapse }}
           </button>
           <table class="matrix">
             <thead>
@@ -541,7 +558,7 @@ function formatDate(iso: string): string {
       <template v-if="db && memory.rows.length">
         <div class="section-head">
           <h3 class="section">{{ t.memory }}</h3>
-          <button v-if="history.memory.chart" class="history-toggle" :class="{ active: historyOpen.memory }" :aria-expanded="historyOpen.memory" @click="historyOpen.memory = !historyOpen.memory">
+          <button v-if="history.memory.chart" class="history-toggle" @click="toggle('history-memory')">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 15l4-4 3 3 5-6" /></svg>
             {{ t.history }}
           </button>
@@ -560,14 +577,20 @@ function formatDate(iso: string): string {
             </span>
           </div>
         </div>
-        <HistoryChart
-          v-if="historyOpen.memory && history.memory.chart"
-          :chart="history.memory.chart"
-          :title="history.memory.title"
-          :hint="history.memory.hint"
-          :active="index"
-          @select="index = $event"
-        />
+        <div v-if="expanded === 'history-memory' && history.memory.chart" class="overlay">
+          <button class="expand close" @click="toggle('history-memory')">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ICON_CLOSE" /></svg>
+            {{ t.collapse }}
+          </button>
+          <h3 class="overlay-title">{{ history.memory.title }} · {{ db.label }}</h3>
+          <HistoryChart
+            :chart="history.memory.chart"
+            :title="history.memory.title"
+            :hint="history.memory.hint"
+            :active="index"
+            @select="index = $event"
+          />
+        </div>
       </template>
 
     </template>
@@ -652,6 +675,8 @@ button.active {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
+  max-width: 960px;
   gap: 8px 16px;
   margin-top: 40px;
 }
@@ -850,7 +875,6 @@ button.active {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 0 0 8px auto;
   padding: 6px 12px;
   font-size: 14px;
 }
@@ -870,7 +894,8 @@ button.active {
   color: var(--vp-c-brand-1);
 }
 
-/* Over the whole page, above the nav; the table stays as wide as its content and scrolls if the screen is too narrow. */
+/* Over the whole page, above the nav; a table stays as wide as its content and scrolls if the screen is too narrow. */
+.overlay,
 .table-wrap.expanded {
   position: fixed;
   inset: 0;
@@ -881,8 +906,9 @@ button.active {
   background: var(--vp-c-bg);
 }
 
-.table-wrap.expanded .expand {
+.close {
   position: fixed;
+  z-index: 201;
   top: 16px;
   right: 32px;
   margin: 0;
@@ -973,8 +999,24 @@ button.active {
   border-right: 1px solid var(--vp-c-text-3);
 }
 
-.across-pick {
-  margin-top: 4px;
+/* The controls of a table, outside its scrolling area, so the expand button stays in place. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.overlay-title,
+.overlay .history {
+  max-width: 1100px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.overlay-title {
+  margin-top: 0;
 }
 
 @media (max-width: 640px) {
