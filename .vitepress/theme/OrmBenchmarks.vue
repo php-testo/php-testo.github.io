@@ -327,6 +327,10 @@ function formatTime(us: number): string {
 function formatBytes(bytes: number): string {
   return `${(bytes / 1048576).toFixed(1)} MiB`
 }
+// The difference from the PDO baseline, in the units of the chart.
+function formatDelta(bytes: number): string {
+  return `${bytes < 0 ? '−' : '+'}${formatBytes(Math.abs(bytes))}`
+}
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(locale.value, { year: 'numeric', month: 'long', day: 'numeric' })
 }
@@ -510,7 +514,10 @@ const repoUrl = computed(() => `https://github.com/${run.value?.source.repositor
           <div v-for="r in memory.rows" :key="r.id" class="bar-row">
             <span class="bar-label">{{ r.label }}</span>
             <span class="bar-track"><span class="bar" :style="{ width: `${r.width}%`, background: color(r.id) }" /></span>
-            <span class="bar-value">{{ formatBytes(r.bytes) }}</span>
+            <span class="bar-value">
+              {{ formatBytes(r.bytes) }}
+              <span v-if="memory.baseline" class="delta">{{ formatDelta(r.bytes - memory.baseline.bytes) }}</span>
+            </span>
           </div>
         </div>
       </template>
@@ -700,7 +707,9 @@ button.active {
   font-size: 14px;
 }
 
+/* Room for the size and its difference from PDO. */
 .with-baseline {
+  --value: 170px;
   position: relative;
   padding-top: 26px;
 }
@@ -724,6 +733,12 @@ button.active {
   font-size: 12px;
   line-height: 18px;
   color: var(--vp-c-text-2);
+}
+
+.delta {
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--vp-c-text-3);
 }
 
 .has-tip {
@@ -932,6 +947,15 @@ button.active {
 }
 
 @media (max-width: 640px) {
+  .bars.with-baseline {
+    --value: 76px;
+  }
+
+  .delta {
+    display: block;
+    margin-left: 0;
+  }
+
   .bars {
     --label: 110px;
     --value: 64px;
