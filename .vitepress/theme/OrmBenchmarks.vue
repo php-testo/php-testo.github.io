@@ -1,0 +1,737 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
+import { useData } from 'vitepress'
+import { data as runs, type Run, type ScenarioGroup } from './orm-benchmarks.data'
+
+const { lang } = useData()
+
+const TEXT = {
+  en: {
+    empty: 'No published runs yet.',
+    run: 'Run',
+    older: 'Older',
+    newer: 'Newer',
+    latest: 'latest',
+    release: 'Release',
+    date: 'Date',
+    commit: 'Commit',
+    workflow: 'Workflow run',
+    versions: 'Versions under test',
+    was: 'was',
+    machine: 'Machine',
+    summary: 'Overall',
+    summaryHint: 'Geometric mean of the time relative to hand-written PDO across all scenarios. Lower is better.',
+    matrix: 'Scenarios',
+    matrixHint: 'Hover a cell for the time per operation, its spread and the peak memory. The best result in each row is bold.',
+    relative: 'Relative to PDO',
+    absolute: 'Time per operation',
+    scenario: 'Scenario',
+    duel: 'Head to head',
+    duelHint: 'How many times one ORM is faster than the other in each scenario.',
+    faster: 'faster',
+    same: 'same',
+    overall: 'Overall',
+    databases: 'Across databases',
+    databasesHint: 'Time relative to PDO for one ORM on every database of the run.',
+    memory: 'Memory',
+    memoryHint: 'Peak memory of the process loading all 10 000 posts.',
+    history: 'History',
+    historyHint: 'The overall score of every published run on this database. Click a point to open the run.',
+    groups: { read: 'Reads', relations: 'Relations', bulk: 'Bulk', write: 'Writes' } as Record<ScenarioGroup, string>,
+    scenarios: {} as Record<string, string>,
+  },
+  ru: {
+    empty: 'Опубликованных прогонов пока нет.',
+    run: 'Прогон',
+    older: 'Раньше',
+    newer: 'Позже',
+    latest: 'последний',
+    release: 'Релиз',
+    date: 'Дата',
+    commit: 'Коммит',
+    workflow: 'Запуск workflow',
+    versions: 'Версии библиотек',
+    was: 'было',
+    machine: 'Машина',
+    summary: 'Итог',
+    summaryHint: 'Среднее геометрическое времени относительно ручного PDO по всем сценариям. Меньше — лучше.',
+    matrix: 'Сценарии',
+    matrixHint: 'При наведении на ячейку видно время операции, разброс и пик памяти. Лучший результат в строке выделен.',
+    relative: 'Относительно PDO',
+    absolute: 'Время операции',
+    scenario: 'Сценарий',
+    duel: 'Один на один',
+    duelHint: 'Во сколько раз одна ORM быстрее другой в каждом сценарии.',
+    faster: 'быстрее',
+    same: 'одинаково',
+    overall: 'В целом',
+    databases: 'На разных базах',
+    databasesHint: 'Время относительно PDO для одной ORM на каждой базе прогона.',
+    memory: 'Память',
+    memoryHint: 'Пик памяти процесса, загружающего все 10 000 постов.',
+    history: 'История',
+    historyHint: 'Итоговая оценка каждого опубликованного прогона на этой базе. Клик по точке открывает прогон.',
+    groups: { read: 'Чтение', relations: 'Связи', bulk: 'Массовая загрузка', write: 'Запись' } as Record<ScenarioGroup, string>,
+    scenarios: {
+      findByPk: 'Поиск по первичному ключу',
+      list10: 'Список из 10 строк',
+      list100: 'Список из 100 строк',
+      list1000: 'Список из 1000 строк',
+      refetch100: 'Повторная выборка 100 строк',
+      arrays100: '100 строк массивами',
+      eagerBelongsTo: 'Жадная belongs-to, 100 постов',
+      eagerHasMany: 'Жадная has-many, 20 пользователей',
+      lazyBelongsTo: 'Ленивая belongs-to, 100 постов',
+      allPosts: 'Все 10 000 постов',
+      insert: 'Вставка 100 пользователей',
+      insertGraph: 'Вставка 20 пользователей + 100 постов',
+      update: 'Обновление 100 пользователей',
+      delete: 'Удаление 100 постов',
+    } as Record<string, string>,
+  },
+}
+const t = computed(() => lang.value.startsWith('ru') ? TEXT.ru : TEXT.en)
+const locale = computed(() => lang.value.startsWith('ru') ? 'ru-RU' : 'en-US')
+
+const COLORS = ['#d4a574', '#5b8def', '#3fb68b', '#e5675e', '#9b72d8', '#e0a93b', '#4cb5c4']
+
+// Runs are sorted from the newest; the URL keeps the open one: `?run=1.2.0`.
+const index = ref(0)
+const run = computed<Run | undefined>(() => runs[index.value])
+const previous = computed<Run | undefined>(() => runs[index.value + 1])
+const dbId = ref<string>('')
+const db = computed(() => run.value?.databases.find(d => d.id === dbId.value) ?? run.value?.databases[0])
+const mode = ref<'relative' | 'absolute'>('relative')
+
+onMounted(() => {
+  const wanted = new URLSearchParams(location.search).get('run')
+  const found = runs.findIndex(r => r.release === wanted)
+  found > 0 && (index.value = found)
+})
+watch(index, i => {
+  const url = new URL(location.href)
+  i === 0 ? url.searchParams.delete('run') : url.searchParams.set('run', runs[i].release)
+  history.replaceState(history.state, '', url)
+})
+
+const contenders = computed(() => run.value?.contenders ?? [])
+const color = (id: string) => {
+  // Stable across runs: by the order of first appearance in the whole history.
+  const all = [...new Set(runs.slice().reverse().flatMap(r => r.contenders.map(c => c.id)))]
+  return COLORS[all.indexOf(id) % COLORS.length]
+}
+const label = (id: string) => contenders.value.find(c => c.id === id)?.label ?? id
+const scenarioLabel = (s: { id: string, label: string }) => t.value.scenarios[s.id] ?? s.label
+
+const groups = computed(() => {
+  const out: { group: ScenarioGroup, scenarios: Run['scenarios'] }[] = []
+  for (const s of run.value?.scenarios ?? []) {
+    const last = out[out.length - 1]
+    last?.group === s.group ? last.scenarios.push(s) : out.push({ group: s.group, scenarios: [s] })
+  }
+  return out
+})
+
+function geomean(values: number[]): number {
+  return Math.exp(values.reduce((sum, v) => sum + Math.log(v), 0) / values.length)
+}
+function score(r: Run, dbKey: string, contender: string): number | null {
+  const d = r.databases.find(x => x.id === dbKey)
+  const results = d?.results[contender]
+  return results ? geomean(r.scenarios.map(s => results[s.id].ratio)) : null
+}
+
+const ranking = computed(() => {
+  if (!run.value || !db.value) return []
+  const rows = contenders.value.map(c => ({ id: c.id, score: score(run.value!, db.value!.id, c.id)! }))
+  rows.sort((a, b) => a.score - b.score)
+  const max = Math.max(...rows.map(r => r.score))
+  return rows.map(r => ({ ...r, width: (r.score / max) * 100 }))
+})
+
+function cell(scenario: string, contender: string) {
+  const m = db.value!.results[contender][scenario]
+  const ratios = contenders.value.map(c => db.value!.results[c.id][scenario].ratio)
+  const best = Math.min(...ratios)
+  const worst = Math.max(...ratios)
+  // 0 for the best ORM of the row, 1 for the worst: green to red.
+  const k = worst === best ? 0 : Math.log(m.ratio / best) / Math.log(worst / best)
+  return {
+    ...m,
+    best: m.ratio === best,
+    style: { background: `hsla(${Math.round(130 - 130 * k)}, 65%, 50%, 0.16)` },
+    title: `${formatTime(m.time)} ± ${m.rstdev.toFixed(1)}%, ${formatBytes(m.memory)}`,
+  }
+}
+
+const duelA = ref('')
+const duelB = ref('')
+watch(contenders, list => {
+  list.some(c => c.id === duelA.value) || (duelA.value = list[0]?.id ?? '')
+  list.some(c => c.id === duelB.value) || (duelB.value = list[1]?.id ?? '')
+}, { immediate: true })
+const duel = computed(() => {
+  if (!db.value || !duelA.value || !duelB.value) return []
+  const a = db.value.results[duelA.value]
+  const b = db.value.results[duelB.value]
+  const row = (key: string, name: string, x: number, y: number) => {
+    // Positive: A is faster. The bar spans up to 8× either way.
+    const log = Math.log2(y / x)
+    return { key, name, factor: Math.max(x, y) / Math.min(x, y), winner: log > 0 ? 'a' : log < 0 ? 'b' : null, width: Math.min(Math.abs(log) / 3, 1) * 50 }
+  }
+  return [
+    ...run.value!.scenarios.map(s => row(s.id, scenarioLabel(s), a[s.id].time, b[s.id].time)),
+    row('overall', t.value.overall, score(run.value!, db.value.id, duelA.value)!, score(run.value!, db.value.id, duelB.value)!),
+  ]
+})
+
+const across = ref('')
+watch(contenders, list => {
+  list.some(c => c.id === across.value) || (across.value = list[0]?.id ?? '')
+}, { immediate: true })
+
+const memory = computed(() => {
+  if (!db.value) return []
+  const rows = [
+    { id: 'pdo', label: 'PDO', bytes: db.value.baseline.allPosts?.memory ?? 0 },
+    ...contenders.value.map(c => ({ id: c.id, label: c.label, bytes: db.value!.results[c.id].allPosts?.memory ?? 0 })),
+  ].filter(r => r.bytes > 0)
+  const max = Math.max(...rows.map(r => r.bytes))
+  return rows.map(r => ({ ...r, width: (r.bytes / max) * 100 }))
+})
+
+const versionChanges = computed(() => {
+  const before = new Map(previous.value?.contenders.map(c => [c.id, c.version]) ?? [])
+  return contenders.value.map(c => ({ ...c, was: before.has(c.id) && before.get(c.id) !== c.version ? before.get(c.id) : null }))
+})
+
+// The history chart: oldest run on the left.
+const chart = computed(() => {
+  if (!db.value || runs.length < 2) return null
+  const key = db.value.id
+  const points = runs.map((r, i) => ({ i, r })).filter(p => p.r.databases.some(d => d.id === key)).reverse()
+  if (points.length < 2) return null
+  const ids = [...new Set(points.flatMap(p => p.r.contenders.map(c => c.id)))]
+  const values = points.flatMap(p => ids.map(id => score(p.r, key, id)).filter((v): v is number => v !== null))
+  const lo = Math.min(1, ...values)
+  const hi = Math.max(...values) * 1.05
+  const W = 720, H = 240, L = 44, R = 12, T = 12, B = 36
+  const x = (n: number) => L + (n / (points.length - 1)) * (W - L - R)
+  const y = (v: number) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B)
+  const ticks = Array.from({ length: 5 }, (_, k) => lo + ((hi - lo) * k) / 4)
+  return {
+    W, H, L, R, T, B,
+    ticks: ticks.map(v => ({ y: y(v), label: `${v.toFixed(1)}×` })),
+    columns: points.map((p, n) => ({ x: x(n), index: p.i, label: p.r.release, active: p.i === index.value })),
+    lines: ids.map(id => ({
+      id,
+      color: color(id),
+      points: points
+        .map((p, n) => ({ x: x(n), v: score(p.r, key, id), index: p.i }))
+        .filter((p): p is { x: number, v: number, index: number } => p.v !== null)
+        .map(p => ({ ...p, y: y(p.v) })),
+    })),
+  }
+})
+
+function formatTime(us: number): string {
+  if (us >= 1000) return `${(us / 1000).toFixed(2)} ms`
+  return us >= 100 ? `${us.toFixed(0)} µs` : `${us.toFixed(1)} µs`
+}
+function formatBytes(bytes: number): string {
+  return `${(bytes / 1048576).toFixed(1)} MiB`
+}
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString(locale.value, { year: 'numeric', month: 'long', day: 'numeric' })
+}
+const repoUrl = computed(() => `https://github.com/${run.value?.source.repository}`)
+</script>
+
+<template>
+  <div class="orm-bench">
+    <p v-if="!run" class="empty">{{ t.empty }}</p>
+    <template v-else>
+      <div class="run-bar">
+        <button :disabled="index >= runs.length - 1" @click="index++">← {{ t.older }}</button>
+        <select v-model="index" :aria-label="t.run">
+          <option v-for="(r, i) in runs" :key="r.release" :value="i">
+            {{ r.release }} · {{ formatDate(r.date) }}{{ i === 0 ? ` · ${t.latest}` : '' }}
+          </option>
+        </select>
+        <button :disabled="index === 0" @click="index--">{{ t.newer }} →</button>
+      </div>
+
+      <dl class="meta">
+        <div>
+          <dt>{{ t.release }}</dt>
+          <dd><a :href="`${repoUrl}/releases/tag/${run.release}`" target="_blank" rel="noopener">{{ run.release }}</a></dd>
+        </div>
+        <div>
+          <dt>{{ t.date }}</dt>
+          <dd>{{ formatDate(run.date) }}</dd>
+        </div>
+        <div>
+          <dt>PHP</dt>
+          <dd>{{ run.php }}</dd>
+        </div>
+        <div v-if="run.source.commit">
+          <dt>{{ t.commit }}</dt>
+          <dd><a :href="`${repoUrl}/tree/${run.source.commit}`" target="_blank" rel="noopener"><code>{{ run.source.commit.slice(0, 7) }}</code></a></dd>
+        </div>
+        <div v-if="run.source.run">
+          <dt>{{ t.workflow }}</dt>
+          <dd><a :href="run.source.run" target="_blank" rel="noopener">GitHub Actions</a></dd>
+        </div>
+      </dl>
+
+      <h3 class="section">{{ t.versions }}</h3>
+      <ul class="versions">
+        <li v-for="c in versionChanges" :key="c.id">
+          <span class="dot" :style="{ background: color(c.id) }" />
+          <a :href="`https://packagist.org/packages/${c.package}#${c.version}`" target="_blank" rel="noopener">{{ c.label }}</a>
+          <code>{{ c.version }}</code>
+          <span v-if="c.was" class="was">{{ t.was }} {{ c.was }}</span>
+        </li>
+      </ul>
+
+      <div class="db-tabs" role="tablist">
+        <button
+          v-for="d in run.databases"
+          :key="d.id"
+          role="tab"
+          :aria-selected="d.id === db?.id"
+          :class="{ active: d.id === db?.id }"
+          @click="dbId = d.id"
+        >{{ d.label }}</button>
+      </div>
+
+      <template v-if="db">
+        <p class="machine">
+          {{ t.machine }}: {{ db.server }} · {{ db.machine.cpu }}<template v-if="db.machine.cores">, {{ db.machine.cores }} cores</template>
+          · {{ db.machine.runner ?? db.machine.os }} · PHP {{ db.machine.php }}
+        </p>
+
+        <h3 class="section">{{ t.summary }}</h3>
+        <p class="hint">{{ t.summaryHint }}</p>
+        <div class="bars">
+          <div v-for="r in ranking" :key="r.id" class="bar-row">
+            <span class="bar-label">{{ label(r.id) }}</span>
+            <span class="bar-track"><span class="bar" :style="{ width: `${r.width}%`, background: color(r.id) }" /></span>
+            <span class="bar-value">{{ r.score.toFixed(2) }}×</span>
+          </div>
+        </div>
+
+        <h3 class="section">{{ t.matrix }}</h3>
+        <p class="hint">{{ t.matrixHint }}</p>
+        <div class="toggle">
+          <button :class="{ active: mode === 'relative' }" @click="mode = 'relative'">{{ t.relative }}</button>
+          <button :class="{ active: mode === 'absolute' }" @click="mode = 'absolute'">{{ t.absolute }}</button>
+        </div>
+        <div class="table-wrap">
+          <table class="matrix">
+            <thead>
+              <tr>
+                <th>{{ t.scenario }}</th>
+                <th>PDO</th>
+                <th v-for="c in contenders" :key="c.id">
+                  <span class="dot" :style="{ background: color(c.id) }" /> {{ c.label }}
+                </th>
+              </tr>
+            </thead>
+            <tbody v-for="g in groups" :key="g.group">
+              <tr class="group-row">
+                <th :colspan="contenders.length + 2">{{ t.groups[g.group] }}</th>
+              </tr>
+              <tr v-for="s in g.scenarios" :key="s.id">
+                <td class="scenario" :title="`${s.revs} revs × ${s.iterations} iterations`">{{ scenarioLabel(s) }}</td>
+                <td class="num pdo">{{ formatTime(db.baseline[s.id].time) }}</td>
+                <td
+                  v-for="c in contenders"
+                  :key="c.id"
+                  class="num"
+                  :class="{ best: cell(s.id, c.id).best }"
+                  :style="cell(s.id, c.id).style"
+                  :title="cell(s.id, c.id).title"
+                >
+                  {{ mode === 'relative' ? `${cell(s.id, c.id).ratio.toFixed(1)}×` : formatTime(cell(s.id, c.id).time) }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="section">{{ t.duel }}</h3>
+        <p class="hint">{{ t.duelHint }}</p>
+        <div class="duel-pick">
+          <select v-model="duelA"><option v-for="c in contenders" :key="c.id" :value="c.id">{{ c.label }}</option></select>
+          <span>vs</span>
+          <select v-model="duelB"><option v-for="c in contenders" :key="c.id" :value="c.id">{{ c.label }}</option></select>
+        </div>
+        <div class="duel">
+          <div class="duel-row duel-head">
+            <span />
+            <span class="duel-track">
+              <span class="left" :style="{ color: color(duelA) }">← {{ label(duelA) }} {{ t.faster }}</span>
+              <span :style="{ color: color(duelB) }">{{ label(duelB) }} {{ t.faster }} →</span>
+            </span>
+            <span />
+          </div>
+          <div v-for="r in duel" :key="r.key" class="duel-row" :class="{ total: r.key === 'overall' }">
+            <span class="duel-name">{{ r.name }}</span>
+            <span class="duel-track">
+              <span class="half left"><span v-if="r.winner === 'a'" class="bar" :style="{ width: `${r.width * 2}%`, background: color(duelA) }" /></span>
+              <span class="half right"><span v-if="r.winner === 'b'" class="bar" :style="{ width: `${r.width * 2}%`, background: color(duelB) }" /></span>
+            </span>
+            <span class="duel-value">{{ r.winner ? `${r.factor.toFixed(2)}×` : t.same }}</span>
+          </div>
+        </div>
+      </template>
+
+      <template v-if="run.databases.length > 1">
+        <h3 class="section">{{ t.databases }}</h3>
+        <p class="hint">{{ t.databasesHint }}</p>
+        <select v-model="across" class="across-pick"><option v-for="c in contenders" :key="c.id" :value="c.id">{{ c.label }}</option></select>
+        <div class="table-wrap">
+          <table class="matrix">
+            <thead>
+              <tr>
+                <th>{{ t.scenario }}</th>
+                <th v-for="d in run.databases" :key="d.id">{{ d.label }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="s in run.scenarios" :key="s.id">
+                <td class="scenario">{{ scenarioLabel(s) }}</td>
+                <td v-for="d in run.databases" :key="d.id" class="num" :title="formatTime(d.results[across][s.id].time)">
+                  {{ d.results[across][s.id].ratio.toFixed(1) }}×
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
+
+      <template v-if="db && memory.length">
+        <h3 class="section">{{ t.memory }}</h3>
+        <p class="hint">{{ t.memoryHint }}</p>
+        <div class="bars">
+          <div v-for="r in memory" :key="r.id" class="bar-row">
+            <span class="bar-label">{{ r.label }}</span>
+            <span class="bar-track"><span class="bar" :style="{ width: `${r.width}%`, background: r.id === 'pdo' ? 'var(--vp-c-text-3)' : color(r.id) }" /></span>
+            <span class="bar-value">{{ formatBytes(r.bytes) }}</span>
+          </div>
+        </div>
+      </template>
+
+      <template v-if="chart">
+        <h3 class="section">{{ t.history }} · {{ db?.label }}</h3>
+        <p class="hint">{{ t.historyHint }}</p>
+        <svg class="chart" :viewBox="`0 0 ${chart.W} ${chart.H}`" role="img">
+          <g v-for="tick in chart.ticks" :key="tick.label">
+            <line :x1="chart.L" :x2="chart.W - chart.R" :y1="tick.y" :y2="tick.y" class="grid" />
+            <text :x="chart.L - 6" :y="tick.y + 4" text-anchor="end" class="axis">{{ tick.label }}</text>
+          </g>
+          <g v-for="col in chart.columns" :key="col.label" class="column" @click="index = col.index">
+            <line :x1="col.x" :x2="col.x" :y1="chart.T" :y2="chart.H - chart.B" :class="col.active ? 'cursor' : 'grid'" />
+            <text :x="col.x" :y="chart.H - chart.B + 18" text-anchor="middle" class="axis" :class="{ strong: col.active }">{{ col.label }}</text>
+          </g>
+          <g v-for="line in chart.lines" :key="line.id">
+            <polyline :points="line.points.map(p => `${p.x},${p.y}`).join(' ')" fill="none" :stroke="line.color" stroke-width="2" />
+            <circle
+              v-for="p in line.points"
+              :key="p.index"
+              :cx="p.x"
+              :cy="p.y"
+              r="4"
+              :fill="line.color"
+              class="point"
+              @click="index = p.index"
+            ><title>{{ label(line.id) }}: {{ p.v.toFixed(2) }}×</title></circle>
+          </g>
+        </svg>
+        <div class="legend">
+          <span v-for="line in chart.lines" :key="line.id"><span class="dot" :style="{ background: line.color }" /> {{ label(line.id) }}</span>
+        </div>
+      </template>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.orm-bench {
+  margin-top: 24px;
+}
+
+.empty {
+  color: var(--vp-c-text-2);
+}
+
+.run-bar,
+.duel-pick,
+.toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+button,
+select {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  padding: 4px 12px;
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-1);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+button.active {
+  border-color: var(--vp-c-brand-1);
+  color: var(--vp-c-brand-1);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 20px 0 0;
+}
+
+.meta dt {
+  font-size: 12px;
+  color: var(--vp-c-text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.meta dd {
+  margin: 0;
+}
+
+.section {
+  margin-top: 40px;
+}
+
+.hint,
+.machine {
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+}
+
+.versions {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+
+.versions li {
+  margin: 0;
+}
+
+.was {
+  margin-left: 6px;
+  font-size: 13px;
+  color: var(--vp-c-text-2);
+}
+
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 4px;
+}
+
+.db-tabs {
+  display: flex;
+  gap: 4px;
+  margin-top: 40px;
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+
+.db-tabs button {
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  padding: 8px 16px;
+  font-size: 15px;
+}
+
+.db-tabs button.active {
+  border-bottom-color: var(--vp-c-brand-1);
+}
+
+.bars {
+  display: grid;
+  gap: 6px;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 170px 1fr 80px;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.bar-track {
+  height: 14px;
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
+
+.bar-value,
+.num,
+.duel-value {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+
+.matrix {
+  display: table;
+  width: 100%;
+  margin: 0;
+  font-size: 14px;
+}
+
+.matrix th,
+.matrix td {
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+
+.matrix .group-row th {
+  text-align: left;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--vp-c-text-2);
+  background: var(--vp-c-bg-soft);
+}
+
+.matrix .pdo {
+  color: var(--vp-c-text-2);
+}
+
+.matrix .best {
+  font-weight: 650;
+}
+
+.duel {
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.duel-head,
+.duel-row {
+  display: grid;
+  grid-template-columns: 1fr 2fr 80px;
+  gap: 12px;
+  align-items: center;
+  padding: 3px 0;
+}
+
+.duel-head {
+  font-size: 13px;
+}
+
+.duel-head .duel-track {
+  height: auto;
+  gap: 12px;
+}
+
+.duel-head .left {
+  text-align: right;
+}
+
+.duel-row.total {
+  border-top: 1px solid var(--vp-c-divider);
+  margin-top: 6px;
+  padding-top: 8px;
+  font-weight: 600;
+}
+
+.duel-track {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 14px;
+}
+
+.half {
+  display: flex;
+}
+
+.half.left {
+  justify-content: flex-end;
+  border-right: 1px solid var(--vp-c-text-3);
+}
+
+.across-pick {
+  margin-top: 4px;
+}
+
+.chart {
+  width: 100%;
+  height: auto;
+  margin-top: 12px;
+}
+
+.chart .grid {
+  stroke: var(--vp-c-divider);
+}
+
+.chart .cursor {
+  stroke: var(--vp-c-brand-1);
+  stroke-dasharray: 4 3;
+}
+
+.chart .axis {
+  fill: var(--vp-c-text-2);
+  font-size: 11px;
+}
+
+.chart .axis.strong {
+  fill: var(--vp-c-text-1);
+  font-weight: 600;
+}
+
+.chart .column,
+.chart .point {
+  cursor: pointer;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-size: 14px;
+}
+
+@media (max-width: 640px) {
+  .bar-row {
+    grid-template-columns: 110px 1fr 64px;
+  }
+
+  .duel-row {
+    grid-template-columns: 1fr 1fr 64px;
+  }
+}
+</style>

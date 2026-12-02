@@ -1362,3 +1362,9 @@ a.featured-post-card:hover {
   align-items: center;
   gap: 12px;
 }
+
+/* The ORM benchmarks page: wide tables, no sidebar or outline. */
+.orm-bench-page .VPDoc:not(.has-sidebar) .container,
+.orm-bench-page .VPDoc:not(.has-sidebar) .content {
+  max-width: 1152px;
+}
