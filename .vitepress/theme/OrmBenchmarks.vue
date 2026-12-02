@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useData } from 'vitepress'
 import { data as runs, type Run, type ScenarioGroup } from './orm-benchmarks.data'
 
@@ -43,6 +43,8 @@ const TEXT = {
     history: 'History',
     historyHint: 'The overall score of every published run on this database. Click a point to open the run.',
     baseline: 'PDO baseline',
+    expand: '⤢ Expand',
+    collapse: '✕ Close',
     peak: 'Peak memory',
     runs: (revs: number, iterations: number) => `${iterations} iterations of ${revs} ${revs === 1 ? 'operation' : 'operations'}, each iteration in a fresh process.`,
     groups: { read: 'Reads', relations: 'Relations', bulk: 'Bulk', write: 'Writes' } as Record<ScenarioGroup, string>,
@@ -96,6 +98,8 @@ const TEXT = {
     history: 'История',
     historyHint: 'Итоговая оценка каждого опубликованного прогона на этой базе. Клик по точке открывает прогон.',
     baseline: 'Базовый PDO',
+    expand: '⤢ Развернуть',
+    collapse: '✕ Свернуть',
     peak: 'Пик памяти',
     runs: (revs: number, iterations: number) => `${iterations} ${plural(iterations, 'итерация', 'итерации', 'итераций')} по ${revs} ${plural(revs, 'операции', 'операции', 'операций')}, каждая итерация в новом процессе.`,
     groups: { read: 'Чтение', relations: 'Связи', bulk: 'Массовая загрузка', write: 'Запись' } as Record<ScenarioGroup, string>,
@@ -235,6 +239,24 @@ const across = ref('')
 watch(contenders, list => {
   list.some(c => c.id === across.value) || (across.value = list[0]?.id ?? '')
 }, { immediate: true })
+
+// A table opens over the whole screen when the page column is too narrow for it; Esc closes it.
+const expanded = ref<string | null>(null)
+function toggle(key: string) {
+  expanded.value = expanded.value === key ? null : key
+}
+function onKey(event: KeyboardEvent) {
+  event.key === 'Escape' && (expanded.value = null)
+}
+watch(expanded, open => {
+  document.documentElement.style.overflow = open ? 'hidden' : ''
+  open ? window.addEventListener('keydown', onKey) : window.removeEventListener('keydown', onKey)
+  hideTip()
+})
+onBeforeUnmount(() => {
+  document.documentElement.style.overflow = ''
+  window.removeEventListener('keydown', onKey)
+})
 
 // PDO is not a bar but the baseline line across the bars.
 const memory = computed(() => {
@@ -391,7 +413,8 @@ const repoUrl = computed(() => `https://github.com/${run.value?.source.repositor
           <button :class="{ active: mode === 'relative' }" @click="mode = 'relative'">{{ t.relative }}</button>
           <button :class="{ active: mode === 'absolute' }" @click="mode = 'absolute'">{{ t.absolute }}</button>
         </div>
-        <div class="table-wrap">
+        <div class="table-wrap" :class="{ expanded: expanded === 'matrix' }">
+          <button class="expand" @click="toggle('matrix')">{{ expanded === 'matrix' ? t.collapse : t.expand }}</button>
           <table class="matrix">
             <thead>
               <tr>
@@ -456,7 +479,8 @@ const repoUrl = computed(() => `https://github.com/${run.value?.source.repositor
         <h3 class="section">{{ t.databases }}</h3>
         <p class="hint">{{ t.databasesHint }}</p>
         <select v-model="across" class="across-pick"><option v-for="c in contenders" :key="c.id" :value="c.id">{{ c.label }}</option></select>
-        <div class="table-wrap">
+        <div class="table-wrap" :class="{ expanded: expanded === 'across' }">
+          <button class="expand" @click="toggle('across')">{{ expanded === 'across' ? t.collapse : t.expand }}</button>
           <table class="matrix">
             <thead>
               <tr>
@@ -710,7 +734,7 @@ button.active {
 
 .orm-bench-tip {
   position: fixed;
-  z-index: 100;
+  z-index: 300;
   max-width: 340px;
   transform: translate(-50%, -100%);
   display: flex;
@@ -755,6 +779,35 @@ button.active {
 .table-wrap {
   overflow-x: auto;
   margin-top: 12px;
+}
+
+.expand {
+  display: block;
+  margin: 0 0 8px auto;
+  font-size: 13px;
+}
+
+/* Over the whole page, above the nav; the table stays as wide as its content and scrolls if the screen is too narrow. */
+.table-wrap.expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  margin: 0;
+  padding: 64px 32px 32px;
+  overflow: auto;
+  background: var(--vp-c-bg);
+}
+
+.table-wrap.expanded .expand {
+  position: fixed;
+  top: 16px;
+  right: 32px;
+  margin: 0;
+}
+
+.table-wrap.expanded .matrix {
+  margin: 0 auto;
+  font-size: 15px;
 }
 
 /* As wide as the content: the page lifts its width limit, and a narrow screen scrolls the table instead. */

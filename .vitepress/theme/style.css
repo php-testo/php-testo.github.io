@@ -1362,22 +1362,3 @@ a.featured-post-card:hover {
   align-items: center;
   gap: 12px;
 }
-
-/* The ORM benchmarks page: the tables take the width they need, up to the whole space next to the sidebar; the prose
-   keeps its reading width. `!important` beats the doc widths above. */
-.orm-bench-page .VPDoc .container,
-.orm-bench-page .VPDoc .content,
-.orm-bench-page .VPDoc .content-container {
-  max-width: none !important;
-}
-
-/* Past 1440px VitePress centers the layout in --vp-layout-max-width: give the right side to the tables. */
-@media (min-width: 1440px) {
-  .orm-bench-page .VPContent.has-sidebar {
-    padding-right: 0 !important;
-  }
-}
-
-.orm-bench-page .vp-doc > div > :not(.orm-bench) {
-  max-width: 784px;
-}

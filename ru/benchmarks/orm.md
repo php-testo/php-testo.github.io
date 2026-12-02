@@ -4,7 +4,6 @@ description: Cycle ORM, Doctrine, Eloquent и Yii ActiveRecord на одних �
 aside: false
 outline: false
 editLink: false
-pageClass: orm-bench-page
 ---
 
 # Бенчмарки PHP ORM

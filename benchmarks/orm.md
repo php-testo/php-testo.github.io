@@ -4,7 +4,6 @@ description: Cycle ORM, Doctrine, Eloquent and Yii ActiveRecord compared on the 
 aside: false
 outline: false
 editLink: false
-pageClass: orm-bench-page
 ---
 
 # PHP ORM Benchmarks
