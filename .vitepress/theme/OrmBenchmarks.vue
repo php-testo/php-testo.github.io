@@ -5,6 +5,11 @@ import { data as runs, type Run, type ScenarioGroup } from './orm-benchmarks.dat
 
 const { lang } = useData()
 
+function plural(n: number, one: string, few: string, many: string): string {
+  const d = n % 10, h = n % 100
+  return d === 1 && h !== 11 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many
+}
+
 const TEXT = {
   en: {
     empty: 'No published runs yet.',
@@ -22,7 +27,7 @@ const TEXT = {
     summary: 'Overall',
     summaryHint: 'Geometric mean of the time relative to hand-written PDO across all scenarios. Lower is better.',
     matrix: 'Scenarios',
-    matrixHint: 'Hover a cell for the time per operation, its spread and the peak memory. The best result in each row is bold.',
+    matrixHint: 'Hover a scenario to see what it does, a cell for the time per operation, its spread and the peak memory. The best result in each row is bold.',
     relative: 'Relative to PDO',
     absolute: 'Time per operation',
     scenario: 'Scenario',
@@ -37,8 +42,27 @@ const TEXT = {
     memoryHint: 'Peak memory of the process loading all 10 000 posts.',
     history: 'History',
     historyHint: 'The overall score of every published run on this database. Click a point to open the run.',
+    baseline: 'PDO baseline',
+    peak: 'Peak memory',
+    runs: (revs: number, iterations: number) => `${iterations} iterations of ${revs} ${revs === 1 ? 'operation' : 'operations'}, each iteration in a fresh process.`,
     groups: { read: 'Reads', relations: 'Relations', bulk: 'Bulk', write: 'Writes' } as Record<ScenarioGroup, string>,
     scenarios: {} as Record<string, string>,
+    help: {
+      findByPk: 'Loads one user by its primary key, starting from an empty identity map.',
+      list10: 'Loads the first 10 users as entities, starting from an empty identity map.',
+      list100: 'Loads the first 100 users as entities, starting from an empty identity map.',
+      list1000: 'Loads all 1000 users as entities: shows the cost of hydration per row.',
+      refetch100: 'Loads the same 100 users again while they are still in the identity map. ORMs that have one reuse the entities instead of building them again.',
+      arrays100: 'Loads 100 users through the ORM query builder as plain arrays, without entities: the cost of the query layer alone.',
+      eagerBelongsTo: 'Loads 100 posts together with their authors (10 distinct users) in advance, then reads the name of each author.',
+      eagerHasMany: 'Loads 20 users together with all their posts in advance: 200 posts.',
+      lazyBelongsTo: 'Loads 100 posts, then reaches each author through a lazy reference: 10 users loaded on demand.',
+      allPosts: 'Loads all 10 000 posts as entities at once. The memory chart below shows the peak memory of this scenario.',
+      insert: 'Creates 100 users and saves them. Writes run in a transaction that is rolled back.',
+      insertGraph: 'Creates 20 users with 5 posts each and saves them together: the ORM orders the inserts and fills in the foreign keys.',
+      update: 'Loads 100 users, changes the name of each and saves them: 100 UPDATE statements.',
+      delete: 'Loads 100 posts and deletes them one by one.',
+    } as Record<string, string>,
   },
   ru: {
     empty: 'Опубликованных прогонов пока нет.',
@@ -56,7 +80,7 @@ const TEXT = {
     summary: 'Итог',
     summaryHint: 'Среднее геометрическое времени относительно ручного PDO по всем сценариям. Меньше — лучше.',
     matrix: 'Сценарии',
-    matrixHint: 'При наведении на ячейку видно время операции, разброс и пик памяти. Лучший результат в строке выделен.',
+    matrixHint: 'Наведите на сценарий, чтобы узнать, что он делает, на ячейку — чтобы увидеть время операции, разброс и пик памяти. Лучший результат в строке выделен.',
     relative: 'Относительно PDO',
     absolute: 'Время операции',
     scenario: 'Сценарий',
@@ -71,7 +95,26 @@ const TEXT = {
     memoryHint: 'Пик памяти процесса, загружающего все 10 000 постов.',
     history: 'История',
     historyHint: 'Итоговая оценка каждого опубликованного прогона на этой базе. Клик по точке открывает прогон.',
+    baseline: 'Базовый PDO',
+    peak: 'Пик памяти',
+    runs: (revs: number, iterations: number) => `${iterations} ${plural(iterations, 'итерация', 'итерации', 'итераций')} по ${revs} ${plural(revs, 'операции', 'операции', 'операций')}, каждая итерация в новом процессе.`,
     groups: { read: 'Чтение', relations: 'Связи', bulk: 'Массовая загрузка', write: 'Запись' } as Record<ScenarioGroup, string>,
+    help: {
+      findByPk: 'Загружает одного пользователя по первичному ключу, identity map перед этим пустая.',
+      list10: 'Загружает первых 10 пользователей сущностями, identity map перед этим пустая.',
+      list100: 'Загружает первых 100 пользователей сущностями, identity map перед этим пустая.',
+      list1000: 'Загружает всех 1000 пользователей сущностями: видна цена гидрации одной строки.',
+      refetch100: 'Загружает тех же 100 пользователей ещё раз, пока они лежат в identity map. ORM, у которых она есть, берут готовые сущности, а не собирают их заново.',
+      arrays100: 'Загружает 100 пользователей через построитель запросов ORM простыми массивами, без сущностей: цена одного слоя запросов.',
+      eagerBelongsTo: 'Загружает 100 постов сразу вместе с авторами (10 разных пользователей) и читает имя каждого автора.',
+      eagerHasMany: 'Загружает 20 пользователей сразу со всеми их постами: 200 постов.',
+      lazyBelongsTo: 'Загружает 100 постов, а авторов достаёт через ленивую ссылку: 10 пользователей подгружаются по требованию.',
+      allPosts: 'Загружает все 10 000 постов сущностями за раз. График памяти ниже показывает пик памяти в этом сценарии.',
+      insert: 'Создаёт и сохраняет 100 пользователей. Запись идёт в транзакции, которая потом откатывается.',
+      insertGraph: 'Создаёт 20 пользователей по 5 постов и сохраняет всё вместе: ORM сама упорядочивает вставки и проставляет внешние ключи.',
+      update: 'Загружает 100 пользователей, меняет каждому имя и сохраняет: 100 запросов UPDATE.',
+      delete: 'Загружает 100 постов и удаляет их по одному.',
+    } as Record<string, string>,
     scenarios: {
       findByPk: 'Поиск по первичному ключу',
       list10: 'Список из 10 строк',
@@ -160,7 +203,10 @@ function cell(scenario: string, contender: string) {
     ...m,
     best: m.ratio === best,
     style: { background: `hsla(${Math.round(130 - 130 * k)}, 65%, 50%, 0.16)` },
-    title: `${formatTime(m.time)} ± ${m.rstdev.toFixed(1)}%, ${formatBytes(m.memory)}`,
+    lines: [
+      `${formatTime(m.time)} ± ${m.rstdev.toFixed(1)}% · ${m.ratio.toFixed(2)}× PDO`,
+      `${t.value.peak}: ${formatBytes(m.memory)}`,
+    ],
   }
 }
 
@@ -190,15 +236,33 @@ watch(contenders, list => {
   list.some(c => c.id === across.value) || (across.value = list[0]?.id ?? '')
 }, { immediate: true })
 
+// PDO is not a bar but the baseline line across the bars.
 const memory = computed(() => {
-  if (!db.value) return []
-  const rows = [
-    { id: 'pdo', label: 'PDO', bytes: db.value.baseline.allPosts?.memory ?? 0 },
-    ...contenders.value.map(c => ({ id: c.id, label: c.label, bytes: db.value!.results[c.id].allPosts?.memory ?? 0 })),
-  ].filter(r => r.bytes > 0)
-  const max = Math.max(...rows.map(r => r.bytes))
-  return rows.map(r => ({ ...r, width: (r.bytes / max) * 100 }))
+  const pdo = db.value?.baseline.allPosts?.memory ?? 0
+  const rows = contenders.value
+    .map(c => ({ id: c.id, label: c.label, bytes: db.value?.results[c.id].allPosts?.memory ?? 0 }))
+    .filter(r => r.bytes > 0)
+  const max = Math.max(pdo, ...rows.map(r => r.bytes))
+  return {
+    rows: rows.map(r => ({ ...r, width: (r.bytes / max) * 100 })),
+    baseline: pdo > 0 ? { bytes: pdo, at: (pdo / max) * 100 } : null,
+  }
 })
+
+// One tooltip for the whole component, placed next to the hovered element; `title` is slow and unstyled.
+const tip = ref<{ title: string, lines: string[], x: number, y: number, below: boolean } | null>(null)
+function showTip(event: MouseEvent | FocusEvent, title: string, ...lines: string[]) {
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  const below = rect.top < 160
+  tip.value = { title, lines: lines.filter(Boolean), x: rect.left + rect.width / 2, y: below ? rect.bottom + 8 : rect.top - 8, below }
+}
+function hideTip() {
+  tip.value = null
+}
+const scenarioHelp = (s: Run['scenarios'][number]) => [
+  t.value.help[s.id] ?? '',
+  t.value.runs(s.revs, s.iterations),
+]
 
 const versionChanges = computed(() => {
   const before = new Map(previous.value?.contenders.map(c => [c.id, c.version]) ?? [])
@@ -343,7 +407,7 @@ const repoUrl = computed(() => `https://github.com/${run.value?.source.repositor
                 <th :colspan="contenders.length + 2">{{ t.groups[g.group] }}</th>
               </tr>
               <tr v-for="s in g.scenarios" :key="s.id">
-                <td class="scenario" :title="`${s.revs} revs × ${s.iterations} iterations`">{{ scenarioLabel(s) }}</td>
+                <td class="scenario has-tip" tabindex="0" @mouseenter="showTip($event, scenarioLabel(s), ...scenarioHelp(s))" @focus="showTip($event, scenarioLabel(s), ...scenarioHelp(s))" @mouseleave="hideTip" @blur="hideTip">{{ scenarioLabel(s) }}</td>
                 <td class="num pdo">{{ formatTime(db.baseline[s.id].time) }}</td>
                 <td
                   v-for="c in contenders"
@@ -351,7 +415,8 @@ const repoUrl = computed(() => `https://github.com/${run.value?.source.repositor
                   class="num"
                   :class="{ best: cell(s.id, c.id).best }"
                   :style="cell(s.id, c.id).style"
-                  :title="cell(s.id, c.id).title"
+                  @mouseenter="showTip($event, `${label(c.id)} · ${scenarioLabel(s)}`, ...cell(s.id, c.id).lines)"
+                  @mouseleave="hideTip"
                 >
                   {{ mode === 'relative' ? `${cell(s.id, c.id).ratio.toFixed(1)}×` : formatTime(cell(s.id, c.id).time) }}
                 </td>
@@ -401,8 +466,8 @@ const repoUrl = computed(() => `https://github.com/${run.value?.source.repositor
             </thead>
             <tbody>
               <tr v-for="s in run.scenarios" :key="s.id">
-                <td class="scenario">{{ scenarioLabel(s) }}</td>
-                <td v-for="d in run.databases" :key="d.id" class="num" :title="formatTime(d.results[across][s.id].time)">
+                <td class="scenario has-tip" tabindex="0" @mouseenter="showTip($event, scenarioLabel(s), ...scenarioHelp(s))" @focus="showTip($event, scenarioLabel(s), ...scenarioHelp(s))" @mouseleave="hideTip" @blur="hideTip">{{ scenarioLabel(s) }}</td>
+                <td v-for="d in run.databases" :key="d.id" class="num" @mouseenter="showTip($event, `${label(across)} · ${d.label}`, `${formatTime(d.results[across][s.id].time)} ± ${d.results[across][s.id].rstdev.toFixed(1)}%`)" @mouseleave="hideTip">
                   {{ d.results[across][s.id].ratio.toFixed(1) }}×
                 </td>
               </tr>
@@ -411,13 +476,16 @@ const repoUrl = computed(() => `https://github.com/${run.value?.source.repositor
         </div>
       </template>
 
-      <template v-if="db && memory.length">
+      <template v-if="db && memory.rows.length">
         <h3 class="section">{{ t.memory }}</h3>
         <p class="hint">{{ t.memoryHint }}</p>
-        <div class="bars">
-          <div v-for="r in memory" :key="r.id" class="bar-row">
+        <div class="bars with-baseline">
+          <div v-if="memory.baseline" class="baseline" :style="{ '--at': memory.baseline.at / 100 }">
+            <span class="baseline-label">{{ t.baseline }} · {{ formatBytes(memory.baseline.bytes) }}</span>
+          </div>
+          <div v-for="r in memory.rows" :key="r.id" class="bar-row">
             <span class="bar-label">{{ r.label }}</span>
-            <span class="bar-track"><span class="bar" :style="{ width: `${r.width}%`, background: r.id === 'pdo' ? 'var(--vp-c-text-3)' : color(r.id) }" /></span>
+            <span class="bar-track"><span class="bar" :style="{ width: `${r.width}%`, background: color(r.id) }" /></span>
             <span class="bar-value">{{ formatBytes(r.bytes) }}</span>
           </div>
         </div>
@@ -454,6 +522,19 @@ const repoUrl = computed(() => `https://github.com/${run.value?.source.repositor
         </div>
       </template>
     </template>
+
+    <Teleport to="body">
+      <div
+        v-if="tip"
+        class="orm-bench-tip"
+        :class="{ below: tip.below }"
+        :style="{ left: `${tip.x}px`, top: `${tip.y}px` }"
+        role="tooltip"
+      >
+        <strong>{{ tip.title }}</strong>
+        <span v-for="line in tip.lines" :key="line">{{ line }}</span>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -570,17 +651,88 @@ button.active {
   border-bottom-color: var(--vp-c-brand-1);
 }
 
+/* Charts don't grow with the wide page: past this width the bars stop being comparable at a glance. */
+.bars,
+.duel,
+.duel-pick,
+.chart,
+.legend {
+  max-width: 960px;
+}
+
 .bars {
+  --label: 170px;
+  --value: 80px;
+  --gap: 12px;
   display: grid;
   gap: 6px;
 }
 
 .bar-row {
   display: grid;
-  grid-template-columns: 170px 1fr 80px;
-  gap: 12px;
+  grid-template-columns: var(--label) 1fr var(--value);
+  gap: var(--gap);
   align-items: center;
   font-size: 14px;
+}
+
+.with-baseline {
+  position: relative;
+  padding-top: 26px;
+}
+
+/* A dashed line through every bar at the PDO value: `--at` is its share of the track. */
+.baseline {
+  position: absolute;
+  top: 0;
+  bottom: -4px;
+  left: calc(var(--label) + var(--gap) + (100% - var(--label) - var(--value) - 2 * var(--gap)) * var(--at));
+  border-left: 2px dashed var(--vp-c-text-2);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.baseline-label {
+  position: absolute;
+  top: 0;
+  left: 6px;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--vp-c-text-2);
+}
+
+.has-tip {
+  cursor: help;
+  text-decoration: underline dotted var(--vp-c-text-3);
+  text-underline-offset: 4px;
+}
+
+.orm-bench-tip {
+  position: fixed;
+  z-index: 100;
+  max-width: 340px;
+  transform: translate(-50%, -100%);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  background: var(--vp-c-bg-elv);
+  box-shadow: var(--vp-shadow-3);
+  color: var(--vp-c-text-2);
+  font-size: 13px;
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+.orm-bench-tip.below {
+  transform: translate(-50%, 0);
+}
+
+.orm-bench-tip strong {
+  color: var(--vp-c-text-1);
 }
 
 .bar-track {
@@ -605,9 +757,10 @@ button.active {
   margin-top: 12px;
 }
 
+/* As wide as the content: the page lifts its width limit, and a narrow screen scrolls the table instead. */
 .matrix {
   display: table;
-  width: 100%;
+  width: auto;
   margin: 0;
   font-size: 14px;
 }
@@ -726,8 +879,9 @@ button.active {
 }
 
 @media (max-width: 640px) {
-  .bar-row {
-    grid-template-columns: 110px 1fr 64px;
+  .bars {
+    --label: 110px;
+    --value: 64px;
   }
 
   .duel-row {

@@ -1363,8 +1363,13 @@ a.featured-post-card:hover {
   gap: 12px;
 }
 
-/* The ORM benchmarks page: wide tables, no outline. */
+/* The ORM benchmarks page: the tables take the width they need, up to the whole space next to the sidebar; the prose keeps its reading width. */
 .orm-bench-page .VPDoc .container,
-.orm-bench-page .VPDoc .content {
-  max-width: 1152px;
+.orm-bench-page .VPDoc .content,
+.orm-bench-page .VPDoc .content-container {
+  max-width: none;
+}
+
+.orm-bench-page .vp-doc > div > :not(.orm-bench) {
+  max-width: 784px;
 }
