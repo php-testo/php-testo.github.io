@@ -17,10 +17,7 @@ const TEXT = {
     older: 'Older',
     newer: 'Newer',
     latest: 'latest',
-    release: 'Release',
     date: 'Date',
-    commit: 'Commit',
-    workflow: 'Workflow run',
     versions: 'Versions under test',
     was: 'was',
     machine: 'Machine',
@@ -41,7 +38,11 @@ const TEXT = {
     memory: 'Memory',
     memoryHint: 'Peak memory of the process loading all 10 000 posts.',
     history: 'History',
-    historyHint: 'The overall score of every published run on this database. Click a point to open the run.',
+    historySoon: 'The charts comparing runs appear once a second run is published.',
+    historyTime: 'Overall time',
+    historyTimeHint: 'Geometric mean of the time relative to hand-written PDO across all scenarios, for every published run. Lower is better. Click a point to open the run.',
+    historyMemory: 'Memory',
+    historyMemoryHint: 'Peak memory of the process loading all 10 000 posts, for every published run.',
     baseline: 'PDO baseline',
     expand: 'Expand',
     collapse: 'Close',
@@ -72,10 +73,7 @@ const TEXT = {
     older: 'Раньше',
     newer: 'Позже',
     latest: 'последний',
-    release: 'Релиз',
     date: 'Дата',
-    commit: 'Коммит',
-    workflow: 'Запуск workflow',
     versions: 'Версии библиотек',
     was: 'было',
     machine: 'Машина',
@@ -96,7 +94,11 @@ const TEXT = {
     memory: 'Память',
     memoryHint: 'Пик памяти процесса, загружающего все 10 000 постов.',
     history: 'История',
-    historyHint: 'Итоговая оценка каждого опубликованного прогона на этой базе. Клик по точке открывает прогон.',
+    historySoon: 'Графики сравнения прогонов появятся, когда будет опубликован второй прогон.',
+    historyTime: 'Итоговое время',
+    historyTimeHint: 'Среднее геометрическое времени относительно ручного PDO по всем сценариям для каждого опубликованного прогона. Меньше — лучше. Клик по точке открывает прогон.',
+    historyMemory: 'Память',
+    historyMemoryHint: 'Пик памяти процесса, загружающего все 10 000 постов, для каждого опубликованного прогона.',
     baseline: 'Базовый PDO',
     expand: 'Развернуть',
     collapse: 'Свернуть',
@@ -293,34 +295,55 @@ const versionChanges = computed(() => {
   return contenders.value.map(c => ({ ...c, was: before.has(c.id) && before.get(c.id) !== c.version ? before.get(c.id) : null }))
 })
 
-// The history chart: oldest run on the left.
-const chart = computed(() => {
-  if (!db.value || runs.length < 2) return null
+// The history charts: oldest run on the left, one line per ORM, PDO dashed. Points of the open run are larger.
+type Value = (r: Run, db: string, contender: string) => number | null
+function historyChart(value: Value, baseline: (r: Run, db: string) => number | null, format: (v: number) => string) {
+  if (!db.value) return null
   const key = db.value.id
   const points = runs.map((r, i) => ({ i, r })).filter(p => p.r.databases.some(d => d.id === key)).reverse()
   if (points.length < 2) return null
   const ids = [...new Set(points.flatMap(p => p.r.contenders.map(c => c.id)))]
-  const values = points.flatMap(p => ids.map(id => score(p.r, key, id)).filter((v): v is number => v !== null))
-  const lo = Math.min(1, ...values)
+  const series = [
+    { id: 'pdo', label: 'PDO', color: 'var(--vp-c-text-3)', dashed: true, of: (r: Run) => baseline(r, key) },
+    ...ids.map(id => ({ id, label: label(id), color: color(id), dashed: false, of: (r: Run) => value(r, key, id) })),
+  ]
+  const values = points.flatMap(p => series.map(s => s.of(p.r)).filter((v): v is number => v !== null))
+  const lo = Math.min(...values) * 0.95
   const hi = Math.max(...values) * 1.05
-  const W = 720, H = 240, L = 44, R = 12, T = 12, B = 36
+  const W = 720, H = 240, L = 64, R = 12, T = 12, B = 36
   const x = (n: number) => L + (n / (points.length - 1)) * (W - L - R)
   const y = (v: number) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B)
-  const ticks = Array.from({ length: 5 }, (_, k) => lo + ((hi - lo) * k) / 4)
   return {
     W, H, L, R, T, B,
-    ticks: ticks.map(v => ({ y: y(v), label: `${v.toFixed(1)}×` })),
-    columns: points.map((p, n) => ({ x: x(n), index: p.i, label: p.r.release, active: p.i === index.value })),
-    lines: ids.map(id => ({
-      id,
-      color: color(id),
+    ticks: Array.from({ length: 5 }, (_, k) => lo + ((hi - lo) * k) / 4).map(v => ({ y: y(v), label: format(v) })),
+    columns: points.map((p, n) => ({ x: x(n), index: p.i, label: formatShortDate(p.r.date), active: p.i === index.value })),
+    lines: series.map(s => ({
+      ...s,
       points: points
-        .map((p, n) => ({ x: x(n), v: score(p.r, key, id), index: p.i }))
+        .map((p, n) => ({ x: x(n), v: s.of(p.r), index: p.i }))
         .filter((p): p is { x: number, v: number, index: number } => p.v !== null)
-        .map(p => ({ ...p, y: y(p.v) })),
+        .map(p => ({ ...p, y: y(p.v), text: `${s.label} · ${formatDate(runs[p.index].date)}: ${format(p.v)}` })),
     })),
   }
-})
+}
+const charts = computed(() => [
+  {
+    key: 'time',
+    title: t.value.historyTime,
+    hint: t.value.historyTimeHint,
+    chart: historyChart(score, () => 1, v => `${v.toFixed(1)}×`),
+  },
+  {
+    key: 'memory',
+    title: t.value.historyMemory,
+    hint: t.value.historyMemoryHint,
+    chart: historyChart(
+      (r, d, c) => r.databases.find(x => x.id === d)?.results[c]?.allPosts?.memory ?? null,
+      (r, d) => r.databases.find(x => x.id === d)?.baseline.allPosts?.memory ?? null,
+      formatBytes,
+    ),
+  },
+])
 
 function formatTime(us: number): string {
   if (us >= 1000) return `${(us / 1000).toFixed(2)} ms`
@@ -333,10 +356,12 @@ function formatBytes(bytes: number): string {
 function formatDelta(bytes: number): string {
   return `${bytes < 0 ? '−' : '+'}${formatBytes(Math.abs(bytes))}`
 }
+function formatShortDate(iso: string): string {
+  return new Date(iso).toLocaleDateString(locale.value, { day: 'numeric', month: 'short', year: '2-digit' })
+}
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(locale.value, { year: 'numeric', month: 'long', day: 'numeric' })
 }
-const repoUrl = computed(() => `https://github.com/${run.value?.source.repository}`)
 </script>
 
 <template>
@@ -347,7 +372,7 @@ const repoUrl = computed(() => `https://github.com/${run.value?.source.repositor
         <button :disabled="index >= runs.length - 1" @click="index++">← {{ t.older }}</button>
         <select v-model="index" :aria-label="t.run">
           <option v-for="(r, i) in runs" :key="r.release" :value="i">
-            {{ r.release }} · {{ formatDate(r.date) }}{{ i === 0 ? ` · ${t.latest}` : '' }}
+            {{ formatDate(r.date) }}{{ i === 0 ? ` · ${t.latest}` : '' }}
           </option>
         </select>
         <button :disabled="index === 0" @click="index--">{{ t.newer }} →</button>
@@ -355,24 +380,12 @@ const repoUrl = computed(() => `https://github.com/${run.value?.source.repositor
 
       <dl class="meta">
         <div>
-          <dt>{{ t.release }}</dt>
-          <dd><a :href="`${repoUrl}/releases/tag/${run.release}`" target="_blank" rel="noopener">{{ run.release }}</a></dd>
-        </div>
-        <div>
           <dt>{{ t.date }}</dt>
           <dd>{{ formatDate(run.date) }}</dd>
         </div>
         <div>
           <dt>PHP</dt>
           <dd>{{ run.php }}</dd>
-        </div>
-        <div v-if="run.source.commit">
-          <dt>{{ t.commit }}</dt>
-          <dd><a :href="`${repoUrl}/tree/${run.source.commit}`" target="_blank" rel="noopener"><code>{{ run.source.commit.slice(0, 7) }}</code></a></dd>
-        </div>
-        <div v-if="run.source.run">
-          <dt>{{ t.workflow }}</dt>
-          <dd><a :href="run.source.run" target="_blank" rel="noopener">GitHub Actions</a></dd>
         </div>
       </dl>
 
@@ -530,35 +543,49 @@ const repoUrl = computed(() => `https://github.com/${run.value?.source.repositor
         </div>
       </template>
 
-      <template v-if="chart">
-        <h3 class="section">{{ t.history }} · {{ db?.label }}</h3>
-        <p class="hint">{{ t.historyHint }}</p>
-        <svg class="chart" :viewBox="`0 0 ${chart.W} ${chart.H}`" role="img">
-          <g v-for="tick in chart.ticks" :key="tick.label">
-            <line :x1="chart.L" :x2="chart.W - chart.R" :y1="tick.y" :y2="tick.y" class="grid" />
-            <text :x="chart.L - 6" :y="tick.y + 4" text-anchor="end" class="axis">{{ tick.label }}</text>
-          </g>
-          <g v-for="col in chart.columns" :key="col.label" class="column" @click="index = col.index">
-            <line :x1="col.x" :x2="col.x" :y1="chart.T" :y2="chart.H - chart.B" :class="col.active ? 'cursor' : 'grid'" />
-            <text :x="col.x" :y="chart.H - chart.B + 18" text-anchor="middle" class="axis" :class="{ strong: col.active }">{{ col.label }}</text>
-          </g>
-          <g v-for="line in chart.lines" :key="line.id">
-            <polyline :points="line.points.map(p => `${p.x},${p.y}`).join(' ')" fill="none" :stroke="line.color" stroke-width="2" />
-            <circle
-              v-for="p in line.points"
-              :key="p.index"
-              :cx="p.x"
-              :cy="p.y"
-              r="4"
-              :fill="line.color"
-              class="point"
-              @click="index = p.index"
-            ><title>{{ label(line.id) }}: {{ p.v.toFixed(2) }}×</title></circle>
-          </g>
-        </svg>
-        <div class="legend">
-          <span v-for="line in chart.lines" :key="line.id"><span class="dot" :style="{ background: line.color }" /> {{ label(line.id) }}</span>
-        </div>
+      <template v-if="db">
+        <h3 class="section">{{ t.history }} · {{ db.label }}</h3>
+        <p v-if="!charts[0].chart" class="hint">{{ t.historySoon }}</p>
+        <template v-for="c in charts" :key="c.key">
+          <template v-if="c.chart">
+            <h4 class="chart-title">{{ c.title }}</h4>
+            <p class="hint">{{ c.hint }}</p>
+            <svg class="chart" :viewBox="`0 0 ${c.chart.W} ${c.chart.H}`" role="img" :aria-label="c.title">
+              <g v-for="tick in c.chart.ticks" :key="tick.y">
+                <line :x1="c.chart.L" :x2="c.chart.W - c.chart.R" :y1="tick.y" :y2="tick.y" class="grid" />
+                <text :x="c.chart.L - 6" :y="tick.y + 4" text-anchor="end" class="axis">{{ tick.label }}</text>
+              </g>
+              <g v-for="col in c.chart.columns" :key="col.index" class="column" @click="index = col.index">
+                <line :x1="col.x" :x2="col.x" :y1="c.chart.T" :y2="c.chart.H - c.chart.B" :class="col.active ? 'cursor' : 'grid'" />
+                <text :x="col.x" :y="c.chart.H - c.chart.B + 18" text-anchor="middle" class="axis" :class="{ strong: col.active }">{{ col.label }}</text>
+              </g>
+              <g v-for="line in c.chart.lines" :key="line.id">
+                <polyline
+                  :points="line.points.map(p => `${p.x},${p.y}`).join(' ')"
+                  fill="none"
+                  stroke-width="2"
+                  :stroke-dasharray="line.dashed ? '6 4' : undefined"
+                  :style="{ stroke: line.color }"
+                />
+                <circle
+                  v-for="p in line.points"
+                  :key="p.index"
+                  :cx="p.x"
+                  :cy="p.y"
+                  :r="p.index === index ? 5 : 3.5"
+                  :style="{ fill: line.color }"
+                  class="point"
+                  @click="index = p.index"
+                ><title>{{ p.text }}</title></circle>
+              </g>
+            </svg>
+            <div class="legend">
+              <span v-for="line in c.chart.lines" :key="line.id">
+                <span class="dot" :class="{ dashed: line.dashed }" :style="{ background: line.color }" /> {{ line.label }}
+              </span>
+            </div>
+          </template>
+        </template>
       </template>
     </template>
 
@@ -933,6 +960,20 @@ button.active {
 
 .across-pick {
   margin-top: 4px;
+}
+
+.chart-title {
+  margin: 24px 0 0;
+  font-size: 16px;
+}
+
+.dot.dashed {
+  width: 14px;
+  height: 0;
+  border-radius: 0;
+  border-top: 2px dashed var(--vp-c-text-3);
+  background: none !important;
+  vertical-align: middle;
 }
 
 .chart {
