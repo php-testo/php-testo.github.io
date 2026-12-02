@@ -36,7 +36,7 @@ export interface Run {
   source: { repository: string, commit: string | null, run: string | null }
   php: string
   scenarios: { id: string, group: ScenarioGroup, label: string, revs: number, iterations: number }[]
-  contenders: { id: string, label: string, package: string, version: string }[]
+  contenders: { id: string, label: string, short?: string, package: string, version: string }[]
   databases: Database[]
 }
 
