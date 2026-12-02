@@ -17,7 +17,6 @@ const TEXT = {
     older: 'Older',
     newer: 'Newer',
     latest: 'latest',
-    release: 'Release',
     date: 'Date',
     versions: 'Versions under test',
     was: 'was',
@@ -70,7 +69,6 @@ const TEXT = {
     older: 'Раньше',
     newer: 'Позже',
     latest: 'последний',
-    release: 'Релиз',
     date: 'Дата',
     versions: 'Версии библиотек',
     was: 'было',
@@ -306,7 +304,7 @@ const chart = computed(() => {
   return {
     W, H, L, R, T, B,
     ticks: ticks.map(v => ({ y: y(v), label: `${v.toFixed(1)}×` })),
-    columns: points.map((p, n) => ({ x: x(n), index: p.i, label: p.r.release, active: p.i === index.value })),
+    columns: points.map((p, n) => ({ x: x(n), index: p.i, label: formatShortDate(p.r.date), active: p.i === index.value })),
     lines: ids.map(id => ({
       id,
       color: color(id),
@@ -329,10 +327,12 @@ function formatBytes(bytes: number): string {
 function formatDelta(bytes: number): string {
   return `${bytes < 0 ? '−' : '+'}${formatBytes(Math.abs(bytes))}`
 }
+function formatShortDate(iso: string): string {
+  return new Date(iso).toLocaleDateString(locale.value, { day: 'numeric', month: 'short', year: '2-digit' })
+}
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(locale.value, { year: 'numeric', month: 'long', day: 'numeric' })
 }
-const repoUrl = computed(() => `https://github.com/${run.value?.source.repository}`)
 </script>
 
 <template>
@@ -343,17 +343,13 @@ const repoUrl = computed(() => `https://github.com/${run.value?.source.repositor
         <button :disabled="index >= runs.length - 1" @click="index++">← {{ t.older }}</button>
         <select v-model="index" :aria-label="t.run">
           <option v-for="(r, i) in runs" :key="r.release" :value="i">
-            {{ r.release }} · {{ formatDate(r.date) }}{{ i === 0 ? ` · ${t.latest}` : '' }}
+            {{ formatDate(r.date) }}{{ i === 0 ? ` · ${t.latest}` : '' }}
           </option>
         </select>
         <button :disabled="index === 0" @click="index--">{{ t.newer }} →</button>
       </div>
 
       <dl class="meta">
-        <div>
-          <dt>{{ t.release }}</dt>
-          <dd><a :href="`${repoUrl}/releases/tag/${run.release}`" target="_blank" rel="noopener">{{ run.release }}</a></dd>
-        </div>
         <div>
           <dt>{{ t.date }}</dt>
           <dd>{{ formatDate(run.date) }}</dd>
