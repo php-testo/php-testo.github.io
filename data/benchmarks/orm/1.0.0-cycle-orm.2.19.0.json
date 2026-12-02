@@ -112,30 +112,35 @@
         {
             "id": "cycle-mapper",
             "label": "Cycle DataMapper",
+            "short": "Cycle DM",
             "package": "cycle/orm",
             "version": "2.19.0"
         },
         {
             "id": "cycle-ar",
             "label": "Cycle ActiveRecord",
+            "short": "Cycle AR",
             "package": "cycle/active-record",
             "version": "1.2.1"
         },
         {
             "id": "doctrine",
             "label": "Doctrine ORM",
+            "short": "Doctrine",
             "package": "doctrine/orm",
             "version": "3.8.0"
         },
         {
             "id": "eloquent",
             "label": "Eloquent",
+            "short": "Eloquent",
             "package": "illuminate/database",
             "version": "13.45.0"
         },
         {
             "id": "yii",
             "label": "Yii ActiveRecord",
+            "short": "Yii AR",
             "package": "yiisoft/active-record",
             "version": "1.1.0"
         }

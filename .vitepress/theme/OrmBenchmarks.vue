@@ -466,8 +466,8 @@ function formatDate(iso: string): string {
               <tr>
                 <th>{{ t.scenario }}</th>
                 <th>PDO</th>
-                <th v-for="c in contenders" :key="c.id">
-                  <span class="dot" :style="{ background: color(c.id) }" /> {{ c.label }}
+                <th v-for="c in contenders" :key="c.id" :title="c.label">
+                  <span class="dot" :style="{ background: color(c.id) }" /> {{ c.short ?? c.label }}
                 </th>
               </tr>
             </thead>
