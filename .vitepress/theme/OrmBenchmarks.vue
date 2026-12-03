@@ -35,7 +35,7 @@ const TEXT = {
     same: 'same',
     overall: 'Overall',
     databases: 'Across databases',
-    databasesHint: 'Time of one ORM divided by the time of PDO on the same database. The ORM's own cost barely depends on the database, so the columns show which database is faster: the larger the number, the smaller the share of the database query.',
+    databasesHint: 'Time of one ORM divided by the time of PDO on the same database. The cost of the ORM itself barely depends on the database, so the columns show which database is faster: the larger the number, the smaller the share of the database query.',
     memory: 'Memory',
     memoryHint: 'Peak memory of the process loading all 10 000 posts.',
     history: 'History',
