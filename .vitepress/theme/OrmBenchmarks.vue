@@ -31,6 +31,10 @@ const TEXT = {
     score: 'Score',
     absolute: 'Time per operation',
     overhead: 'Overhead',
+    chart: 'Chart',
+    chartHint: 'Geometric mean of the time per operation across all scenarios, split at the axis: PDO, which is the database and the driver, to the left, the overhead of the ORM to the right. Databases are sorted by the total, fastest first.',
+    pdoPart: 'PDO: database and driver',
+    total: 'Total',
     scenario: 'Scenario',
     duel: 'Head to head',
     duelHint: 'How many times one ORM is faster than the other in each scenario.',
@@ -88,6 +92,10 @@ const TEXT = {
     score: 'Попугаи',
     absolute: 'Время операции',
     overhead: 'Оверхед',
+    chart: 'График',
+    chartHint: 'Среднее геометрическое времени операции по всем сценариям, разделённое осью: слева PDO, то есть сама база и драйвер, справа оверхед ORM. Базы отсортированы по общему времени, самая быстрая сверху.',
+    pdoPart: 'PDO: база и драйвер',
+    total: 'Всего',
     scenario: 'Сценарий',
     duel: 'Один на один',
     duelHint: 'Во сколько раз одна ORM быстрее другой в каждом сценарии.',
@@ -271,7 +279,21 @@ const duel = computed(() => {
 })
 
 const across = ref('')
-const acrossMode = ref<'relative' | 'overhead'>('relative')
+const acrossMode = ref<'relative' | 'overhead' | 'chart'>('relative')
+
+// One row per database, fastest first: PDO to the left of the axis, the overhead of the ORM to the right, both on one scale.
+const acrossChart = computed(() => {
+  if (!run.value || !across.value) return []
+  const scenarios = run.value.scenarios
+  const rows = run.value.databases.map(d => {
+    const pdo = geomean(scenarios.map(s => d.baseline[s.id].time))
+    const total = geomean(scenarios.map(s => d.results[across.value][s.id].time))
+    return { id: d.id, label: d.label, pdo, total, overhead: Math.max(total - pdo, 0) }
+  })
+  rows.sort((a, b) => a.total - b.total)
+  const max = Math.max(...rows.flatMap(r => [r.pdo, r.overhead]))
+  return rows.map(r => ({ ...r, pdoWidth: (r.pdo / max) * 100, overheadWidth: (r.overhead / max) * 100 }))
+})
 watch(contenders, list => {
   list.some(c => c.id === across.value) || (across.value = list[0]?.id ?? '')
 }, { immediate: true })
@@ -280,6 +302,7 @@ watch(contenders, list => {
 const expanded = ref<string | null>(null)
 const ICON_EXPAND = 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'
 const ICON_CLOSE = 'M6 6l12 12M18 6L6 18'
+const ICON_CHART = 'M4 6h10M4 12h16M4 18h7'
 function toggle(key: string) {
   expanded.value = expanded.value === key ? null : key
 }
@@ -487,13 +510,13 @@ function formatDate(iso: string): string {
 
         <h3 class="section">{{ t.matrix }}</h3>
         <p class="hint">{{ t.matrixHint }}</p>
-        <div class="toolbar">
+        <div class="toolbar" :class="{ expanded: expanded === 'matrix' }">
           <div class="toggle">
             <button :class="{ active: mode === 'relative' }" @click="mode = 'relative'"><ParrotIcon /> {{ t.relative }}</button>
             <button :class="{ active: mode === 'absolute' }" @click="mode = 'absolute'">{{ t.absolute }}</button>
             <button :class="{ active: mode === 'overhead' }" @click="mode = 'overhead'">{{ t.overhead }}</button>
           </div>
-          <button class="expand" @click="toggle('matrix')">
+          <button v-if="expanded !== 'matrix'" class="expand" @click="toggle('matrix')">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ICON_EXPAND" /></svg>
             {{ t.expand }}
           </button>
@@ -565,14 +588,18 @@ function formatDate(iso: string): string {
 
       <template v-if="run.databases.length > 1">
         <h3 class="section">{{ t.databases }}</h3>
-        <p class="hint">{{ t.databasesHint }}</p>
-        <div class="toolbar">
+        <p class="hint">{{ acrossMode === 'chart' ? t.chartHint : t.databasesHint }}</p>
+        <div class="toolbar" :class="{ expanded: expanded === 'across' }">
           <div class="toggle">
             <select v-model="across"><option v-for="c in contenders" :key="c.id" :value="c.id">{{ c.label }}</option></select>
             <button :class="{ active: acrossMode === 'relative' }" @click="acrossMode = 'relative'"><ParrotIcon /> {{ t.relative }}</button>
             <button :class="{ active: acrossMode === 'overhead' }" @click="acrossMode = 'overhead'">{{ t.overhead }}</button>
+            <button class="with-icon" :class="{ active: acrossMode === 'chart' }" @click="acrossMode = 'chart'">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ICON_CHART" /></svg>
+              {{ t.chart }}
+            </button>
           </div>
-          <button class="expand" @click="toggle('across')">
+          <button v-if="expanded !== 'across'" class="expand" @click="toggle('across')">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ICON_EXPAND" /></svg>
             {{ t.expand }}
           </button>
@@ -582,7 +609,35 @@ function formatDate(iso: string): string {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ICON_CLOSE" /></svg>
             {{ t.collapse }}
           </button>
-          <table class="matrix">
+          <div v-if="acrossMode === 'chart'" class="split">
+            <div class="split-row split-head">
+              <span />
+              <span class="split-num" />
+              <span class="split-track">
+                <span class="left">← {{ t.pdoPart }}</span>
+                <span :style="{ color: color(across) }">{{ t.overhead }} {{ label(across) }} →</span>
+              </span>
+              <span class="split-num right" />
+              <span class="split-value">{{ t.total }}</span>
+            </div>
+            <div
+              v-for="r in acrossChart"
+              :key="r.id"
+              class="split-row"
+              @mouseenter="showTip($event, `${label(across)} · ${r.label}`, `${t.pdoPart}: ${formatTime(r.pdo)}`, `${t.overhead}: ${formatOverhead(r.overhead)}`, `${t.total}: ${formatTime(r.total)}`)"
+              @mouseleave="hideTip"
+            >
+              <span class="split-name">{{ r.label }}</span>
+              <span class="split-num">{{ formatTime(r.pdo) }}</span>
+              <span class="split-track">
+                <span class="half left"><span class="bar pdo-part" :style="{ width: `${r.pdoWidth}%` }" /></span>
+                <span class="half"><span class="bar" :style="{ width: `${r.overheadWidth}%`, background: color(across) }" /></span>
+              </span>
+              <span class="split-num right">{{ formatOverhead(r.overhead) }}</span>
+              <span class="split-value">{{ formatTime(r.total) }}</span>
+            </div>
+          </div>
+          <table v-else class="matrix">
             <thead>
               <tr>
                 <th>{{ t.scenario }}</th>
@@ -905,6 +960,100 @@ button.active {
   border-radius: 3px;
 }
 
+.with-icon {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.with-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* PDO to the left of the axis, the overhead of the ORM to the right. */
+.split {
+  max-width: 960px;
+  font-size: 14px;
+}
+
+.split-row {
+  display: grid;
+  grid-template-columns: 120px 72px 1fr 80px 72px;
+  gap: 10px;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.split-head {
+  font-size: 13px;
+  color: var(--vp-c-text-2);
+}
+
+.split-head .split-track {
+  height: auto;
+  gap: 12px;
+}
+
+.split-head .left {
+  text-align: right;
+}
+
+.split-track {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 18px;
+}
+
+.split-track .half {
+  display: flex;
+}
+
+.split-track .half.left {
+  justify-content: flex-end;
+  border-right: 1px solid var(--vp-c-text-3);
+}
+
+.split-track .half.left .bar {
+  border-radius: 3px 0 0 3px;
+}
+
+.split-track .half:not(.left) .bar {
+  border-radius: 0 3px 3px 0;
+}
+
+.split-num,
+.split-value {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.split-num {
+  color: var(--vp-c-text-2);
+}
+
+.split-num.right {
+  text-align: left;
+}
+
+.split-value {
+  font-weight: 600;
+}
+
+.pdo-part {
+  background: var(--vp-c-text-3);
+}
+
+.table-wrap.expanded .split {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
 .bar-value,
 .num,
 .duel-value {
@@ -954,7 +1103,7 @@ button.active {
 
 .close {
   position: fixed;
-  z-index: 201;
+  z-index: 202;
   top: 16px;
   right: 32px;
   margin: 0;
@@ -1054,6 +1203,19 @@ button.active {
   gap: 8px;
 }
 
+/* With its table over the whole screen, the toolbar becomes the header of the overlay, left of the close button. */
+.toolbar.expanded {
+  position: fixed;
+  z-index: 201;
+  top: 0;
+  left: 0;
+  right: 0;
+  min-height: 64px;
+  padding: 12px 140px 12px 32px;
+  background: var(--vp-c-bg);
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+
 .overlay-title,
 .overlay .history {
   max-width: 1100px;
@@ -1066,6 +1228,28 @@ button.active {
 }
 
 @media (max-width: 640px) {
+  /* The controls wrap here: they go under the close button, and the table starts below them. */
+  .toolbar.expanded {
+    padding: 60px 16px 12px;
+  }
+
+  .table-wrap.expanded {
+    padding: 170px 16px 24px;
+  }
+
+  .close {
+    right: 16px;
+  }
+
+  /* The times next to the axis stay in the tooltip. */
+  .split-row {
+    grid-template-columns: 76px 1fr 64px;
+  }
+
+  .split-num {
+    display: none;
+  }
+
   .bars.with-baseline {
     --value: 76px;
   }
