@@ -461,6 +461,8 @@ function formatDate(iso: string): string {
         </li>
       </ul>
 
+      <!-- The sections of the selected database; the tabs stay stuck while one of them is on screen. -->
+      <div class="per-db">
       <div class="db-tabs" role="tablist">
         <button
           v-for="d in run.databases"
@@ -586,6 +588,45 @@ function formatDate(iso: string): string {
         </div>
       </template>
 
+      <template v-if="db && memory.rows.length">
+        <div class="section-head">
+          <h3 class="section">{{ t.memory }}</h3>
+          <button v-if="history.memory.chart" class="history-toggle" @click="toggle('history-memory')">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 15l4-4 3 3 5-6" /></svg>
+            {{ t.history }}
+          </button>
+        </div>
+        <p class="hint">{{ t.memoryHint }}</p>
+        <div class="bars with-baseline">
+          <div v-if="memory.baseline" class="baseline" :style="{ '--at': memory.baseline.at / 100 }">
+            <span class="baseline-label">{{ t.baseline }} · {{ formatBytes(memory.baseline.bytes) }}</span>
+          </div>
+          <div v-for="r in memory.rows" :key="r.id" class="bar-row">
+            <span class="bar-label">{{ r.label }}</span>
+            <span class="bar-track"><span class="bar" :style="{ width: `${r.width}%`, background: color(r.id) }" /></span>
+            <span class="bar-value">
+              {{ formatBytes(r.bytes) }}
+              <span v-if="memory.baseline" class="delta">{{ formatDelta(r.bytes - memory.baseline.bytes) }}</span>
+            </span>
+          </div>
+        </div>
+        <div v-if="expanded === 'history-memory' && history.memory.chart" class="overlay">
+          <button class="expand close" @click="toggle('history-memory')">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ICON_CLOSE" /></svg>
+            {{ t.collapse }}
+          </button>
+          <h3 class="overlay-title">{{ history.memory.title }} · {{ db.label }}</h3>
+          <HistoryChart
+            :chart="history.memory.chart"
+            :title="history.memory.title"
+            :hint="history.memory.hint"
+            :active="index"
+            @select="index = $event"
+          />
+        </div>
+      </template>
+      </div>
+
       <template v-if="run.databases.length > 1">
         <h3 class="section">{{ t.databases }}</h3>
         <p class="hint">{{ acrossMode === 'chart' ? t.chartHint : t.databasesHint }}</p>
@@ -653,44 +694,6 @@ function formatDate(iso: string): string {
               </tr>
             </tbody>
           </table>
-        </div>
-      </template>
-
-      <template v-if="db && memory.rows.length">
-        <div class="section-head">
-          <h3 class="section">{{ t.memory }}</h3>
-          <button v-if="history.memory.chart" class="history-toggle" @click="toggle('history-memory')">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 15l4-4 3 3 5-6" /></svg>
-            {{ t.history }}
-          </button>
-        </div>
-        <p class="hint">{{ t.memoryHint }}</p>
-        <div class="bars with-baseline">
-          <div v-if="memory.baseline" class="baseline" :style="{ '--at': memory.baseline.at / 100 }">
-            <span class="baseline-label">{{ t.baseline }} · {{ formatBytes(memory.baseline.bytes) }}</span>
-          </div>
-          <div v-for="r in memory.rows" :key="r.id" class="bar-row">
-            <span class="bar-label">{{ r.label }}</span>
-            <span class="bar-track"><span class="bar" :style="{ width: `${r.width}%`, background: color(r.id) }" /></span>
-            <span class="bar-value">
-              {{ formatBytes(r.bytes) }}
-              <span v-if="memory.baseline" class="delta">{{ formatDelta(r.bytes - memory.baseline.bytes) }}</span>
-            </span>
-          </div>
-        </div>
-        <div v-if="expanded === 'history-memory' && history.memory.chart" class="overlay">
-          <button class="expand close" @click="toggle('history-memory')">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ICON_CLOSE" /></svg>
-            {{ t.collapse }}
-          </button>
-          <h3 class="overlay-title">{{ history.memory.title }} · {{ db.label }}</h3>
-          <HistoryChart
-            :chart="history.memory.chart"
-            :title="history.memory.title"
-            :hint="history.memory.hint"
-            :active="index"
-            @select="index = $event"
-          />
         </div>
       </template>
 
@@ -840,11 +843,22 @@ button.active {
   margin-right: 4px;
 }
 
+/* Stuck under the bar VitePress keeps on screen: its 48px "Menu" bar on a narrow screen, the nav from 960px on. */
 .db-tabs {
+  position: sticky;
+  z-index: calc(var(--vp-z-index-local-nav) - 1);
+  top: calc(var(--vp-layout-top-height, 0px) + 48px);
   display: flex;
   gap: 4px;
   margin-top: 40px;
   border-bottom: 1px solid var(--vp-c-divider);
+  background: var(--vp-local-nav-bg-color);
+}
+
+@media (min-width: 960px) {
+  .db-tabs {
+    top: calc(var(--vp-layout-top-height, 0px) + var(--vp-nav-height));
+  }
 }
 
 .db-tabs button {

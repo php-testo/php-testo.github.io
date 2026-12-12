@@ -831,6 +831,14 @@ body {
   margin-bottom: 0;
 }
 
+/* A formula on a line of its own, e.g. the parrots of the ORM benchmarks. */
+.vp-doc .formula {
+  margin: 16px 0;
+  font-size: 1.1em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 .vp-doc h2 {
   margin-top: 64px;
   border-top: none;
