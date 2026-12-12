@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useData } from 'vitepress'
 import { data as runs, type Run, type ScenarioGroup } from './orm-benchmarks.data'
 import HistoryChart from './HistoryChart.vue'
+import ParrotIcon from './ParrotIcon.vue'
 
 const { lang } = useData()
 
@@ -23,10 +24,11 @@ const TEXT = {
     was: 'was',
     machine: 'Machine',
     summary: 'Overall',
-    summaryHint: 'Geometric mean of the time relative to hand-written PDO across all scenarios. Lower is better.',
+    summaryHint: 'The score is 100 divided by how many times an ORM is slower than hand-written PDO, averaged geometrically across all scenarios. PDO itself scores 100; higher is better.',
     matrix: 'Scenarios',
     matrixHint: 'Hover a scenario to see what it does, a cell for the time per operation, its spread and the peak memory. The best result in each row is bold.',
-    relative: 'Relative to PDO',
+    relative: 'Score',
+    score: 'Score',
     absolute: 'Time per operation',
     scenario: 'Scenario',
     duel: 'Head to head',
@@ -35,12 +37,12 @@ const TEXT = {
     same: 'same',
     overall: 'Overall',
     databases: 'Across databases',
-    databasesHint: 'Time of one ORM divided by the time of PDO on the same database. The cost of the ORM itself barely depends on the database, so the columns show which database is faster: the larger the number, the smaller the share of the database query.',
+    databasesHint: 'The score of one ORM on every database of the run; PDO scores 100. The cost of the ORM itself barely depends on the database, so the columns show which database is faster: the lower the score, the smaller the share of the database query.',
     memory: 'Memory',
     memoryHint: 'Peak memory of the process loading all 10 000 posts.',
     history: 'History',
-    historyTime: 'Overall time',
-    historyTimeHint: 'Geometric mean of the time relative to hand-written PDO across all scenarios, for every published run. Lower is better. Click a point to open the run.',
+    historyTime: 'Overall score',
+    historyTimeHint: 'The overall score of every published run. PDO scores 100; higher is better. Click a point to open the run.',
     historyMemory: 'Memory',
     historyMemoryHint: 'Peak memory of the process loading all 10 000 posts, for every published run.',
     baseline: 'PDO baseline',
@@ -78,10 +80,11 @@ const TEXT = {
     was: 'было',
     machine: 'Машина',
     summary: 'Итог',
-    summaryHint: 'Среднее геометрическое времени относительно ручного PDO по всем сценариям. Меньше — лучше.',
+    summaryHint: 'Попугаи — это 100, делённое на то, во сколько раз ORM медленнее ручного PDO, в среднем геометрическом по всем сценариям. У самого PDO 100 попугаев, и чем больше, тем лучше.',
     matrix: 'Сценарии',
     matrixHint: 'Наведите на сценарий, чтобы узнать, что он делает, на ячейку — чтобы увидеть время операции, разброс и пик памяти. Лучший результат в строке выделен.',
-    relative: 'Относительно PDO',
+    relative: 'Попугаи',
+    score: 'Попугаи',
     absolute: 'Время операции',
     scenario: 'Сценарий',
     duel: 'Один на один',
@@ -90,12 +93,12 @@ const TEXT = {
     same: 'одинаково',
     overall: 'В целом',
     databases: 'На разных базах',
-    databasesHint: 'Время одной ORM, делённое на время PDO на той же базе. Расходы ORM от базы почти не зависят, поэтому по столбцам видно, какая база быстрее: чем больше число, тем меньше доля запроса в базу.',
+    databasesHint: 'Попугаи одной ORM на каждой базе прогона, у PDO их 100. Расходы ORM от базы почти не зависят, поэтому по столбцам видно, какая база быстрее: чем меньше попугаев, тем меньше доля запроса в базу.',
     memory: 'Память',
     memoryHint: 'Пик памяти процесса, загружающего все 10 000 постов.',
     history: 'История',
-    historyTime: 'Итоговое время',
-    historyTimeHint: 'Среднее геометрическое времени относительно ручного PDO по всем сценариям для каждого опубликованного прогона. Меньше — лучше. Клик по точке открывает прогон.',
+    historyTime: 'Итоговые попугаи',
+    historyTimeHint: 'Итоговые попугаи каждого опубликованного прогона. У PDO их 100, и чем больше, тем лучше. Клик по точке открывает прогон.',
     historyMemory: 'Память',
     historyMemoryHint: 'Пик памяти процесса, загружающего все 10 000 постов, для каждого опубликованного прогона.',
     baseline: 'Базовый PDO',
@@ -183,16 +186,24 @@ const groups = computed(() => {
 function geomean(values: number[]): number {
   return Math.exp(values.reduce((sum, v) => sum + Math.log(v), 0) / values.length)
 }
-function score(r: Run, dbKey: string, contender: string): number | null {
+function overallRatio(r: Run, dbKey: string, contender: string): number | null {
   const d = r.databases.find(x => x.id === dbKey)
   const results = d?.results[contender]
   return results ? geomean(r.scenarios.map(s => results[s.id].ratio)) : null
+}
+// PDO scores 100; an ORM four times slower than PDO scores 25. Higher is better.
+function toScore(ratio: number): number {
+  return 100 / ratio
+}
+function score(r: Run, dbKey: string, contender: string): number | null {
+  const ratio = overallRatio(r, dbKey, contender)
+  return ratio === null ? null : toScore(ratio)
 }
 
 const ranking = computed(() => {
   if (!run.value || !db.value) return []
   const rows = contenders.value.map(c => ({ id: c.id, score: score(run.value!, db.value!.id, c.id)! }))
-  rows.sort((a, b) => a.score - b.score)
+  rows.sort((a, b) => b.score - a.score)
   const max = Math.max(...rows.map(r => r.score))
   return rows.map(r => ({ ...r, width: (r.score / max) * 100 }))
 })
@@ -206,10 +217,12 @@ function cell(scenario: string, contender: string) {
   const k = worst === best ? 0 : Math.log(m.ratio / best) / Math.log(worst / best)
   return {
     ...m,
+    score: toScore(m.ratio),
     best: m.ratio === best,
     style: { background: `hsla(${Math.round(130 - 130 * k)}, 65%, 50%, 0.16)` },
     lines: [
-      `${formatTime(m.time)} ± ${m.rstdev.toFixed(1)}% · ${m.ratio.toFixed(2)}× PDO`,
+      `${formatTime(m.time)} ± ${m.rstdev.toFixed(1)}%`,
+      `${t.value.score}: ${formatScore(toScore(m.ratio))} · ${m.ratio.toFixed(2)}× PDO`,
       `${t.value.peak}: ${formatBytes(m.memory)}`,
     ],
   }
@@ -232,7 +245,7 @@ const duel = computed(() => {
   }
   return [
     ...run.value!.scenarios.map(s => row(s.id, scenarioLabel(s), a[s.id].time, b[s.id].time)),
-    row('overall', t.value.overall, score(run.value!, db.value.id, duelA.value)!, score(run.value!, db.value.id, duelB.value)!),
+    row('overall', t.value.overall, overallRatio(run.value!, db.value.id, duelA.value)!, overallRatio(run.value!, db.value.id, duelB.value)!),
   ]
 })
 
@@ -329,7 +342,7 @@ const history = computed(() => ({
   time: {
     title: t.value.historyTime,
     hint: t.value.historyTimeHint,
-    chart: historyChart(score, () => 1, v => `${v.toFixed(1)}×`),
+    chart: historyChart(score, () => 100, formatScore),
   },
   memory: {
     title: t.value.historyMemory,
@@ -346,6 +359,9 @@ const history = computed(() => ({
 function formatTime(us: number): string {
   if (us >= 1000) return `${(us / 1000).toFixed(2)} ms`
   return us >= 100 ? `${us.toFixed(0)} µs` : `${us.toFixed(1)} µs`
+}
+function formatScore(score: number): string {
+  return score.toFixed(1)
 }
 function formatBytes(bytes: number): string {
   return `${(bytes / 1048576).toFixed(1)} MiB`
@@ -426,7 +442,7 @@ function formatDate(iso: string): string {
           <div v-for="r in ranking" :key="r.id" class="bar-row">
             <span class="bar-label">{{ label(r.id) }}</span>
             <span class="bar-track"><span class="bar" :style="{ width: `${r.width}%`, background: color(r.id) }" /></span>
-            <span class="bar-value">{{ r.score.toFixed(2) }}×</span>
+            <span class="bar-value">{{ formatScore(r.score) }} <ParrotIcon /></span>
           </div>
         </div>
         <div v-if="expanded === 'history-time' && history.time.chart" class="overlay">
@@ -448,7 +464,7 @@ function formatDate(iso: string): string {
         <p class="hint">{{ t.matrixHint }}</p>
         <div class="toolbar">
           <div class="toggle">
-            <button :class="{ active: mode === 'relative' }" @click="mode = 'relative'">{{ t.relative }}</button>
+            <button :class="{ active: mode === 'relative' }" @click="mode = 'relative'"><ParrotIcon /> {{ t.relative }}</button>
             <button :class="{ active: mode === 'absolute' }" @click="mode = 'absolute'">{{ t.absolute }}</button>
           </div>
           <button class="expand" @click="toggle('matrix')">
@@ -487,7 +503,7 @@ function formatDate(iso: string): string {
                   @mouseenter="showTip($event, `${label(c.id)} · ${scenarioLabel(s)}`, ...cell(s.id, c.id).lines)"
                   @mouseleave="hideTip"
                 >
-                  {{ mode === 'relative' ? `${cell(s.id, c.id).ratio.toFixed(1)}×` : formatTime(cell(s.id, c.id).time) }}
+                  {{ mode === 'relative' ? formatScore(cell(s.id, c.id).score) : formatTime(cell(s.id, c.id).time) }}
                 </td>
               </tr>
             </tbody>
@@ -546,8 +562,8 @@ function formatDate(iso: string): string {
             <tbody>
               <tr v-for="s in run.scenarios" :key="s.id">
                 <td class="scenario has-tip" tabindex="0" @mouseenter="showTip($event, scenarioLabel(s), ...scenarioHelp(s))" @focus="showTip($event, scenarioLabel(s), ...scenarioHelp(s))" @mouseleave="hideTip" @blur="hideTip">{{ scenarioLabel(s) }}</td>
-                <td v-for="d in run.databases" :key="d.id" class="num" @mouseenter="showTip($event, `${label(across)} · ${d.label}`, `${formatTime(d.results[across][s.id].time)} ± ${d.results[across][s.id].rstdev.toFixed(1)}%`)" @mouseleave="hideTip">
-                  {{ d.results[across][s.id].ratio.toFixed(1) }}×
+                <td v-for="d in run.databases" :key="d.id" class="num" @mouseenter="showTip($event, `${label(across)} · ${d.label}`, `${formatTime(d.results[across][s.id].time)} ± ${d.results[across][s.id].rstdev.toFixed(1)}% · ${d.results[across][s.id].ratio.toFixed(2)}× PDO`)" @mouseleave="hideTip">
+                  {{ formatScore(toScore(d.results[across][s.id].ratio)) }}
                 </td>
               </tr>
             </tbody>
