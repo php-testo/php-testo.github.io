@@ -138,13 +138,6 @@
             "version": "3.8.0"
         },
         {
-            "id": "eloquent",
-            "label": "Eloquent",
-            "short": "Eloquent",
-            "package": "illuminate/database",
-            "version": "13.45.0"
-        },
-        {
             "id": "yii",
             "label": "Yii3 ActiveRecord",
             "short": "Yii3 AR",
@@ -164,6 +157,13 @@
             "short": "CakePHP",
             "package": "cakephp/orm",
             "version": "5.4.5"
+        },
+        {
+            "id": "eloquent",
+            "label": "Eloquent",
+            "short": "Eloquent",
+            "package": "illuminate/database",
+            "version": "13.45.0"
         }
     ],
     "databases": [
