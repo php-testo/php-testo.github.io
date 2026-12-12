@@ -62,11 +62,15 @@ function check(run: Run, file: string): Run {
   return run
 }
 
+// The page opens on the first database and lists the others in this order, whatever order a run file has.
+const DATABASE_ORDER: Database['id'][] = ['pgsql', 'mysql', 'sqlite']
+
 export default {
   watch: ['../../data/benchmarks/orm/*.json'],
   load(files: string[]): Run[] {
     return files
       .map(file => check(JSON.parse(readFileSync(file, 'utf-8')), file))
+      .map(run => ({ ...run, databases: run.databases.toSorted((a, b) => DATABASE_ORDER.indexOf(a.id) - DATABASE_ORDER.indexOf(b.id)) }))
       .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
   },
 }
