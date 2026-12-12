@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useData } from 'vitepress'
-import { data as runs, type Run, type ScenarioGroup } from './orm-benchmarks.data'
+import { data as runs, type Database, type Run, type ScenarioGroup } from './orm-benchmarks.data'
 import HistoryChart from './HistoryChart.vue'
 import ParrotIcon from './ParrotIcon.vue'
 
@@ -24,12 +24,13 @@ const TEXT = {
     was: 'was',
     machine: 'Machine',
     summary: 'Overall',
-    summaryHint: 'The score is 100 divided by how many times an ORM is slower than hand-written PDO, averaged geometrically across all scenarios. PDO itself scores 100; higher is better.',
+    summaryHint: 'Geometric mean of the scores across all scenarios. Higher is better.',
     matrix: 'Scenarios',
-    matrixHint: 'Hover a scenario to see what it does, a cell for the time per operation, its spread and the peak memory. The best result in each row is bold.',
+    matrixHint: 'Overhead is the time an ORM adds to PDO per operation. Hover a scenario to see what it does, a cell for the time, its spread and the peak memory. The best result in each row is bold.',
     relative: 'Score',
     score: 'Score',
     absolute: 'Time per operation',
+    overhead: 'Overhead',
     scenario: 'Scenario',
     duel: 'Head to head',
     duelHint: 'How many times one ORM is faster than the other in each scenario.',
@@ -37,12 +38,12 @@ const TEXT = {
     same: 'same',
     overall: 'Overall',
     databases: 'Across databases',
-    databasesHint: 'The score of one ORM on every database of the run; PDO scores 100. The cost of the ORM itself barely depends on the database, so the columns show which database is faster: the lower the score, the smaller the share of the database query.',
+    databasesHint: 'One ORM on every database of the run: its score, or the time it adds to hand-written PDO per operation. Compare the columns to see where the ORM costs the most.',
     memory: 'Memory',
     memoryHint: 'Peak memory of the process loading all 10 000 posts.',
     history: 'History',
     historyTime: 'Overall score',
-    historyTimeHint: 'The overall score of every published run. PDO scores 100; higher is better. Click a point to open the run.',
+    historyTimeHint: 'The overall score of every published run. Higher is better. Click a point to open the run.',
     historyMemory: 'Memory',
     historyMemoryHint: 'Peak memory of the process loading all 10 000 posts, for every published run.',
     baseline: 'PDO baseline',
@@ -80,12 +81,13 @@ const TEXT = {
     was: 'было',
     machine: 'Машина',
     summary: 'Итог',
-    summaryHint: 'Попугаи — это 100, делённое на то, во сколько раз ORM медленнее ручного PDO, в среднем геометрическом по всем сценариям. У самого PDO 100 попугаев, и чем больше, тем лучше.',
+    summaryHint: 'Среднее геометрическое попугаев по всем сценариям. Чем больше, тем лучше.',
     matrix: 'Сценарии',
-    matrixHint: 'Наведите на сценарий, чтобы узнать, что он делает, на ячейку — чтобы увидеть время операции, разброс и пик памяти. Лучший результат в строке выделен.',
+    matrixHint: 'Оверхед — время, которое ORM добавляет к PDO на одну операцию. Наведите на сценарий, чтобы узнать, что он делает, на ячейку — чтобы увидеть время, разброс и пик памяти. Лучший результат в строке выделен.',
     relative: 'Попугаи',
     score: 'Попугаи',
     absolute: 'Время операции',
+    overhead: 'Оверхед',
     scenario: 'Сценарий',
     duel: 'Один на один',
     duelHint: 'Во сколько раз одна ORM быстрее другой в каждом сценарии.',
@@ -93,12 +95,12 @@ const TEXT = {
     same: 'одинаково',
     overall: 'В целом',
     databases: 'На разных базах',
-    databasesHint: 'Попугаи одной ORM на каждой базе прогона, у PDO их 100. Расходы ORM от базы почти не зависят, поэтому по столбцам видно, какая база быстрее: чем меньше попугаев, тем меньше доля запроса в базу.',
+    databasesHint: 'Одна ORM на каждой базе прогона: её попугаи или время, которое она добавляет к ручному PDO на одну операцию. По столбцам видно, где ORM обходится дороже всего.',
     memory: 'Память',
     memoryHint: 'Пик памяти процесса, загружающего все 10 000 постов.',
     history: 'История',
     historyTime: 'Итоговые попугаи',
-    historyTimeHint: 'Итоговые попугаи каждого опубликованного прогона. У PDO их 100, и чем больше, тем лучше. Клик по точке открывает прогон.',
+    historyTimeHint: 'Итоговые попугаи каждого опубликованного прогона. Чем больше, тем лучше. Клик по точке открывает прогон.',
     historyMemory: 'Память',
     historyMemoryHint: 'Пик памяти процесса, загружающего все 10 000 постов, для каждого опубликованного прогона.',
     baseline: 'Базовый PDO',
@@ -152,7 +154,7 @@ const run = computed<Run | undefined>(() => runs[index.value])
 const previous = computed<Run | undefined>(() => runs[index.value + 1])
 const dbId = ref<string>('')
 const db = computed(() => run.value?.databases.find(d => d.id === dbId.value) ?? run.value?.databases[0])
-const mode = ref<'relative' | 'absolute'>('relative')
+const mode = ref<'relative' | 'absolute' | 'overhead'>('relative')
 
 onMounted(() => {
   const wanted = new URLSearchParams(location.search).get('run')
@@ -191,13 +193,29 @@ function overallRatio(r: Run, dbKey: string, contender: string): number | null {
   const results = d?.results[contender]
   return results ? geomean(r.scenarios.map(s => results[s.id].ratio)) : null
 }
-// PDO scores 100; an ORM four times slower than PDO scores 25. Higher is better.
-function toScore(ratio: number): number {
-  return 100 / ratio
+// The score of plain PDO.
+const PDO_SCORE = 1000
+
+// Per scenario, the fastest PDO of the run (SQLite in memory): PDO on an almost instant database. Measuring the
+// overhead against it keeps the database latency out of the score, so a slow database can't hide an ORM's cost.
+const referenceCache = new WeakMap<Run, Record<string, number>>()
+function reference(r: Run): Record<string, number> {
+  let ref = referenceCache.get(r)
+  if (!ref) {
+    ref = Object.fromEntries(r.scenarios.map(s => [s.id, Math.min(...r.databases.map(d => d.baseline[s.id].time))]))
+    referenceCache.set(r, ref)
+  }
+  return ref
+}
+function scenarioScore(r: Run, d: Database, contender: string, scenario: string): number {
+  const ref = reference(r)[scenario]
+  const overhead = d.results[contender][scenario].time - d.baseline[scenario].time
+  // An ORM faster than PDO by more than the reference itself would get a negative score; cap it at 10× PDO.
+  return PDO_SCORE * ref / Math.max(ref + overhead, ref / 10)
 }
 function score(r: Run, dbKey: string, contender: string): number | null {
-  const ratio = overallRatio(r, dbKey, contender)
-  return ratio === null ? null : toScore(ratio)
+  const d = r.databases.find(x => x.id === dbKey)
+  return d?.results[contender] ? geomean(r.scenarios.map(s => scenarioScore(r, d, contender, s.id))) : null
 }
 
 const ranking = computed(() => {
@@ -215,14 +233,17 @@ function cell(scenario: string, contender: string) {
   const worst = Math.max(...ratios)
   // 0 for the best ORM of the row, 1 for the worst: green to red.
   const k = worst === best ? 0 : Math.log(m.ratio / best) / Math.log(worst / best)
+  const overhead = m.time - db.value!.baseline[scenario].time
+  const points = scenarioScore(run.value!, db.value!, contender, scenario)
   return {
     ...m,
-    score: toScore(m.ratio),
+    score: points,
+    overhead,
     best: m.ratio === best,
     style: { background: `hsla(${Math.round(130 - 130 * k)}, 65%, 50%, 0.16)` },
     lines: [
-      `${formatTime(m.time)} ± ${m.rstdev.toFixed(1)}%`,
-      `${t.value.score}: ${formatScore(toScore(m.ratio))} · ${m.ratio.toFixed(2)}× PDO`,
+      `${formatTime(m.time)} ± ${m.rstdev.toFixed(1)}% · ${t.value.overhead}: ${formatOverhead(overhead)}`,
+      `${t.value.score}: ${formatScore(points)} · ${m.ratio.toFixed(2)}× PDO`,
       `${t.value.peak}: ${formatBytes(m.memory)}`,
     ],
   }
@@ -250,6 +271,7 @@ const duel = computed(() => {
 })
 
 const across = ref('')
+const acrossMode = ref<'relative' | 'overhead'>('relative')
 watch(contenders, list => {
   list.some(c => c.id === across.value) || (across.value = list[0]?.id ?? '')
 }, { immediate: true })
@@ -342,7 +364,7 @@ const history = computed(() => ({
   time: {
     title: t.value.historyTime,
     hint: t.value.historyTimeHint,
-    chart: historyChart(score, () => 100, formatScore),
+    chart: historyChart(score, () => PDO_SCORE, formatScore),
   },
   memory: {
     title: t.value.historyMemory,
@@ -360,8 +382,11 @@ function formatTime(us: number): string {
   if (us >= 1000) return `${(us / 1000).toFixed(2)} ms`
   return us >= 100 ? `${us.toFixed(0)} µs` : `${us.toFixed(1)} µs`
 }
+function formatOverhead(us: number): string {
+  return `${us < 0 ? '−' : '+'}${formatTime(Math.abs(us))}`
+}
 function formatScore(score: number): string {
-  return score.toFixed(1)
+  return score.toFixed(0)
 }
 function formatBytes(bytes: number): string {
   return `${(bytes / 1048576).toFixed(1)} MiB`
@@ -466,6 +491,7 @@ function formatDate(iso: string): string {
           <div class="toggle">
             <button :class="{ active: mode === 'relative' }" @click="mode = 'relative'"><ParrotIcon /> {{ t.relative }}</button>
             <button :class="{ active: mode === 'absolute' }" @click="mode = 'absolute'">{{ t.absolute }}</button>
+            <button :class="{ active: mode === 'overhead' }" @click="mode = 'overhead'">{{ t.overhead }}</button>
           </div>
           <button class="expand" @click="toggle('matrix')">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ICON_EXPAND" /></svg>
@@ -503,7 +529,7 @@ function formatDate(iso: string): string {
                   @mouseenter="showTip($event, `${label(c.id)} · ${scenarioLabel(s)}`, ...cell(s.id, c.id).lines)"
                   @mouseleave="hideTip"
                 >
-                  {{ mode === 'relative' ? formatScore(cell(s.id, c.id).score) : formatTime(cell(s.id, c.id).time) }}
+                  {{ mode === 'relative' ? formatScore(cell(s.id, c.id).score) : mode === 'absolute' ? formatTime(cell(s.id, c.id).time) : formatOverhead(cell(s.id, c.id).overhead) }}
                 </td>
               </tr>
             </tbody>
@@ -541,7 +567,11 @@ function formatDate(iso: string): string {
         <h3 class="section">{{ t.databases }}</h3>
         <p class="hint">{{ t.databasesHint }}</p>
         <div class="toolbar">
-          <select v-model="across"><option v-for="c in contenders" :key="c.id" :value="c.id">{{ c.label }}</option></select>
+          <div class="toggle">
+            <select v-model="across"><option v-for="c in contenders" :key="c.id" :value="c.id">{{ c.label }}</option></select>
+            <button :class="{ active: acrossMode === 'relative' }" @click="acrossMode = 'relative'"><ParrotIcon /> {{ t.relative }}</button>
+            <button :class="{ active: acrossMode === 'overhead' }" @click="acrossMode = 'overhead'">{{ t.overhead }}</button>
+          </div>
           <button class="expand" @click="toggle('across')">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ICON_EXPAND" /></svg>
             {{ t.expand }}
@@ -562,8 +592,8 @@ function formatDate(iso: string): string {
             <tbody>
               <tr v-for="s in run.scenarios" :key="s.id">
                 <td class="scenario has-tip" tabindex="0" @mouseenter="showTip($event, scenarioLabel(s), ...scenarioHelp(s))" @focus="showTip($event, scenarioLabel(s), ...scenarioHelp(s))" @mouseleave="hideTip" @blur="hideTip">{{ scenarioLabel(s) }}</td>
-                <td v-for="d in run.databases" :key="d.id" class="num" @mouseenter="showTip($event, `${label(across)} · ${d.label}`, `${formatTime(d.results[across][s.id].time)} ± ${d.results[across][s.id].rstdev.toFixed(1)}% · ${d.results[across][s.id].ratio.toFixed(2)}× PDO`)" @mouseleave="hideTip">
-                  {{ formatScore(toScore(d.results[across][s.id].ratio)) }}
+                <td v-for="d in run.databases" :key="d.id" class="num" @mouseenter="showTip($event, `${label(across)} · ${d.label}`, `${formatTime(d.results[across][s.id].time)} ± ${d.results[across][s.id].rstdev.toFixed(1)}% · PDO ${formatTime(d.baseline[s.id].time)}`, `${t.score}: ${formatScore(scenarioScore(run, d, across, s.id))} · ${d.results[across][s.id].ratio.toFixed(2)}× PDO`)" @mouseleave="hideTip">
+                  {{ acrossMode === 'relative' ? formatScore(scenarioScore(run, d, across, s.id)) : formatOverhead(d.results[across][s.id].time - d.baseline[s.id].time) }}
                 </td>
               </tr>
             </tbody>

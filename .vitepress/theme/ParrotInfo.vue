@@ -31,6 +31,17 @@ import ParrotIcon from './ParrotIcon.vue'
   margin: 8px 0;
 }
 
+.parrot-info-text :slotted(ul) {
+  margin: 8px 0;
+}
+
+.parrot-info-text :slotted(.formula) {
+  margin: 12px 0;
+  font-size: 1.1em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 .parrot-info-text :slotted(p:first-child) {
   margin-top: 0;
 }

@@ -12,9 +12,14 @@ How much an ORM costs compared to the queries you would write by hand. Every ORM
 
 <ParrotInfo>
 
-**Results are scored in parrots.** A score is 100 divided by how many times the ORM is slower than PDO. Plain PDO scores 100 parrots, and an ORM four times slower than it scores 25.
+**Results are scored in parrots.** The more parrots, the faster the ORM. Each scenario is scored like this:
 
-The more parrots, the faster the ORM: at 100 it would be as fast as hand-written PDO. The overall score is the geometric mean of the scores across all scenarios.
+<p class="formula">parrots = 1000 × T<sub>ref</sub> / (T<sub>ref</sub> + overhead)</p>
+
+- **overhead** is T<sub>ORM</sub> − T<sub>PDO</sub>, the time the ORM adds to hand-written PDO on this database.
+- **T<sub>ref</sub>** is the time of PDO in the same scenario on the fastest database of the run, SQLite in memory: PDO on an almost instant database.
+
+Plain PDO has no overhead and scores 1000. An ORM whose overhead is three times T<sub>ref</sub> would be four times slower than PDO on an instant database, and scores 250. The latency of the database is not in the formula, so the same overhead earns the same parrots on any database.
 
 </ParrotInfo>
 
