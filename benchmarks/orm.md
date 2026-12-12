@@ -8,7 +8,15 @@ editLink: false
 
 # PHP ORM Benchmarks
 
-How much an ORM costs compared to the queries you would write by hand. Every ORM runs the same scenarios on the same data, and every result is compared with hand-written PDO measured on the same machine in the same run. The page shows it as a score: 100 divided by how many times the ORM is slower than PDO. Plain PDO scores 100, an ORM four times slower than it scores 25, so the closer an ORM gets to 100, the faster it is.
+How much an ORM costs compared to the queries you would write by hand. Every ORM runs the same scenarios on the same data, and every result is compared with hand-written PDO measured on the same machine in the same run.
+
+<ParrotInfo>
+
+**Results are scored in parrots.** A score is 100 divided by how many times the ORM is slower than PDO. Plain PDO scores 100 parrots, and an ORM four times slower than it scores 25.
+
+The more parrots, the faster the ORM: at 100 it would be as fast as hand-written PDO. The overall score is the geometric mean of the scores across all scenarios.
+
+</ParrotInfo>
 
 The numbers come from [php-testo/benchmarks-orm](https://github.com/php-testo/benchmarks-orm). Each release of that repository benchmarks the ORM versions it pins and publishes the run here, so you can go back to any earlier run and see how the ORMs changed between versions.
 

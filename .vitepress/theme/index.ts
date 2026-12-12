@@ -7,6 +7,7 @@ import GitHubStars from './GitHubStars.vue'
 import CodeTabs from './CodeTabs.vue'
 import HomeBench from './HomeBench.vue'
 import OrmBenchmarks from './OrmBenchmarks.vue'
+import ParrotInfo from './ParrotInfo.vue'
 import JetBrainsPluginButton from './JetBrainsPluginButton.vue'
 import JetBrainsPlugin from './JetBrainsPlugin.vue'
 import OpenIdePluginButton from './OpenIdePluginButton.vue'
@@ -158,6 +159,7 @@ export default {
     app.component('CodeTabs', CodeTabs)
     app.component('HomeBench', HomeBench)
     app.component('OrmBenchmarks', OrmBenchmarks)
+    app.component('ParrotInfo', ParrotInfo)
     app.component('JetBrainsPluginButton', JetBrainsPluginButton)
     app.component('JetBrainsPlugin', JetBrainsPlugin)
     app.component('OpenIdePluginButton', OpenIdePluginButton)
