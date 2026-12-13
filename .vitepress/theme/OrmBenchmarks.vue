@@ -518,16 +518,12 @@ function formatDate(iso: string): string {
             <button :class="{ active: mode === 'absolute' }" @click="mode = 'absolute'">{{ t.absolute }}</button>
             <button :class="{ active: mode === 'overhead' }" @click="mode = 'overhead'">{{ t.overhead }}</button>
           </div>
-          <button v-if="expanded !== 'matrix'" class="expand" @click="toggle('matrix')">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ICON_EXPAND" /></svg>
-            {{ t.expand }}
+          <button class="expand" @click="toggle('matrix')">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="expanded === 'matrix' ? ICON_CLOSE : ICON_EXPAND" /></svg>
+            {{ expanded === 'matrix' ? t.collapse : t.expand }}
           </button>
         </div>
         <div class="table-wrap" :class="{ expanded: expanded === 'matrix' }">
-          <button v-if="expanded === 'matrix'" class="expand close" @click="toggle('matrix')">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ICON_CLOSE" /></svg>
-            {{ t.collapse }}
-          </button>
           <table class="matrix">
             <thead>
               <tr>
@@ -640,16 +636,12 @@ function formatDate(iso: string): string {
               {{ t.chart }}
             </button>
           </div>
-          <button v-if="expanded !== 'across'" class="expand" @click="toggle('across')">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ICON_EXPAND" /></svg>
-            {{ t.expand }}
+          <button class="expand" @click="toggle('across')">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="expanded === 'across' ? ICON_CLOSE : ICON_EXPAND" /></svg>
+            {{ expanded === 'across' ? t.collapse : t.expand }}
           </button>
         </div>
         <div class="table-wrap" :class="{ expanded: expanded === 'across' }">
-          <button v-if="expanded === 'across'" class="expand close" @click="toggle('across')">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ICON_CLOSE" /></svg>
-            {{ t.collapse }}
-          </button>
           <div v-if="acrossMode === 'chart'" class="split">
             <div class="split-row split-head">
               <span />
@@ -1217,7 +1209,8 @@ button.active {
   gap: 8px;
 }
 
-/* With its table over the whole screen, the toolbar becomes the header of the overlay, left of the close button. */
+/* With its table over the whole screen, the toolbar becomes the header of the overlay. The close button belongs to it:
+   the table layer sits under the header, so a button inside the table would be covered whatever its z-index. */
 .toolbar.expanded {
   position: fixed;
   z-index: 201;
@@ -1225,7 +1218,7 @@ button.active {
   left: 0;
   right: 0;
   min-height: 64px;
-  padding: 12px 140px 12px 32px;
+  padding: 12px 32px;
   background: var(--vp-c-bg);
   border-bottom: 1px solid var(--vp-c-divider);
 }
@@ -1242,13 +1235,13 @@ button.active {
 }
 
 @media (max-width: 640px) {
-  /* The controls wrap here: they go under the close button, and the table starts below them. */
+  /* The controls wrap here, so the table starts below two rows of them. */
   .toolbar.expanded {
-    padding: 60px 16px 12px;
+    padding: 12px 16px;
   }
 
   .table-wrap.expanded {
-    padding: 170px 16px 24px;
+    padding: 120px 16px 24px;
   }
 
   .close {
