@@ -1,30 +1,39 @@
 import type { Line } from './run'
 
+/** Splits code into the lines of a card: every match gets the style `styleOf` finds for it, the rest stays plain. */
+const highlight = (code: string, token: RegExp, styleOf: (match: RegExpMatchArray, next: string) => string | undefined): Line[] =>
+  code.trim().split('\n').map(line => {
+    const parts: [string, string?][] = []
+    let end = 0
+    for (const match of line.matchAll(token)) {
+      if (match.index > end) parts.push([line.slice(end, match.index)])
+      end = match.index + match[0].length
+      parts.push([match[0], styleOf(match, line[end])])
+    }
+    if (end < line.length) parts.push([line.slice(end)])
+    return parts
+  })
+
 const KEYWORDS = new Set(`
   add all alter and as asc begin by cascade commit count create default delete desc drop exists foreign from if in index
   insert into key name not null on or order pragma primary real references rename returning select set table text to
   transaction type union update values where
 `.trim().split(/\s+/))
 
-const TOKEN = /'[^']*'|"[^"]*"|\b\d+(?:\.\d+)?\b|[a-z_]\w*/gi
-
-/** Splits SQL into the lines of a card, with the styles the editor of the IDE gives it. */
-export const highlightSql = (sql: string): Line[] => sql.trim().split('\n').map(line => {
-  const parts: [string, string?][] = []
-  let end = 0
-  for (const { 0: token, index } of line.matchAll(TOKEN)) {
-    if (index > end) parts.push([line.slice(end, index)])
-    end = index + token.length
-    const style = token[0] === "'" ? 'is-string'
-      : token[0] === '"' ? undefined
-      : /\d/.test(token[0]) ? 'is-number'
-      : line[end] === '(' && token.toLowerCase() !== 'in' ? 'is-function'
-      : KEYWORDS.has(token.toLowerCase()) ? 'is-keyword' : undefined
-    parts.push([token, style])
-  }
-  if (end < line.length) parts.push([line.slice(end)])
-  return parts
+export const highlightSql = (sql: string) => highlight(sql, /'[^']*'|"[^"]*"|\b\d+(?:\.\d+)?\b|[a-z_]\w*/gi, ([token], next) => {
+  const word = token.toLowerCase()
+  if (token[0] === "'") return 'is-string'
+  if (/\d/.test(token[0])) return 'is-number'
+  if (next === '(' && word !== 'in') return 'is-function'
+  return KEYWORDS.has(word) ? 'is-keyword' : undefined
 })
+
+// The grammar the IDE has for `.log` files, down to what the log below needs. The order of the groups decides between
+// two that match at the same place.
+const LOG = /(\bDEBUG\b)|(\bINFO\b)|(\bWARN\b)|(\b\d{4}-\d\d-\d\d(?=T)|T\d\d:\d\d:\d\d\b)|(\b\d+\b)|("[^"]*")/g
+const LOG_STYLES = ['is-debug', 'is-info', 'is-warning', 'is-comment', 'is-constant', 'is-string']
+
+export const highlightLog = (log: string) => highlight(log, LOG, ([, ...groups]) => LOG_STYLES[groups.findIndex(group => group !== undefined)])
 
 /** What Cycle ORM sends to SQLite for a test that creates two tables, saves a user with comments and reads them back. */
 export const QUERIES = `
@@ -79,4 +88,21 @@ SELECT "user_comments"."id" AS "c0", "user_comments"."user_id" AS "c1", "user_co
 FROM "comment" AS "user_comments"
 WHERE "user_comments"."user_id" IN('ec973d66-38c7-4353-b658-f574b90751fa')
 ORDER BY "user_comments"."message" ASC
+`
+
+/** What RoadRunner logs while a test waits for its worker. */
+export const SERVER_LOG = `
+2026-12-16T13:57:02+0000    INFO    server    [php warning] Installed RoadRunner version \`2025.1.2\` not supported. Requires version \`2025.1.3\` or higher. []
+2026-12-16T13:57:02+0000    DEBUG   server    worker is allocated     {"pid": 28580, "max_execs": 0, "internal_event_name": "EventWorkerConstruct"}
+2026-12-16T13:57:02+0000    INFO    server    [php warning] Installed RoadRunner version \`2025.1.2\` not supported. Requires version \`2025.1.3\` or higher. []
+2026-12-16T13:57:02+0000    DEBUG   server    worker is allocated     {"pid": 21924, "max_execs": 0, "internal_event_name": "EventWorkerConstruct"}
+2026-12-16T13:57:02+0000    INFO    server    [php warning] Installed RoadRunner version \`2025.1.2\` not supported. Requires version \`2025.1.3\` or higher. []
+2026-12-16T13:57:02+0000    DEBUG   server    worker is allocated     {"pid": 11432, "max_execs": 0, "internal_event_name": "EventWorkerConstruct"}
+2026-12-16T13:57:02+0000    INFO    server    [php warning] Installed RoadRunner version \`2025.1.2\` not supported. Requires version \`2025.1.3\` or higher. []
+2026-12-16T13:57:02+0000    DEBUG   server    worker is allocated     {"pid": 24480, "max_execs": 0, "internal_event_name": "EventWorkerConstruct"}
+2026-12-16T13:57:02+0000    INFO    server    [php warning] Installed RoadRunner version \`2025.1.2\` not supported. Requires version \`2025.1.3\` or higher. []
+2026-12-16T13:57:02+0000    DEBUG   server    worker is allocated     {"pid": 7180, "max_execs": 0, "internal_event_name": "EventWorkerConstruct"}
+2026-12-16T13:57:02+0000    DEBUG   temporal  outgoing message        {"id": 0, "data": "", "context": ""}
+2026-12-16T13:57:02+0000    DEBUG   server    req-resp mode   {"pid": 7180}
+2026-12-16T13:57:02+0000    WARN    server    Deadline exceeded
 `

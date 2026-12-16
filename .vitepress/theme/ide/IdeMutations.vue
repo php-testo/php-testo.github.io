@@ -242,7 +242,7 @@ const mutantHint = (mutant: typeof MUTANTS[number]): IdeHint => {
 
 const hints = computed(() => ({
   rerun: { title: 'Rerun Mutation Testing', text: tr('Runs Infection again over the same reports, without rerunning the tests.', 'Ещё раз запускает Infection по тем же отчётам, не перезапуская тесты.') },
-  rerunEscaped: { title: 'Rerun Escaped Mutants', text: tr('Checks only the mutants that escaped: handy right after you have added a test.', 'Проверяет только выживших мутантов: удобно сразу после того, как вы дописали тест.') },
+  rerunEscaped: { title: 'Rerun Escaped Mutants', text: tr('Checks only the mutants that escaped: handy right after you have made a test stricter.', 'Проверяет только выживших мутантов: удобно сразу после того, как вы добавили в тест проверку.') },
   stop: { title: 'Stop', text: tr('Stops Infection. The results already in stay in the tree.', 'Останавливает Infection. Уже полученные результаты остаются в дереве.') },
   escapedOnly: { title: 'Show Only Escaped', text: tr('Hides the mutants the tests caught.', 'Прячет мутантов, которых поймали тесты.') },
   groupBy: { title: 'Group By', text: tr('Groups the mutants by file, mutator or status.', 'Группирует мутантов по файлу, мутатору или статусу.') },

@@ -1,5 +1,6 @@
 /* Colours of the IDE's own themes: expUI_light.theme.json and expUI_dark.theme.json. */
-.ide {
+.ide,
+.ide-button {
   --ide-bg: #f7f8fa;
   --ide-border: #ebecf0;
   --ide-text: #000000;
@@ -31,14 +32,22 @@
   --ide-code-string: #067d17;
   --ide-code-number: #1750eb;
   --ide-code-function: #00627a;
+  --ide-code-comment: #8c8c8c;
+  --ide-code-constant: #871094;
+  --ide-code-inserted: #bee6be;
+  --ide-code-modified: #c2d8f2;
+  --ide-code-deleted: #d6d6d6;
+}
 
+.ide {
   position: relative;
   container-type: inline-size;
   margin: 24px 0;
   font-family: Inter, sans-serif;
 }
 
-.dark .ide {
+.dark .ide,
+.dark .ide-button {
   --ide-bg: #2b2d30;
   --ide-border: #1e1f22;
   --ide-text: #dfe1e5;
@@ -70,6 +79,29 @@
   --ide-code-string: #6aab73;
   --ide-code-number: #2aacb8;
   --ide-code-function: #56a8f5;
+  --ide-code-comment: #7a7e85;
+  --ide-code-constant: #c77dbb;
+  --ide-code-inserted: #294436;
+  --ide-code-modified: #385570;
+  --ide-code-deleted: #484a4a;
+}
+
+.ide-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 22px;
+  padding: 0 5px;
+  border: 1px solid var(--ide-frame);
+  border-radius: 5px;
+  background: var(--ide-bg);
+  color: var(--ide-text);
+  position: relative;
+  top: -1px;
+  font: 13px/1 Inter, sans-serif;
+  vertical-align: middle;
+  white-space: nowrap;
 }
 
 .ide-dark,
@@ -102,8 +134,7 @@
 }
 
 .ide-scene .ide-text-dim { fill: var(--ide-text-dim); }
-.ide-scene .ide-row.is-on .ide-text-dim,
-.ide-scene .ide-tree-selected + .ide-text-dim { fill: var(--ide-text); }
+.ide-scene .ide-row.is-on .ide-text-dim { fill: var(--ide-text); }
 .ide-scene .ide-text-error { fill: var(--ide-error); }
 .ide-scene .ide-text-bold { font-weight: 600; }
 .ide-scene .ide-text-italic { font-style: italic; }
@@ -155,6 +186,12 @@
 .ide-console .is-string { color: var(--ide-code-string); }
 .ide-console .is-number { color: var(--ide-code-number); }
 .ide-console .is-function { color: var(--ide-code-function); }
+.ide-console .is-comment { color: var(--ide-code-comment); }
+.ide-console .is-constant { color: var(--ide-code-constant); }
+/* The IDE gives the levels of a log the colours of a diff. */
+.ide-console .is-info { background: var(--ide-code-inserted); }
+.ide-console .is-debug { background: var(--ide-code-modified); }
+.ide-console .is-warning { background: var(--ide-code-deleted); }
 
 /* The numbers are generated, so copying the code leaves them out. */
 .ide-card.is-code { counter-reset: line; }
@@ -185,6 +222,19 @@
   background: var(--ide-bg);
   color: var(--ide-text-dim);
   font: 12px/1.5 Inter, sans-serif;
+}
+
+.ide-console button { font: inherit; text-align: left; }
+.ide-console button:hover { text-decoration: underline; }
+
+.ide-card + .ide-card > .ide-output-title { margin-top: 28px; }
+.ide-output-title { margin-bottom: 18px; }
+.ide-output-title button { text-decoration: underline; }
+
+.ide-output-title svg {
+  display: inline-block;
+  margin-right: 4px;
+  vertical-align: -3px;
 }
 
 .ide-dropdown { fill: var(--ide-text-dim); }

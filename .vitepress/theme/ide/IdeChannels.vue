@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useData } from 'vitepress'
+import { ideHintsKey } from './IdeFrame.vue'
 import IdeHit from './IdeHit.vue'
 import IdeIcon from './IdeIcon.vue'
 import IdeMenu from './IdeMenu.vue'
@@ -17,6 +18,9 @@ const props = defineProps<{
   /** Names the selected tests: the output of others is read from its start. */
   scope: string
 }>()
+
+/** The name of a test was clicked. */
+const emit = defineEmits<{ open: [test: string] }>()
 
 type Tab = 'Output' | 'All' | Channel
 
@@ -49,7 +53,7 @@ const tabs = computed(() => {
   const channels = (Object.keys(CHANNELS) as Channel[]).filter(name => shown.value.some(m => m.channel === name))
   let x = props.x + 1
   return [
-    { name: 'Output' as Tab, icon: 'console', width: 73, tint: undefined, text: tr('Everything the test printed, and why it did not pass.', 'Всё, что напечатал тест, и причина, по которой он не прошёл.') },
+    { name: 'Output' as Tab, icon: 'console', width: 73, tint: undefined, text: tr('What belongs to no channel, first of all the error a test failed with.', 'Всё, что не относится ни к одному каналу, и прежде всего ошибка, с которой упал тест.') },
     { name: 'All' as Tab, icon: 'show', width: 47, tint: undefined, text: tr('The messages of every channel together.', 'Сообщения всех каналов вместе.') },
     ...channels.map(name => ({ name: name as Tab, tint: undefined, ...CHANNELS[name], text: tr(CHANNELS[name].en, CHANNELS[name].ru) })),
   ].map(item => {
@@ -64,6 +68,17 @@ watch(tabs, value => {
 })
 
 const cards = computed<Card[]>(() => tab.value === 'Output' ? props.output : shown.value.filter(m => tab.value === 'All' || m.channel === tab.value))
+
+const hints = inject(ideHintsKey)!
+const explain = (event: MouseEvent, test: string) => hints.show(event.currentTarget as Element, {
+  title: test,
+  text: tr('Click to select this test in the tree.', 'Нажмите, и этот тест выделится в дереве.'),
+}, event.clientX)
+
+function open(test: string) {
+  hints.hide()
+  emit('open', test)
+}
 
 const tools = computed(() => [
   { icon: 'up', title: 'Up the Stack Trace', disabled: true },
@@ -96,9 +111,13 @@ const tools = computed(() => [
     <foreignObject :x="x" :y="y + TABS_HEIGHT" :height="height - TABS_HEIGHT" :style="{ width: `calc(100% - ${x + STRIP}px)` }">
       <div :key="`${scope} ${tab}`" class="ide-console" :class="{ 'is-wrapped': softWrap }" :style="{ height: `${height - TABS_HEIGHT}px` }">
         <div v-for="(card, i) in cards" :key="i" class="ide-card" :class="{ 'is-code': card.code }">
-          <div v-if="card.title" class="ide-card-title">
-            <span>#{{ i + 1 }} · <span class="is-link">{{ card.title }}</span></span>
-            <span>{{ card.level }}</span>
+          <div v-if="card.title" :class="tab === 'Output' ? 'ide-output-title' : 'ide-card-title'">
+            <span>
+              <IdeIcon v-if="tab === 'Output'" name="testo" :x="8" :y="8" />
+              <template v-else>#{{ i + 1 }} · </template>
+              <button type="button" class="is-link" @click="open(card.title)" @mouseenter="explain($event, card.title)" @mouseleave="hints.hide()">{{ card.title }}</button>
+            </span>
+            <span v-if="tab !== 'Output'">{{ card.level }}</span>
           </div>
           <template v-for="(line, j) in card.lines" :key="j">
             <div v-if="typeof line === 'string'" :class="{ 'is-error': line.includes('✗') }">{{ line }}</div>

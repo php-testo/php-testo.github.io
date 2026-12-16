@@ -168,6 +168,7 @@ export default {
     app.component('Tweet', Tweet)
     // Async: the pictures of the IDE carry its icons, which only one page needs.
     app.component('IdeMutations', defineAsyncComponent(() => import('./ide/IdeMutations.vue')))
+    app.component('IdeButton', defineAsyncComponent(() => import('./ide/IdeButton.vue')))
     app.component('IdeRun', defineAsyncComponent(() => import('./ide/IdeRun.vue')))
     app.component('IdeStatuses', defineAsyncComponent(() => import('./ide/IdeStatuses.vue')))
     app.component('IdeCoverage', defineAsyncComponent(() => import('./ide/IdeCoverage.vue')))

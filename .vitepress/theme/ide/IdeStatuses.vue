@@ -7,28 +7,39 @@ import IdeFrame from './IdeFrame.vue'
 import IdeHit from './IdeHit.vue'
 import IdeIcon from './IdeIcon.vue'
 import IdeReport from './IdeReport.vue'
-import { assertions, assertionsIn, banner, broken, held, type Card, type Line, type Message, type Status, type Timings } from './run'
-import { highlightSql, QUERIES } from './sql'
+import { assertions, assertionsIn, broken, CAP_FAILURE, failure, framesOf, held, nameOf, type Card, type Line, type Message, type Status, type Timings } from './run'
+import { highlightLog, highlightSql, QUERIES, SERVER_LOG } from './code'
 
 /** The run panel without its tree: every status has a test to show, and every test shows its channels. */
 const { lang } = useData()
 const tr = (en: string, ru: string) => lang.value === 'ru' ? ru : en
 
-const error = (text: string): Line => [[text, 'is-error']]
-const link = (text: string): Line => [[text, 'is-link']]
-const stderr = (...lines: Line[]): Message => ({ channel: 'Stderr', level: 'stderr', lines })
-const stdout = (...lines: Line[]): Message => ({ channel: 'Stdout', level: 'stdout', lines })
-
-const CAP = [error(broken(-50, 0)), link('tests/Unit/DiscountTest.php:31')]
-const STORAGE = [error('RuntimeException: Storage is unavailable'), link('tests/Unit/StorageTest.php:18')]
-const PIPELINE = [error('Testo\\Application\\Exception\\PipelineFailure: Error during test execution pipeline.')]
-const LOADING = ['Loading cart 42']
+const WORKER_FAILURE = failure({
+  type: 'RuntimeException',
+  message: 'The worker did not reply in time',
+  at: 'src/Worker.php:42',
+  trace: ['tests/Unit/WorkerTest.php(18)|App\\Worker->wait()', ...framesOf('WorkerTest::repliesInTime')],
+})
+const PIPELINE_FAILURE = failure({
+  type: 'Testo\\Application\\Exception\\PipelineFailure',
+  message: 'Error during test execution pipeline.',
+  at: 'vendor/testo/testo/core/Application/Internal/Runner/TestRunner.php:130',
+  trace: ['vendor/testo/testo/core/Application/Internal/Runner/CaseRunner.php(90)|Testo\\Application\\Internal\\Runner\\TestRunner->runTest()'],
+  previous: {
+    type: 'RuntimeException',
+    message: 'Cannot create a temporary directory',
+    at: 'tests/Support/TempDirInterceptor.php:24',
+    trace: ['vendor/testo/testo/core/Pipeline/Pipeline.php(123)|Tests\\Support\\TempDirInterceptor->runTest()'],
+  },
+}, 'Test aborted')
+const RISKY: Message = { lines: ['Warning: This test has been marked as risky'] }
 
 interface Test {
   name: string
   ms: number
   status: Status
-  output: Line[]
+  /** Why a test that did not run was left out: the IDE shows it in Output alone. */
+  reason?: string
   /** With the second of the run each one appeared at. */
   messages: (Message & { at: number })[]
 }
@@ -40,7 +51,6 @@ interface Run {
   /** Where the tab begins, and how wide its name is. */
   x: number
   width: number
-  time: string
   verdict: string
   timings: Omit<Timings, 'summed'>
   tests: Test[]
@@ -51,18 +61,16 @@ const RUNS: Run[] = [
     name: 'Success',
     x: 52,
     width: 52,
-    time: '13:52',
     verdict: 'success',
     // These tests ran concurrently: their durations add up to more than the time they took.
     timings: { startup: .31, tests: .48, post: .22 },
     tests: [
-      { name: 'CartTest::addsItem', ms: 90, status: 'passed', output: [], messages: [at(.4, assertions(held(1)))] },
-      { name: 'CartTest::sumsPrices', ms: 110, status: 'passed', output: [], messages: [at(.42, assertions(held(250), held(3)))] },
+      { name: 'CartTest::addsItem', ms: 90, status: 'passed', messages: [at(.4, assertions(held(1)))] },
+      { name: 'CartTest::sumsPrices', ms: 110, status: 'passed', messages: [at(.42, assertions(held(250), held(3)))] },
       {
         name: 'OrderTest::sendsReceipt',
         ms: 220,
         status: 'passed',
-        output: [],
         messages: [
           at(.35, { channel: 'Log', level: 'debug', lines: ['Connecting to the mail server'] }),
           at(.61, { channel: 'Log', level: 'info', lines: ['Receipt sent'] }),
@@ -73,39 +81,36 @@ const RUNS: Run[] = [
         name: 'UserTest::savesComments',
         ms: 60,
         status: 'passed',
-        output: [],
         messages: [
           at(.7, { channel: 'Query.sql', level: 'info', code: true, lines: highlightSql(QUERIES) }),
           at(.71, assertions(held(2))),
         ],
       },
-      { name: 'RetryTest::logsEachAttempt', ms: 170, status: 'risky', output: ['Warning: This test has been marked as risky'], messages: [at(.58, assertions())] },
+      { name: 'RetryTest::logsEachAttempt', ms: 170, status: 'risky', messages: [at(.58, assertions()), at(.58, RISKY)] },
       {
         name: 'RetryTest::retriesOnError',
         ms: 340,
         status: 'flaky',
-        output: [],
         messages: [
           at(.5, assertions(`✗ ${broken(503, 200)}`)),
           at(.5, { channel: 'Retry', level: 'warning', lines: [`Attempt 1 failed: ${broken(503, 200)}`] }),
           at(.78, assertions(held(200))),
         ],
       },
-      { name: 'RatesTest::loadsRates', ms: 0, status: 'skipped', output: ['The rates service is off in this environment'], messages: [at(.79, assertions())] },
+      { name: 'RatesTest::loadsRates', ms: 0, status: 'skipped', reason: 'The rates service is off in this environment', messages: [at(.79, assertions())] },
     ],
   },
   {
     name: 'Failed',
     x: 159,
     width: 38,
-    time: '13:57',
     verdict: 'failure',
     timings: { startup: .3, tests: .46, post: .2 },
     tests: [
-      { name: 'DiscountTest::capsAtFullPrice', ms: 80, status: 'failed', output: CAP, messages: [at(.38, assertions(held(50), `✗ ${broken(-50, 0)}`)), at(.38, stderr(...CAP))] },
-      { name: 'StorageTest::loadsCart', ms: 210, status: 'error', output: [...LOADING, ...STORAGE], messages: [at(.5, stdout(...LOADING)), at(.6, assertions()), at(.6, stderr(...STORAGE))] },
-      { name: 'RatesTest::convertsCurrency', ms: 0, status: 'cancelled', output: ['There are no rates to convert with'], messages: [at(.62, assertions())] },
-      { name: 'ReportTest::buildsReport', ms: 120, status: 'aborted', output: PIPELINE, messages: [at(.76, stderr(...PIPELINE))] },
+      { name: 'DiscountTest::capsAtFullPrice', ms: 80, status: 'failed', messages: [at(.38, assertions(held(50), `✗ ${broken(-50, 0)}`)), at(.38, CAP_FAILURE)] },
+      { name: 'WorkerTest::repliesInTime', ms: 210, status: 'error', messages: [at(.5, { channel: 'Stdout', level: 'stdout', lines: ['Waiting for the worker'] }), at(.59, { channel: 'Server.log', level: 'info', code: true, lines: highlightLog(SERVER_LOG) }), at(.6, assertions()), at(.6, WORKER_FAILURE)] },
+      { name: 'RatesTest::convertsCurrency', ms: 0, status: 'cancelled', reason: 'There are no rates to convert with', messages: [at(.62, assertions())] },
+      { name: 'ReportTest::buildsReport', ms: 120, status: 'aborted', messages: [at(.76, PIPELINE_FAILURE)] },
     ],
   },
 ]
@@ -121,24 +126,33 @@ const tab = ref<'Output' | 'All'>('All')
 const channelsMenu = ref(false)
 const reportMenu = ref(false)
 
-const selected = computed(() => run.value.tests.filter(t => !only.value || t.status === only.value))
-const output = computed<Card[]>(() => [
-  ...only.value ? [] : [{ lines: banner(run.value.time) }],
-  ...selected.value.filter(t => t.output.length).map(t => ({ title: t.name, lines: t.output })),
-])
+/** The test selected in the tree; without one it is the whole run. */
+const picked = ref<string | null>(null)
+
+const filtered = computed(() => run.value.tests.filter(t => !only.value || t.status === only.value))
+const selected = computed(() => filtered.value.filter(t => !picked.value || nameOf(t.name) === picked.value))
+const output = computed<Card[]>(() => selected.value.flatMap(t => {
+  const lines: Line[] = t.reason ? [t.reason] : t.messages.filter(m => !m.channel).flatMap(m => m.lines)
+  return lines.length ? [{ title: picked.value ? undefined : nameOf(t.name), lines }] : []
+}))
 const messages = computed(() => selected.value
-  .flatMap(t => t.messages.map(m => ({ ...m, title: t.name })))
+  .flatMap(t => t.messages.map(m => ({ ...m, title: nameOf(t.name) })))
   .sort((a, b) => a.at - b.at))
 
 // The right edge of the tree, down to the durations: the root, its suite, then every case with its tests.
-const durations = computed(() => {
+const rows = computed(() => {
   const all = run.value.tests
   const caseOf = (t: Test) => t.name.split('::')[0]
-  return [all, all, ...[...new Set(selected.value.map(caseOf))].flatMap(name => [
-    all.filter(t => caseOf(t) === name),
-    ...selected.value.filter(t => caseOf(t) === name).map(t => [t]),
-  ])].map(sum).map(ms => ms < 1000 ? `${ms} ms` : `${Math.floor(ms / 1000)} sec ${ms % 1000} ms`)
+  return [
+    { name: null, ms: sum(all) },
+    { ms: sum(all) },
+    ...[...new Set(filtered.value.map(caseOf))].flatMap(name => [
+      { ms: sum(all.filter(t => caseOf(t) === name)) },
+      ...filtered.value.filter(t => caseOf(t) === name).map(t => ({ name: nameOf(t.name), ms: t.ms })),
+    ]),
+  ] as { name?: string | null, ms: number }[]
 })
+const selectedRow = computed(() => rows.value.findIndex(row => row.name === picked.value))
 
 function show(status: Status | null) {
   only.value = status
@@ -148,6 +162,7 @@ function show(status: Status | null) {
 
 function open(next: Run) {
   run.value = next
+  picked.value = null
   show(null)
 }
 
@@ -178,17 +193,17 @@ const ROW = 22
         </IdeHit>
         <line class="ide-separator" x1="33.5" y1="40" x2="33.5" y2="58" />
       </g>
-      <IdeCounters class="ide-statuses-counters" :only="only" :y="38" :statuses="statuses" :total="run.tests.length" :timings="timings" :assertions="assertionCount" :verdict="run.verdict" @update:only="show" />
+      <IdeCounters class="ide-statuses-counters" :only="only" :y="38" :statuses="statuses" :total="run.tests.length" :timings="timings" :assertions="assertionCount" :verdict="run.verdict" @update:only="show" @click="picked = null" />
       <line class="ide-line" :y1="TOP - .5" x2="100%" :y2="TOP - .5" />
 
       <IdeHit :x="0" :y="TOP" :width="TREE_WIDTH" :height="HEIGHT - TOP" :radius="0" :hint="{ title: 'Test Results', text: tr('The tree of tests is here. The picture shows only its edge.', 'Здесь находится дерево тестов. На картинке виден только его край.') }" passive>
         <!-- Cut by the edge of the picture, so only its right corners are round -->
-        <path class="ide-tree-selected" :d="`M0 ${TOP + 4}h${TREE_WIDTH - 8}a4 4 0 0 1 4 4v${ROW - 8}a4 4 0 0 1 -4 4H0z`" />
-        <text v-for="(duration, i) in durations" :key="i" class="ide-text-dim ide-text-small" :x="TREE_WIDTH - 10" :y="TOP + 19.5 + i * ROW" text-anchor="end">{{ duration }}</text>
+        <path class="ide-tree-selected" :d="`M0 ${TOP + 4 + selectedRow * ROW}h${TREE_WIDTH - 8}a4 4 0 0 1 4 4v${ROW - 8}a4 4 0 0 1 -4 4H0z`" />
+        <text v-for="(row, i) in rows" :key="i" class="ide-text-small" :class="{ 'ide-text-dim': i !== selectedRow }" :x="TREE_WIDTH - 10" :y="TOP + 19.5 + i * ROW" text-anchor="end">{{ row.ms }} ms</text>
       </IdeHit>
       <line class="ide-line" :x1="TREE_WIDTH + .5" :y1="TOP" :x2="TREE_WIDTH + .5" :y2="HEIGHT" />
 
-      <IdeChannels v-model:tab="tab" v-model:menu-open="channelsMenu" :x="TREE_WIDTH + 1" :y="TOP" :height="HEIGHT - TOP" :output="output" :messages="messages" :scope="`${run.name} ${only}`" />
+      <IdeChannels v-model:tab="tab" v-model:menu-open="channelsMenu" :x="TREE_WIDTH + 1" :y="TOP" :height="HEIGHT - TOP" :output="output" :messages="messages" :scope="`${run.name} ${only} ${picked}`" @open="picked = $event" />
 
       <IdeReport v-model:menu-open="reportMenu" :y="38" />
     </g>

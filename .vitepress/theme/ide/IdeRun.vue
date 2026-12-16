@@ -8,7 +8,7 @@ import IdeHit from './IdeHit.vue'
 import IdeIcon from './IdeIcon.vue'
 import IdeMenu, { type IdeMenuEntry } from './IdeMenu.vue'
 import IdeSpinner from './IdeSpinner.vue'
-import { assertions, assertionsIn, banner, broken, held, totalOf, type Card, type Line, type Message, type Status, type Timings } from './run'
+import { assertions, assertionsIn, banner, broken, CAP_FAILURE, held, nameOf, totalOf, type Card, type Line, type Message, type Status, type Timings } from './run'
 import { playWhenVisible, useMenu } from './scene'
 
 const { lang } = useData()
@@ -239,29 +239,31 @@ const scope = computed(() => TESTS.filter(t =>
   run.value.statuses[t.index] && isShown(t.index) && ['root', 'suite', `case:${t.testCase}`, `test:${t.index}`].includes(selected.value)))
 
 const messagesOf = (index: number) =>
-  index === FAILURE && failed.value ? [assertions(held(50), `✗ ${broken(-50, 0)}`)]
+  index === FAILURE && failed.value ? [assertions(held(50), `✗ ${broken(-50, 0)}`), CAP_FAILURE]
     : index === 5 && run.value.statuses[index] === 'passed' ? [assertions(held(200))]
     : MESSAGES[index]
 
 const messages = computed(() => scope.value.flatMap(({ index, testCase, name }) =>
-  messagesOf(index).map(message => ({ ...message, title: `${testCase}::${name}` }))))
+  messagesOf(index).map(message => ({ ...message, title: nameOf(`${testCase}::${name}`) }))))
 
 const assertionCount = computed(() => assertionsIn(run.value.statuses.map((_, i) => messagesOf(i))))
 
 const output = computed<Card[]>(() => {
-  const lines: Line[] = []
   const root = selected.value === 'root'
-  if (root) {
-    lines.push(...banner(run.value.time))
-  }
-  if (failed.value && scope.value.some(t => t.index === FAILURE)) {
-    lines.push([[broken(-50, 0), 'is-error']], 'Expected :0', 'Actual   :-50', [['tests/Unit/DiscountTest.php:31', 'is-link']], [])
-  }
-  if (root && !isRunning.value) {
-    lines.push([[`Process finished with exit code ${run.value.cancelled ? -1 : Number(failed.value)}`, 'is-dim']])
-  }
-  return [{ lines }]
+  const exit: Line = [[`Process finished with exit code ${run.value.cancelled ? -1 : Number(failed.value)}`, 'is-dim']]
+  return [
+    ...root ? [{ lines: banner(run.value.time) }] : [],
+    // A single test needs no name above its output.
+    ...messages.value.filter(m => !m.channel).map(m => ({ ...m, title: selected.value.startsWith('test:') ? undefined : m.title })),
+    ...root && !isRunning.value ? [{ lines: [exit] }] : [],
+  ]
 })
+
+function openTest(title: string) {
+  const { index, testCase } = TESTS.find(t => nameOf(`${t.testCase}::${t.name}`) === title)!
+  for (const key of ['root', 'suite', `case:${testCase}`]) collapsed.delete(key)
+  select(`test:${index}`)
+}
 
 const toolbar = ref<SVGGElement>()
 const levelOpen = ref(false)
@@ -463,7 +465,7 @@ const hints = computed(() => ({
         </IdeHit>
         <line class="ide-line" :x1="TREE_WIDTH + .5" :y1="BODY_TOP" :x2="TREE_WIDTH + .5" :y2="HEIGHT" />
 
-        <IdeChannels v-model:menu-open="levelOpen" :x="TREE_WIDTH + 1" :y="BODY_TOP" :height="HEIGHT - BODY_TOP" :output="output" :messages="messages" :scope="`${tab} ${selected} ${only}`" />
+        <IdeChannels v-model:menu-open="levelOpen" :x="TREE_WIDTH + 1" :y="BODY_TOP" :height="HEIGHT - BODY_TOP" :output="output" :messages="messages" :scope="`${tab} ${selected} ${only}`" @open="openTest" />
       </g>
 
       <g ref="toolbar">
