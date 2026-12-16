@@ -13,7 +13,7 @@ The pictures on this page are live: hover over a button to see what it does.
 
 ## Running Tests
 
-The results of every run open in the **Run** panel. On the left is the tree of tests, on the right is the output of the selected one. The counters above the tree show how many tests ended with each status, and they work as filters: click **1 flaky**, and only the test that passed on its second attempt stays in the tree.
+The results of every run open in the **Run** panel. On the left is the tree of tests, on the right is the output of what you select in it: a single test, a class, or the whole run. The counters above the tree show how many tests ended with each status, and they work as filters: click **1 flaky**, and only the test that passed on its second attempt stays in the tree and in the output.
 
 <IdeRun />
 
@@ -42,6 +42,8 @@ Click a counter to see what a test with that status looks like.
 The output of a test is split into channels, and each channel has its own tab. Assertions, repeated attempts, and printed text don't mix with each other, and the **All** tab shows them together. While all tests are selected, the tabs hold the messages of the whole run, and **All** lists them in the order they appeared. Choose a status, and only the channels and messages of the tests with that status remain.
 
 Messages below the `info` level are hidden by default. To see them, change the level in the list on the right.
+
+Your own code can add channels too. In this example, a logger connected to Cycle ORM writes the queries to the `Query.sql` channel, so next to the result of a test you see everything it sent to the database. The name of the channel ends with `.sql`, and the plugin highlights its content as SQL. Any other extension your IDE knows works the same way.
 
 The **HTML report** button opens the report of the run. Its icon turns blue once the report is ready. You don't have to wait for that: click the button while the tests are running, the icon turns green, and the report opens by itself when the run finishes.
 

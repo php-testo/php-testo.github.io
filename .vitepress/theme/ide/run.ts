@@ -12,11 +12,12 @@ export const STATUSES: Record<Status, { width: number, en: string, ru: string }>
   aborted: { width: 84, en: 'The test was broken by an interceptor, not by its own code.', ru: 'Тест сломался не сам: ошибка произошла в интерцепторе.' },
 }
 
-export type Channel = 'Retry' | 'Log' | 'Stdout' | 'Stderr' | 'Assert history'
+export type Channel = 'Retry' | 'Log' | 'Query.sql' | 'Stdout' | 'Stderr' | 'Assert history'
 
-export const CHANNELS: Record<Channel, { icon: string, tint: string, width: number, en: string, ru: string }> = {
+export const CHANNELS: Record<Channel, { icon: string, tint?: string, width: number, en: string, ru: string }> = {
   'Retry': { icon: 'rerun', tint: '#c98a3d', width: 63, en: 'Why each failed attempt was repeated.', ru: 'Почему понадобилась каждая новая попытка.' },
   'Log': { icon: 'console', tint: '#7a8fd6', width: 55, en: 'What the test wrote to the log.', ru: 'Записи, которые тест оставил в журнале.' },
+  'Query.sql': { icon: 'sql', width: 94, en: 'The queries the test sent to the database. A logger writes them to a channel of its own, and the extension in its name turns on the highlighting.', ru: 'Запросы, которые тест отправил в базу. Логгер пишет их в отдельный канал, а расширение в его имени включает подсветку.' },
   'Stdout': { icon: 'console', tint: '#3fa39b', width: 72, en: 'What the test printed.', ru: 'То, что напечатал тест.' },
   'Stderr': { icon: 'stderr', tint: '#408ca3', width: 72, en: 'Why the test failed.', ru: 'Почему тест упал.' },
   'Assert history': { icon: 'assert', tint: '#a550a7', width: 116, en: 'Every assertion of the test, in order.', ru: 'Все проверки теста по порядку.' },
@@ -33,6 +34,8 @@ export interface Card {
   title?: string
   /** A PSR-3 level, or the name of a standard stream, which no level hides. */
   level?: string
+  /** Source code: its lines are numbered. */
+  code?: boolean
   lines: Line[]
 }
 

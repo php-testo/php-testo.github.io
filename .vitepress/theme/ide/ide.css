@@ -27,6 +27,10 @@
   --ide-console-text: #080808;
   --ide-console-key: #007e8a;
   --ide-link: #2470b3;
+  --ide-code-keyword: #0033b3;
+  --ide-code-string: #067d17;
+  --ide-code-number: #1750eb;
+  --ide-code-function: #00627a;
 
   position: relative;
   container-type: inline-size;
@@ -62,6 +66,10 @@
   --ide-console-text: #bcbec4;
   --ide-console-key: #2aacb8;
   --ide-link: #548af7;
+  --ide-code-keyword: #cf8e6d;
+  --ide-code-string: #6aab73;
+  --ide-code-number: #2aacb8;
+  --ide-code-function: #56a8f5;
 }
 
 .ide-dark,
@@ -142,6 +150,29 @@
 .ide-console .is-error { color: var(--ide-error); }
 .ide-console .is-link { color: var(--ide-link); }
 .ide-console .is-dim { color: var(--ide-text-dim); }
+
+.ide-console .is-keyword { color: var(--ide-code-keyword); }
+.ide-console .is-string { color: var(--ide-code-string); }
+.ide-console .is-number { color: var(--ide-code-number); }
+.ide-console .is-function { color: var(--ide-code-function); }
+
+/* The numbers are generated, so copying the code leaves them out. */
+.ide-card.is-code { counter-reset: line; }
+
+.ide-card.is-code > :not(.ide-card-title) {
+  position: relative;
+  padding-left: 32px;
+  counter-increment: line;
+}
+
+.ide-card.is-code > :not(.ide-card-title)::before {
+  position: absolute;
+  left: 0;
+  width: 18px;
+  color: var(--ide-text-dim);
+  content: counter(line);
+  text-align: right;
+}
 
 .ide-card + .ide-card { margin-top: 10px; }
 

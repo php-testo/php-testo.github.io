@@ -1,0 +1,82 @@
+import type { Line } from './run'
+
+const KEYWORDS = new Set(`
+  add all alter and as asc begin by cascade commit count create default delete desc drop exists foreign from if in index
+  insert into key name not null on or order pragma primary real references rename returning select set table text to
+  transaction type union update values where
+`.trim().split(/\s+/))
+
+const TOKEN = /'[^']*'|"[^"]*"|\b\d+(?:\.\d+)?\b|[a-z_]\w*/gi
+
+/** Splits SQL into the lines of a card, with the styles the editor of the IDE gives it. */
+export const highlightSql = (sql: string): Line[] => sql.trim().split('\n').map(line => {
+  const parts: [string, string?][] = []
+  let end = 0
+  for (const { 0: token, index } of line.matchAll(TOKEN)) {
+    if (index > end) parts.push([line.slice(end, index)])
+    end = index + token.length
+    const style = token[0] === "'" ? 'is-string'
+      : token[0] === '"' ? undefined
+      : /\d/.test(token[0]) ? 'is-number'
+      : line[end] === '(' && token.toLowerCase() !== 'in' ? 'is-function'
+      : KEYWORDS.has(token.toLowerCase()) ? 'is-keyword' : undefined
+    parts.push([token, style])
+  }
+  if (end < line.length) parts.push([line.slice(end)])
+  return parts
+})
+
+/** What Cycle ORM sends to SQLite for a test that creates two tables, saves a user with comments and reads them back. */
+export const QUERIES = `
+SELECT COUNT('sql') FROM 'sqlite_master' WHERE type = 'table' and name = 'user'
+CREATE TABLE "user" (
+    "id" text (36) NOT NULL,
+    "email" text (255) NOT NULL DEFAULT '',
+    "balance" real NOT NULL DEFAULT 0.000000,
+    PRIMARY KEY ("id")
+)
+SELECT COUNT('sql') FROM 'sqlite_master' WHERE type = 'table' and name = 'comment'
+CREATE TABLE "comment" (
+    "id" text (36) NOT NULL,
+    "user_id" text (36) NOT NULL DEFAULT '',
+    "message" text (255) NOT NULL DEFAULT '',
+    PRIMARY KEY ("id")
+)
+SELECT COUNT('sql') FROM 'sqlite_master' WHERE type = 'table' and name = 'comment'
+SELECT sql FROM sqlite_master WHERE type = 'table' and name = 'comment'
+PRAGMA TABLE_INFO('comment')
+PRAGMA index_list('comment')
+PRAGMA INDEX_XINFO('sqlite_autoindex_comment_1')
+PRAGMA INDEX_INFO('sqlite_autoindex_comment_1')
+PRAGMA foreign_key_list('comment')
+CREATE TABLE "spiral_temp_comment_6b22955d3323e" (
+    "id" text (36) NOT NULL,
+    "user_id" text (36) NOT NULL DEFAULT '',
+    "message" text (255) NOT NULL DEFAULT '',
+    PRIMARY KEY ("id"),
+    FOREIGN KEY ("user_id") REFERENCES "user" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+)
+INSERT INTO "spiral_temp_comment_6b22955d3323e" ("id", "user_id", "message") SELECT "id", "user_id", "message" FROM "comment"
+DROP TABLE "comment"
+ALTER TABLE "spiral_temp_comment_6b22955d3323e" RENAME TO "comment"
+CREATE INDEX IF NOT EXISTS "comment_index_user_id_6b22955d331c4" ON "comment" ("user_id")
+INSERT INTO "user" ("id", "email", "balance")
+SELECT '1f6fa484-eea0-40ef-bae2-faa8f8ead297' AS "id", 'hello@world.com' AS "email", 100 AS "balance"
+UNION ALL SELECT 'c52a1e22-de02-4817-ab03-9d1567fbb9d6', 'another@world.com', 200
+INSERT INTO "comment" ("id", "user_id", "message")
+SELECT '2b0c06c5-b397-4f24-8d24-dac4cea7ec9a' AS "id", '1f6fa484-eea0-40ef-bae2-faa8f8ead297' AS "user_id", 'msg 1' AS "message"
+UNION ALL SELECT 'd88acc77-c699-4e13-b1a4-41f97e7aa0b5', '1f6fa484-eea0-40ef-bae2-faa8f8ead297', 'msg 2'
+UNION ALL SELECT '0f48b2a7-104f-4c8d-af25-4586e93447b9', '1f6fa484-eea0-40ef-bae2-faa8f8ead297', 'msg 3'
+Begin transaction
+INSERT INTO "user" ("id", "email", "balance") VALUES ('ec973d66-38c7-4353-b658-f574b90751fa', 'test@email.com', 300) RETURNING "id"
+INSERT INTO "comment" ("id", "message", "user_id") VALUES ('5bf3152b-248e-4a29-9afe-726c03e9b0cc', 'msg A', 'ec973d66-38c7-4353-b658-f574b90751fa') RETURNING "id"
+INSERT INTO "comment" ("id", "message", "user_id") VALUES ('96e9b63e-46aa-4244-be27-d0bbc6a6ead2', 'msg B', 'ec973d66-38c7-4353-b658-f574b90751fa') RETURNING "id"
+Commit transaction
+SELECT "user"."id" AS "c0", "user"."email" AS "c1", "user"."balance" AS "c2"
+FROM "user" AS "user"
+WHERE "user"."id" = 'ec973d66-38c7-4353-b658-f574b90751fa'
+SELECT "user_comments"."id" AS "c0", "user_comments"."user_id" AS "c1", "user_comments"."message" AS "c2"
+FROM "comment" AS "user_comments"
+WHERE "user_comments"."user_id" IN('ec973d66-38c7-4353-b658-f574b90751fa')
+ORDER BY "user_comments"."message" ASC
+`

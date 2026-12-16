@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useData } from 'vitepress'
 import IdeChannels from './IdeChannels.vue'
 import IdeCounters from './IdeCounters.vue'
@@ -227,9 +227,16 @@ function select(key: string) {
   selected.value = key
 }
 
-// The tests under the selected node that have reported.
+// A filter or a collapsed parent may take the selected row out of the tree; the nearest parent left there takes over.
+watch(rows, value => {
+  const test = TESTS.find(t => selected.value === `test:${t.index}`)
+  const chain = [selected.value, test ? `case:${test.testCase}` : 'suite', 'suite', 'root']
+  select(chain.find(key => value.some(row => row.key === key))!)
+})
+
+// The tests under the selected node that have reported and that the filters leave in the tree.
 const scope = computed(() => TESTS.filter(t =>
-  run.value.statuses[t.index] && ['root', 'suite', `case:${t.testCase}`, `test:${t.index}`].includes(selected.value)))
+  run.value.statuses[t.index] && isShown(t.index) && ['root', 'suite', `case:${t.testCase}`, `test:${t.index}`].includes(selected.value)))
 
 const messagesOf = (index: number) =>
   index === FAILURE && failed.value ? [assertions(held(50), `✗ ${broken(-50, 0)}`)]
@@ -456,7 +463,7 @@ const hints = computed(() => ({
         </IdeHit>
         <line class="ide-line" :x1="TREE_WIDTH + .5" :y1="BODY_TOP" :x2="TREE_WIDTH + .5" :y2="HEIGHT" />
 
-        <IdeChannels v-model:menu-open="levelOpen" :x="TREE_WIDTH + 1" :y="BODY_TOP" :height="HEIGHT - BODY_TOP" :output="output" :messages="messages" :split="selected.startsWith('test:')" />
+        <IdeChannels v-model:menu-open="levelOpen" :x="TREE_WIDTH + 1" :y="BODY_TOP" :height="HEIGHT - BODY_TOP" :output="output" :messages="messages" :scope="`${tab} ${selected} ${only}`" />
       </g>
 
       <g ref="toolbar">

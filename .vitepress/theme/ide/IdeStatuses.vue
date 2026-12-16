@@ -8,6 +8,7 @@ import IdeHit from './IdeHit.vue'
 import IdeIcon from './IdeIcon.vue'
 import IdeReport from './IdeReport.vue'
 import { assertions, assertionsIn, banner, broken, held, type Card, type Line, type Message, type Status, type Timings } from './run'
+import { highlightSql, QUERIES } from './sql'
 
 /** The run panel without its tree: every status has a test to show, and every test shows its channels. */
 const { lang } = useData()
@@ -21,7 +22,7 @@ const stdout = (...lines: Line[]): Message => ({ channel: 'Stdout', level: 'stdo
 const CAP = [error(broken(-50, 0)), link('tests/Unit/DiscountTest.php:31')]
 const STORAGE = [error('RuntimeException: Storage is unavailable'), link('tests/Unit/StorageTest.php:18')]
 const PIPELINE = [error('Testo\\Application\\Exception\\PipelineFailure: Error during test execution pipeline.')]
-const ATTEMPTS = ['Attempt 1', 'Attempt 2', 'Warning: This test has been marked as risky']
+const LOADING = ['Loading cart 42']
 
 interface Test {
   name: string
@@ -59,7 +60,7 @@ const RUNS: Run[] = [
       { name: 'CartTest::sumsPrices', ms: 110, status: 'passed', output: [], messages: [at(.42, assertions(held(250), held(3)))] },
       {
         name: 'OrderTest::sendsReceipt',
-        ms: 320,
+        ms: 220,
         status: 'passed',
         output: [],
         messages: [
@@ -68,7 +69,17 @@ const RUNS: Run[] = [
           at(.63, assertions(held(1))),
         ],
       },
-      { name: 'RetryTest::logsEachAttempt', ms: 170, status: 'risky', output: ATTEMPTS, messages: [at(.58, assertions()), at(.58, stdout(...ATTEMPTS))] },
+      {
+        name: 'UserTest::savesComments',
+        ms: 60,
+        status: 'passed',
+        output: [],
+        messages: [
+          at(.7, { channel: 'Query.sql', level: 'info', code: true, lines: highlightSql(QUERIES) }),
+          at(.71, assertions(held(2))),
+        ],
+      },
+      { name: 'RetryTest::logsEachAttempt', ms: 170, status: 'risky', output: ['Warning: This test has been marked as risky'], messages: [at(.58, assertions())] },
       {
         name: 'RetryTest::retriesOnError',
         ms: 340,
@@ -92,7 +103,7 @@ const RUNS: Run[] = [
     timings: { startup: .3, tests: .46, post: .2 },
     tests: [
       { name: 'DiscountTest::capsAtFullPrice', ms: 80, status: 'failed', output: CAP, messages: [at(.38, assertions(held(50), `✗ ${broken(-50, 0)}`)), at(.38, stderr(...CAP))] },
-      { name: 'StorageTest::loadsCart', ms: 210, status: 'error', output: STORAGE, messages: [at(.6, assertions()), at(.6, stderr(...STORAGE))] },
+      { name: 'StorageTest::loadsCart', ms: 210, status: 'error', output: [...LOADING, ...STORAGE], messages: [at(.5, stdout(...LOADING)), at(.6, assertions()), at(.6, stderr(...STORAGE))] },
       { name: 'RatesTest::convertsCurrency', ms: 0, status: 'cancelled', output: ['There are no rates to convert with'], messages: [at(.62, assertions())] },
       { name: 'ReportTest::buildsReport', ms: 120, status: 'aborted', output: PIPELINE, messages: [at(.76, stderr(...PIPELINE))] },
     ],
@@ -142,7 +153,7 @@ function open(next: Run) {
 
 const TOP = 63
 const HEIGHT = TOP + 260
-const TREE_WIDTH = 76
+const TREE_WIDTH = 62
 const ROW = 22
 </script>
 
@@ -177,7 +188,7 @@ const ROW = 22
       </IdeHit>
       <line class="ide-line" :x1="TREE_WIDTH + .5" :y1="TOP" :x2="TREE_WIDTH + .5" :y2="HEIGHT" />
 
-      <IdeChannels v-model:tab="tab" v-model:menu-open="channelsMenu" :x="TREE_WIDTH + 1" :y="TOP" :height="HEIGHT - TOP" :output="output" :messages="messages" split />
+      <IdeChannels v-model:tab="tab" v-model:menu-open="channelsMenu" :x="TREE_WIDTH + 1" :y="TOP" :height="HEIGHT - TOP" :output="output" :messages="messages" :scope="`${run.name} ${only}`" />
 
       <IdeReport v-model:menu-open="reportMenu" :y="38" />
     </g>

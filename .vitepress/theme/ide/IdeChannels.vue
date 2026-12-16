@@ -14,8 +14,8 @@ const props = defineProps<{
   height: number
   output: Card[]
   messages: Message[]
-  /** Gives every channel a tab of its own; without it there are only Output and All. */
-  split: boolean
+  /** Names the selected tests: the output of others is read from its start. */
+  scope: string
 }>()
 
 type Tab = 'Output' | 'All' | Channel
@@ -46,12 +46,12 @@ const levels = computed(() => LEVELS.map(name => ({
 const shown = computed(() => props.messages.filter(({ level: own = '' }) => LEVELS.indexOf(own) <= LEVELS.indexOf(level.value)))
 
 const tabs = computed(() => {
-  const channels = (Object.keys(CHANNELS) as Channel[]).filter(name => props.split && shown.value.some(m => m.channel === name))
+  const channels = (Object.keys(CHANNELS) as Channel[]).filter(name => shown.value.some(m => m.channel === name))
   let x = props.x + 1
   return [
     { name: 'Output' as Tab, icon: 'console', width: 73, tint: undefined, text: tr('Everything the test printed, and why it did not pass.', 'Всё, что напечатал тест, и причина, по которой он не прошёл.') },
     { name: 'All' as Tab, icon: 'show', width: 47, tint: undefined, text: tr('The messages of every channel together.', 'Сообщения всех каналов вместе.') },
-    ...channels.map(name => ({ name: name as Tab, ...CHANNELS[name], text: tr(CHANNELS[name].en, CHANNELS[name].ru) })),
+    ...channels.map(name => ({ name: name as Tab, tint: undefined, ...CHANNELS[name], text: tr(CHANNELS[name].en, CHANNELS[name].ru) })),
   ].map(item => {
     const placed = { ...item, x }
     x += item.width
@@ -94,8 +94,8 @@ const tools = computed(() => [
 
     <!-- HTML inside the SVG: the console wraps and scrolls its text. -->
     <foreignObject :x="x" :y="y + TABS_HEIGHT" :height="height - TABS_HEIGHT" :style="{ width: `calc(100% - ${x + STRIP}px)` }">
-      <div class="ide-console" :class="{ 'is-wrapped': softWrap }" :style="{ height: `${height - TABS_HEIGHT}px` }">
-        <div v-for="(card, i) in cards" :key="i" class="ide-card">
+      <div :key="`${scope} ${tab}`" class="ide-console" :class="{ 'is-wrapped': softWrap }" :style="{ height: `${height - TABS_HEIGHT}px` }">
+        <div v-for="(card, i) in cards" :key="i" class="ide-card" :class="{ 'is-code': card.code }">
           <div v-if="card.title" class="ide-card-title">
             <span>#{{ i + 1 }} · <span class="is-link">{{ card.title }}</span></span>
             <span>{{ card.level }}</span>
