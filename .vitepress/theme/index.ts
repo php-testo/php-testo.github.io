@@ -1,4 +1,4 @@
-import { computed, defineComponent, h, provide } from 'vue'
+import { computed, defineAsyncComponent, defineComponent, h, provide } from 'vue'
 import type { Theme } from 'vitepress'
 import { useRoute } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
@@ -166,6 +166,11 @@ export default {
     app.component('OpenIdePlugin', OpenIdePlugin)
     app.component('BlogPosts', BlogPosts)
     app.component('Tweet', Tweet)
+    // Async: the pictures of the IDE carry its icons, which only one page needs.
+    app.component('IdeMutations', defineAsyncComponent(() => import('./ide/IdeMutations.vue')))
+    app.component('IdeRun', defineAsyncComponent(() => import('./ide/IdeRun.vue')))
+    app.component('IdeStatuses', defineAsyncComponent(() => import('./ide/IdeStatuses.vue')))
+    app.component('IdeCoverage', defineAsyncComponent(() => import('./ide/IdeCoverage.vue')))
 
     if (typeof window !== 'undefined') {
       setupFuncRefTooltips()
