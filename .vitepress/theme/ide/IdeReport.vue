@@ -6,8 +6,12 @@ import IdeIcon from './IdeIcon.vue'
 import IdeMenu, { type IdeMenuEntry } from './IdeMenu.vue'
 import { useMenu } from './scene'
 
-/** The report button of a finished run, at the right edge of the scene. */
-defineProps<{ y: number }>()
+/** The report button of a finished run. */
+const props = withDefaults(defineProps<{
+  y: number
+  /** Distance from the right edge of the scene. */
+  right?: number
+}>(), { right: 0 })
 
 const menuOpen = defineModel<boolean>('menuOpen', { default: false })
 
@@ -30,7 +34,7 @@ watch(menu, value => { menuOpen.value = value !== null })
 const menuX = ref(0)
 
 function openMenu() {
-  menuX.value = root.value!.ownerSVGElement!.clientWidth - 189
+  menuX.value = Math.max(4, root.value!.ownerSVGElement!.clientWidth - 189 - props.right)
   toggleMenu('report')
 }
 
@@ -58,12 +62,12 @@ const items = computed<IdeMenuEntry[]>(() => [
 <template>
   <g ref="root">
     <svg x="100%" overflow="visible">
-      <IdeHit :x="-126" :y="y" :width="102" :height="22" :hint="hint" data-menu @press="openMenu">
-        <IdeIcon name="report" tint="var(--ide-icon-accent)" :x="-115" :y="y + 11" />
-        <text x="-103" :y="y + 15.5">HTML report</text>
+      <IdeHit :x="-126 - right" :y="y" :width="102" :height="22" :hint="hint" data-menu @press="openMenu">
+        <IdeIcon name="report" tint="var(--ide-icon-accent)" :x="-115 - right" :y="y + 11" />
+        <text :x="-103 - right" :y="y + 15.5">HTML report</text>
       </IdeHit>
-      <IdeHit :x="-24" :y="y" :width="20" :height="22" :hint="{ title: 'HTML report', text: tr('Chooses where to open the report and when to do it by itself.', 'Выбор, где открывать отчёт и когда делать это автоматически.') }" :on="menu !== null" data-menu @press="openMenu">
-        <IdeIcon name="chevron-down" :x="-14" :y="y + 11" />
+      <IdeHit :x="-24 - right" :y="y" :width="20" :height="22" :hint="{ title: 'HTML report', text: tr('Chooses where to open the report and when to do it by itself.', 'Выбор, где открывать отчёт и когда делать это автоматически.') }" :on="menu !== null" data-menu @press="openMenu">
+        <IdeIcon name="chevron-down" :x="-14 - right" :y="y + 11" />
       </IdeHit>
     </svg>
     <IdeMenu v-if="menu" :x="menuX" :y="y + 24" :width="180" :items="items" @close="menu = null" />

@@ -2,7 +2,7 @@ import type { Line } from './run'
 
 /** Splits code into the lines of a card: every match gets the style `styleOf` finds for it, the rest stays plain. */
 const highlight = (code: string, token: RegExp, styleOf: (match: RegExpMatchArray, next: string) => string | undefined): Line[] =>
-  code.trim().split('\n').map(line => {
+  code.replace(/^\n+|\s+$/g, '').split('\n').map(line => {
     const parts: [string, string?][] = []
     let end = 0
     for (const match of line.matchAll(token)) {
@@ -34,6 +34,21 @@ const LOG = /(\bDEBUG\b)|(\bINFO\b)|(\bWARN\b)|(\b\d{4}-\d\d-\d\d(?=T)|T\d\d:\d\
 const LOG_STYLES = ['is-debug', 'is-info', 'is-warning', 'is-comment', 'is-constant', 'is-string']
 
 export const highlightLog = (log: string) => highlight(log, LOG, ([, ...groups]) => LOG_STYLES[groups.findIndex(group => group !== undefined)])
+
+const PHP_KEYWORDS = new Set('array as bool catch class declare final function if int mixed namespace new private public readonly return self static string throw try void while'.split(' '))
+// The groups: an opening tag, comments, a string, a variable, a number, a name.
+const PHP = /(<\?php)|(\/\/.*|\/\*\*.*|^ +\*.*)|('[^']*')|(\$\w+)|(\b\d+\b)|([a-z_]\w*)/gi
+
+export const highlightPhp = (code: string) => highlight(code, PHP, ([, tag, comment, string, variable, number, name], next) => {
+  if (tag) return 'is-tag'
+  if (comment) return 'is-comment'
+  if (string) return 'is-string'
+  if (variable) return variable === '$this' ? 'is-keyword' : 'is-variable'
+  if (number) return 'is-number'
+  if (PHP_KEYWORDS.has(name)) return 'is-keyword'
+  if (/^[A-Z]/.test(name)) return 'is-class'
+  return next === '(' ? 'is-function' : undefined
+})
 
 /** What Cycle ORM sends to SQLite for a test that creates two tables, saves a user with comments and reads them back. */
 export const QUERIES = `

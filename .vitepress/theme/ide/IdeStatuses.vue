@@ -7,44 +7,12 @@ import IdeFrame from './IdeFrame.vue'
 import IdeHit from './IdeHit.vue'
 import IdeIcon from './IdeIcon.vue'
 import IdeReport from './IdeReport.vue'
-import { assertions, assertionsIn, broken, CAP_FAILURE, failure, framesOf, held, nameOf, type Card, type Line, type Message, type Status, type Timings } from './run'
-import { highlightLog, highlightSql, QUERIES, SERVER_LOG } from './code'
+import { assertionsIn, nameOf, type Card, type Line, type Status, type Timings } from './run'
+import { FAILED, SUCCESS, type Test } from './tests'
 
 /** The run panel without its tree: every status has a test to show, and every test shows its channels. */
 const { lang } = useData()
 const tr = (en: string, ru: string) => lang.value === 'ru' ? ru : en
-
-const WORKER_FAILURE = failure({
-  type: 'RuntimeException',
-  message: 'The worker did not reply in time',
-  at: 'src/Worker.php:42',
-  trace: ['tests/Unit/WorkerTest.php(18)|App\\Worker->wait()', ...framesOf('WorkerTest::repliesInTime')],
-})
-const PIPELINE_FAILURE = failure({
-  type: 'Testo\\Application\\Exception\\PipelineFailure',
-  message: 'Error during test execution pipeline.',
-  at: 'vendor/testo/testo/core/Application/Internal/Runner/TestRunner.php:130',
-  trace: ['vendor/testo/testo/core/Application/Internal/Runner/CaseRunner.php(90)|Testo\\Application\\Internal\\Runner\\TestRunner->runTest()'],
-  previous: {
-    type: 'RuntimeException',
-    message: 'Cannot create a temporary directory',
-    at: 'tests/Support/TempDirInterceptor.php:24',
-    trace: ['vendor/testo/testo/core/Pipeline/Pipeline.php(123)|Tests\\Support\\TempDirInterceptor->runTest()'],
-  },
-}, 'Test aborted')
-const RISKY: Message = { lines: ['Warning: This test has been marked as risky'] }
-
-interface Test {
-  name: string
-  ms: number
-  status: Status
-  /** Why a test that did not run was left out: the IDE shows it in Output alone. */
-  reason?: string
-  /** With the second of the run each one appeared at. */
-  messages: (Message & { at: number })[]
-}
-
-const at = (at: number, message: Message) => ({ ...message, at })
 
 interface Run {
   name: string
@@ -64,41 +32,7 @@ const RUNS: Run[] = [
     verdict: 'success',
     // These tests ran concurrently: their durations add up to more than the time they took.
     timings: { startup: .31, tests: .48, post: .22 },
-    tests: [
-      { name: 'CartTest::addsItem', ms: 90, status: 'passed', messages: [at(.4, assertions(held(1)))] },
-      { name: 'CartTest::sumsPrices', ms: 110, status: 'passed', messages: [at(.42, assertions(held(250), held(3)))] },
-      {
-        name: 'OrderTest::sendsReceipt',
-        ms: 220,
-        status: 'passed',
-        messages: [
-          at(.35, { channel: 'Log', level: 'debug', lines: ['Connecting to the mail server'] }),
-          at(.61, { channel: 'Log', level: 'info', lines: ['Receipt sent'] }),
-          at(.63, assertions(held(1))),
-        ],
-      },
-      {
-        name: 'UserTest::savesComments',
-        ms: 60,
-        status: 'passed',
-        messages: [
-          at(.7, { channel: 'Query.sql', level: 'info', code: true, lines: highlightSql(QUERIES) }),
-          at(.71, assertions(held(2))),
-        ],
-      },
-      { name: 'RetryTest::logsEachAttempt', ms: 170, status: 'risky', messages: [at(.58, assertions()), at(.58, RISKY)] },
-      {
-        name: 'RetryTest::retriesOnError',
-        ms: 340,
-        status: 'flaky',
-        messages: [
-          at(.5, assertions(`✗ ${broken(503, 200)}`)),
-          at(.5, { channel: 'Retry', level: 'warning', lines: [`Attempt 1 failed: ${broken(503, 200)}`] }),
-          at(.78, assertions(held(200))),
-        ],
-      },
-      { name: 'RatesTest::loadsRates', ms: 0, status: 'skipped', reason: 'The rates service is off in this environment', messages: [at(.79, assertions())] },
-    ],
+    tests: SUCCESS,
   },
   {
     name: 'Failed',
@@ -106,12 +40,7 @@ const RUNS: Run[] = [
     width: 38,
     verdict: 'failure',
     timings: { startup: .3, tests: .46, post: .2 },
-    tests: [
-      { name: 'DiscountTest::capsAtFullPrice', ms: 80, status: 'failed', messages: [at(.38, assertions(held(50), `✗ ${broken(-50, 0)}`)), at(.38, CAP_FAILURE)] },
-      { name: 'WorkerTest::repliesInTime', ms: 210, status: 'error', messages: [at(.5, { channel: 'Stdout', level: 'stdout', lines: ['Waiting for the worker'] }), at(.59, { channel: 'Server.log', level: 'info', code: true, lines: highlightLog(SERVER_LOG) }), at(.6, assertions()), at(.6, WORKER_FAILURE)] },
-      { name: 'RatesTest::convertsCurrency', ms: 0, status: 'cancelled', reason: 'There are no rates to convert with', messages: [at(.62, assertions())] },
-      { name: 'ReportTest::buildsReport', ms: 120, status: 'aborted', messages: [at(.76, PIPELINE_FAILURE)] },
-    ],
+    tests: FAILED,
   },
 ]
 

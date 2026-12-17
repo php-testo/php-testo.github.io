@@ -1,4 +1,5 @@
 ---
+outline: [2, 3]
 llms: false
 ---
 
@@ -49,7 +50,34 @@ A channel gets its tab only when something was written to it. For example, you s
 
 Your own code can add channels too. In this example, a logger connected to Cycle ORM writes the queries to the <IdeButton channel="Query.sql" /> channel, so next to the result of a test you see everything it sent to the database. The name of the channel ends with `.sql`, and the plugin highlights its content as SQL. Any other extension your IDE knows works the same way. For example, the <IdeButton channel="Server.log" /> channel in the **Failed** tab has its dates, levels, and values highlighted, so the `WARN` with the cause of the error is easy to spot among the records of the server.
 
+## Reports
+
+The plugin collects two kinds of reports during a run. HTML reports are for you to open and read. Coverage and JUnit reports are for the plugin itself: it takes the data for the [Coverage](#coverage) panel and for [mutation testing](#mutation-testing) from them, and you never have to open these files.
+
+All the reports of a run are at the right end of the **Run** panel. In the picture the tests have already run with coverage. The **Mutation** group shows the result of mutation testing, which is covered further down.
+
+<IdeReports />
+
+### The HTML Report of Testo
+
+Testo puts everything it knows about the run into a single HTML file. You need neither the IDE nor the project to view it, so it is easy to send to a colleague or keep in CI. Below is the report of the Testo sandbox: its tests cover every status, data sets, retries, and concurrent runs. Switch the tabs and click the tests to see what is inside.
+
+<IdeHtmlReport />
+
+- **Overview** sums up the run: how many tests got each status, where the time went, and which tests are the slowest.
+- **Tests** opens every test with its error, stack trace, compared values, and output. The data sets of a test are listed here too, as well as all its attempts if it ran several times.
+- **Channels** gathers the output of all tests by channel. Every message names the test that wrote it.
+- **Timeline** shows when each test ran. Where the bars overlap, the tests ran at the same time, like the five tests of `AsyncTest` in this example.
+
 The <IdeButton icon="report" menu>HTML report</IdeButton> button opens the report of the run. Its icon turns blue <IdeButton icon="report" tint="icon-accent" /> once the report is ready. You don't have to wait for that: click the button while the tests are running, the icon turns green <IdeButton icon="report" tint="passed" />, and the report opens by itself when the run finishes.
+
+The arrow next to the button lets you open the report in a tab of the IDE or in the browser. You can also make it open by itself: after this run, always in this project, or in every project. Without the IDE, the `--log-html=report.html` option creates the same report.
+
+### Coverage Reports
+
+Testo can write coverage as Clover, Cobertura, and `coverage-xml`. These formats are described on the page of the <plugin>Codecov</plugin> plugin. After a run with coverage the plugin loads them by itself: it fills the [Coverage](#coverage) panel and marks the covered lines in the editor. If you have closed the coverage, bring it back with the <IdeButton icon="coverage" menu>Coverage</IdeButton> button.
+
+The arrow next to the button lists the reports. Uncheck one, and the coverage table is rebuilt without it at once. For example, it loses the **Branches** column without **Cobertura**, and the **Tests** column without **PHPUnit XML**.
 
 ## Coverage
 
@@ -76,11 +104,23 @@ If you added an assertion to an existing test, click <IdeButton icon="rerun-fail
 To know which tests to check each mutant with, Infection needs a coverage report and a report with the test results. The plugin takes both from a run of Testo, so there are several ways to start:
 
 - **Together with the tests.** Choose <IdeButton icon="mutation-run" /> **Rerun with Mutation**. The plugin runs the tests with coverage and starts Infection by itself once all of them have passed.
-- **After the tests.** If you have already run the tests with coverage <IdeButton icon="run-coverage" />, you don't need to repeat them. Click <IdeButton icon="mutation" menu /> in the **Mutation** group of the **Run** panel, and Infection takes the reports of that run.
+- **After the tests.** If you have already run the tests with coverage <IdeButton icon="run-coverage" />, you don't need to repeat them. Click <IdeButton icon="mutation-run" menu /> in the **Mutation** group of the **Run** panel, and Infection takes the reports of that run.
 - **For a single file or folder.** Click <IdeButton icon="mutation-run" /> in the **Coverage** panel, or choose **Mutate** in the context menu of a file. This also uses the coverage you already have.
 
 The arrow next to the button in the **Mutation** group opens the options of Infection. They let you choose what to mutate: the files this run covered, only the lines changed in git, or everything `infection.json5` names. The number of threads is set there too.
 
 ::: info When the button is disabled
 All tests of the run have to pass. If a test fails even without mutations, Infection takes that for a caught mutant, and the result is wrong. The `coverage-xml` and JUnit reports are needed as well. The plugin collects them by default, so check that they are not turned off in the run configuration. Infection itself is installed separately, see the [Infection](../bridge/infection.md) page.
+:::
+
+### The HTML Report of Infection
+
+Infection creates a report of its own after mutation testing. To open it, click <IdeButton icon="report" tint="icon-accent" /> in the **Mutations** panel or in the **Mutation** group of the **Run** panel. It is best read file by file: find a file with a low **Mutation Score** in the table, then open it and look at the escaped mutants right in the code. Try opening `Cart`, then `Discount.php`, and click a red dot.
+
+<IdeMutationReport />
+
+The red line is the original code, and the green one is what Infection replaced it with. The tests did not notice the difference, so this place lacks an assertion.
+
+::: info The report of Infection needs the internet
+The page loads its viewer script from a CDN, so it stays empty without a connection. The report of Testo does not depend on the network.
 :::

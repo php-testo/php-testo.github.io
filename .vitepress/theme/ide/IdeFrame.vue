@@ -31,6 +31,8 @@ const props = withDefaults(defineProps<{
   label: string
   /** Shows no hints: an open menu would end up under them. */
   quiet?: boolean
+  /** A toolbar alone, too low for its menus: they open over the text under the picture. */
+  strip?: boolean
 }>(), { minWidth: 460 })
 
 const GAP = 6
@@ -59,7 +61,7 @@ provide(ideHintsKey, {
 
 <template>
   <!-- The hint is HTML over the SVG: it wraps its text and may stick out of the picture. -->
-  <div ref="root" class="ide">
+  <div ref="root" class="ide" :class="{ 'is-strip': strip, 'is-open': strip && quiet }">
     <div class="ide-scroll" @scroll="hint = null">
       <svg
         class="ide-scene"

@@ -120,6 +120,19 @@
   background: var(--ide-bg);
 }
 
+/* A scrolling box clips at its padding, so for an open menu the padding grows, and the margin hides it from the page. */
+.ide.is-strip {
+  border: 1px solid var(--ide-frame);
+  border-radius: 8px;
+  background: var(--ide-bg);
+}
+
+.is-strip > .ide-scroll { border: 0; background: none; }
+.is-strip .ide-scene { overflow: visible; }
+.is-strip .ide-panel { fill: none; }
+.ide.is-open { z-index: 10; }
+.is-open > .ide-scroll { margin-bottom: -430px; padding-bottom: 430px; }
+
 /* No viewBox: the scene stretches with the page at its natural scale, and a phone scrolls it. */
 .ide-scene {
   display: block;
