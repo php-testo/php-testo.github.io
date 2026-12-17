@@ -51,7 +51,11 @@ provide(ideHintsKey, {
     const frame = root.value.getBoundingClientRect()
     const box = target.getBoundingClientRect()
     const left = Math.min((clientX ?? box.left) - frame.left, frame.width - tip.value.offsetWidth - GAP)
-    position.value = { left: `${Math.max(GAP, left)}px`, top: `${box.bottom - frame.top + GAP}px` }
+    // A side panel of the tour scrolls, so it cuts what sticks out of it.
+    const height = tip.value.offsetHeight
+    const cut = box.bottom + GAP + height > (root.value.closest('.tour-right')?.getBoundingClientRect().bottom ?? Infinity)
+    const top = cut ? box.top - GAP - height : box.bottom + GAP
+    position.value = { left: `${Math.max(GAP, left)}px`, top: `${top - frame.top}px` }
   },
   hide() {
     hint.value = null

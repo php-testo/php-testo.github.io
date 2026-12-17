@@ -35,7 +35,7 @@ const LOG_STYLES = ['is-debug', 'is-info', 'is-warning', 'is-comment', 'is-const
 
 export const highlightLog = (log: string) => highlight(log, LOG, ([, ...groups]) => LOG_STYLES[groups.findIndex(group => group !== undefined)])
 
-const PHP_KEYWORDS = new Set('array as bool catch class declare final function if int mixed namespace new private public readonly return self static string throw try void while'.split(' '))
+const PHP_KEYWORDS = new Set('array as bool catch class declare final function if int mixed namespace new private public readonly return self static string throw try use void while'.split(' '))
 // The groups: an opening tag, comments, a string, a variable, a number, a name.
 const PHP = /(<\?php)|(\/\/.*|\/\*\*.*|^ +\*.*)|('[^']*')|(\$\w+)|(\b\d+\b)|([a-z_]\w*)/gi
 

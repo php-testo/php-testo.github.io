@@ -11,30 +11,55 @@ const props = withDefaults(defineProps<{
   y: number
   /** Distance from the right edge of the scene. */
   right?: number
-}>(), { right: 0 })
+  /** Left edge of the button, for one that follows something instead. */
+  left?: number
+  /** Only the icon, without the label. */
+  compact?: boolean
+  /**
+   * The run is still going: a click then asks to open the report as soon as it is ready. Left out where there is no
+   * report to open, and a click shows the menu.
+   */
+  pending?: boolean
+}>(), { right: 0, pending: undefined })
+
+const emit = defineEmits<{ open: [] }>()
 
 const menuOpen = defineModel<boolean>('menuOpen', { default: false })
 
 const { lang } = useData()
 const tr = (en: string, ru: string) => lang.value === 'ru' ? ru : en
 
+const armed = ref(false)
+watch(() => props.pending, pending => {
+  if (!pending && armed.value) emit('open')
+  armed.value = false
+})
+
+function press() {
+  if (props.pending === undefined) openMenu()
+  else if (props.pending) armed.value = !armed.value
+  else emit('open')
+}
+
 const THIS_RUN = 'Open When This Run Finishes'
 const autoOpen = reactive(new Set<string>())
 
 const hint = computed(() => ({
   title: 'HTML report',
-  text: tr('The report is ready: open it in the IDE or in the browser.', 'Отчёт готов: откройте его в IDE или в браузере.'),
+  text: props.pending
+    ? tr('The run is still going. Click, and the report opens as soon as it is ready.', 'Тесты ещё выполняются. Нажмите, и отчёт откроется, как только будет готов.')
+    : tr('The report is ready: open it in the IDE or in the browser.', 'Отчёт готов: откройте его в IDE или в браузере.'),
 }))
 
 const root = ref<SVGGElement>()
 const { menu, toggleMenu } = useMenu<'report'>(root)
 watch(menu, value => { menuOpen.value = value !== null })
 
-// In the coordinates of the scene, where the menu finds room for its submenus; the button itself hangs on the right edge.
+// In the coordinates of the scene, where the menu finds room for its submenus.
 const menuX = ref(0)
 
 function openMenu() {
-  menuX.value = Math.max(4, root.value!.ownerSVGElement!.clientWidth - 189 - props.right)
+  menuX.value = props.left ?? Math.max(4, root.value!.ownerSVGElement!.clientWidth - 189 - props.right)
   toggleMenu('report')
 }
 
@@ -61,12 +86,13 @@ const items = computed<IdeMenuEntry[]>(() => [
 
 <template>
   <g ref="root">
-    <svg x="100%" overflow="visible">
-      <IdeHit :x="-126 - right" :y="y" :width="102" :height="22" :hint="hint" data-menu @press="openMenu">
-        <IdeIcon name="report" tint="var(--ide-icon-accent)" :x="-115 - right" :y="y + 11" />
-        <text :x="-103 - right" :y="y + 15.5">HTML report</text>
+    <svg :x="left === undefined ? '100%' : left + 126" overflow="visible">
+      <line v-if="left !== undefined" class="ide-separator" x1="-127.5" :y1="y + 2" x2="-127.5" :y2="y + 20" />
+      <IdeHit :x="(compact ? -48 : -126) - right" :y="y" :width="compact ? 24 : 102" :height="22" :hint="hint" :data-menu="pending === undefined ? '' : undefined" data-tour="html-report" @press="press">
+        <IdeIcon name="report" :tint="armed ? 'var(--ide-passed)' : pending ? undefined : 'var(--ide-icon-accent)'" :x="(compact ? -36 : -115) - right" :y="y + 11" />
+        <text v-if="!compact" :x="-103 - right" :y="y + 15.5">HTML report</text>
       </IdeHit>
-      <IdeHit :x="-24 - right" :y="y" :width="20" :height="22" :hint="{ title: 'HTML report', text: tr('Chooses where to open the report and when to do it by itself.', 'Выбор, где открывать отчёт и когда делать это автоматически.') }" :on="menu !== null" data-menu @press="openMenu">
+      <IdeHit :x="-24 - right" :y="y" :width="20" :height="22" :hint="{ title: 'HTML report', text: tr('Chooses where to open the report and when to do it by itself.', 'Выбор, где открывать отчёт и когда делать это автоматически.') }" :on="menu !== null" data-menu data-tour="html-report" @press="openMenu">
         <IdeIcon name="chevron-down" :x="-14 - right" :y="y + 11" />
       </IdeHit>
     </svg>

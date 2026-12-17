@@ -1,6 +1,7 @@
 /* Colours of the IDE's own themes: expUI_light.theme.json and expUI_dark.theme.json. */
 .ide,
-.ide-button {
+.ide-button,
+.tour {
   --ide-bg: #f7f8fa;
   --ide-border: #ebecf0;
   --ide-text: #000000;
@@ -47,7 +48,8 @@
 }
 
 .dark .ide,
-.dark .ide-button {
+.dark .ide-button,
+.dark .tour {
   --ide-bg: #2b2d30;
   --ide-border: #1e1f22;
   --ide-text: #dfe1e5;
@@ -173,6 +175,7 @@
 .ide-underline { fill: var(--ide-accent); }
 .ide-underline-muted { fill: var(--ide-text-dim); }
 .ide-line-fill { fill: var(--ide-border); }
+.ide-scrollbar { fill: var(--ide-text-dim); opacity: .5; pointer-events: none; }
 .ide-ring { fill: none; stroke: var(--ide-separator); stroke-width: 2; }
 .ide-ring.is-progress { stroke: var(--ide-progress); }
 
@@ -356,19 +359,19 @@
 }
 
 /* The theme styles every table of a page: its borders, stripes and padding have no place in a hint. */
-.vp-doc .ide-tip-table {
+:is(.vp-doc, .tour) .ide-tip-table {
   display: table;
   margin: 0;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
 
-.vp-doc .ide-tip-table tr {
+:is(.vp-doc, .tour) .ide-tip-table tr {
   border: 0;
   background: none;
 }
 
-.vp-doc .ide-tip-table td {
+:is(.vp-doc, .tour) .ide-tip-table td {
   padding: 0;
   border: 0;
   color: inherit;
@@ -376,14 +379,14 @@
   white-space: nowrap;
 }
 
-.vp-doc .ide-tip-table td:first-child {
+:is(.vp-doc, .tour) .ide-tip-table td:first-child {
   padding-right: 18px;
   color: var(--ide-tip-text-dim);
 }
 
-.vp-doc .ide-tip-table td:last-child { text-align: right; }
-.vp-doc .ide-tip-table .is-bold td { font-weight: 600; }
-.vp-doc .ide-tip-table tr:first-child td { color: inherit; }
+:is(.vp-doc, .tour) .ide-tip-table td:last-child { text-align: right; }
+:is(.vp-doc, .tour) .ide-tip-table .is-bold td { font-weight: 600; }
+:is(.vp-doc, .tour) .ide-tip-table tr:first-child td { color: inherit; }
 .ide-tip-table + .ide-tip-text { margin-top: 6px; }
 
 .ide-tip-text {

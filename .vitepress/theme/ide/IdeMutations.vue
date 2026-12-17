@@ -11,6 +11,11 @@ import { playWhenVisible, useMenu } from './scene'
 const { lang } = useData()
 const tr = (en: string, ru: string) => lang.value === 'ru' ? ru : en
 
+/** The directory of the project the sources are in, with a slash at its end. */
+const props = withDefaults(defineProps<{ base?: string }>(), { base: '' })
+
+const emit = defineEmits<{ report: [] }>()
+
 type Grouping = 'File' | 'Mutator' | 'Status'
 
 const STATUS_ICON: Record<Status, string> = { 'Killed': 'passed', 'Escaped': 'failed', 'Timed out': 'risky' }
@@ -102,7 +107,7 @@ const rows = computed(() => {
       key: title,
       group: {
         icon: grouping.value === 'File' ? 'testo-file' : grouping.value === 'Mutator' ? 'function' : STATUS_ICON[title as Status] ?? null,
-        title,
+        title: grouping.value === 'File' ? props.base + title : title,
         escaped: grouping.value === 'Status' ? 0 : done.filter(m => m.status === 'Escaped').length,
         total: grouping.value === 'File' ? `${done.length} of ${counted.length}` : `${counted.length}`,
         open,
@@ -114,7 +119,7 @@ const rows = computed(() => {
 })
 
 const titleOf = (mutant: typeof MUTANTS[number]) => {
-  const file = mutant.file
+  const file = props.base + mutant.file
   if (grouping.value === 'File') return mutant.mutator
   return grouping.value === 'Mutator' ? file : `${mutant.mutator} · ${file}`
 }
@@ -243,50 +248,52 @@ const hints = computed(() => ({
       <line class="ide-line" y1="34.5" x2="100%" y2="34.5" />
 
       <!-- Toolbar -->
-      <IdeHit :x="9" :y="38" :width="22" :height="22" :hint="hints.rerun" :disabled="running" @press="start">
-        <IdeIcon name="rerun" :x="20" :y="49" />
-      </IdeHit>
-      <IdeHit :x="35" :y="38" :width="22" :height="22" :hint="hints.rerunEscaped" :disabled="running">
-        <IdeIcon name="rerun-failed" :x="46" :y="49" />
-      </IdeHit>
-      <IdeHit :x="61" :y="38" :width="22" :height="22" :hint="hints.stop" :disabled="!running" @press="stop">
-        <IdeIcon name="stop" :x="72" :y="49" />
-      </IdeHit>
-      <line class="ide-separator" x1="89.5" y1="40" x2="89.5" y2="58" />
-      <IdeHit :x="95" :y="38" :width="22" :height="22" :hint="hints.escapedOnly" :on="escapedOnly" @press="escapedOnly = !escapedOnly">
-        <IdeIcon name="failed" :x="106" :y="49" />
-      </IdeHit>
-      <IdeHit :x="121" :y="38" :width="22" :height="22" :hint="hints.groupBy" :on="menu === 'groupBy'" data-menu @press="toggleMenu('groupBy')">
-        <IdeIcon name="show" :x="132" :y="49" />
-        <path class="ide-dropdown" d="M141 53v4h-4z" />
-      </IdeHit>
-      <IdeHit :x="147" :y="38" :width="22" :height="22" :hint="hints.filter" :on="menu === 'filter'" data-menu @press="toggleMenu('filter')">
-        <IdeIcon name="filter" :x="158" :y="49" />
-        <path class="ide-dropdown" d="M167 53v4h-4z" />
-      </IdeHit>
-      <IdeHit :x="173" :y="38" :width="22" :height="22" :hint="hints.marks" :on="editorMarks" @press="editorMarks = !editorMarks">
-        <IdeIcon name="mutation" :x="184" :y="49" />
-      </IdeHit>
-      <IdeHit :x="195" :y="38" :width="14" :height="22" :hint="hints.marksOptions" :on="menu === 'marks'" data-menu @press="toggleMenu('marks')">
-        <path class="ide-dropdown" d="M198.500 47.500h7l-3.500 4z" />
-      </IdeHit>
-      <IdeHit :x="213" :y="38" :width="22" :height="22" :hint="hints.report" :disabled="running">
-        <IdeIcon name="report" :x="224" :y="49" tint="var(--ide-icon-accent)" />
-      </IdeHit>
-      <IdeHit :x="235" :y="38" :width="14" :height="22" :hint="hints.reportMore" :disabled="running" :on="menu === 'report'" data-menu @press="toggleMenu('report')">
-        <path class="ide-dropdown" d="M238.500 47.500h7l-3.500 4z" />
-      </IdeHit>
-      <line class="ide-separator" x1="255.5" y1="40" x2="255.5" y2="58" />
-      <IdeHit :x="261" :y="38" :width="22" :height="22" :hint="hints.pin" :on="pinned" @press="pinned = !pinned">
-        <IdeIcon name="pin" :x="272" :y="49" />
-      </IdeHit>
-      <line class="ide-separator" x1="289.5" y1="40" x2="289.5" y2="58" />
-      <IdeHit :x="295" :y="38" :width="22" :height="22" :hint="hints.expand" @press="collapsed.clear()">
-        <IdeIcon name="expand-all" :x="306" :y="49" />
-      </IdeHit>
-      <IdeHit :x="321" :y="38" :width="22" :height="22" :hint="hints.collapse" @press="collapseAll">
-        <IdeIcon name="collapse-all" :x="332" :y="49" />
-      </IdeHit>
+      <g data-tour="mutations-toolbar">
+        <IdeHit :x="9" :y="38" :width="22" :height="22" :hint="hints.rerun" :disabled="running" @press="start">
+          <IdeIcon name="rerun" :x="20" :y="49" />
+        </IdeHit>
+        <IdeHit :x="35" :y="38" :width="22" :height="22" :hint="hints.rerunEscaped" :disabled="running">
+          <IdeIcon name="rerun-failed" :x="46" :y="49" />
+        </IdeHit>
+        <IdeHit :x="61" :y="38" :width="22" :height="22" :hint="hints.stop" :disabled="!running" @press="stop">
+          <IdeIcon name="stop" :x="72" :y="49" />
+        </IdeHit>
+        <line class="ide-separator" x1="89.5" y1="40" x2="89.5" y2="58" />
+        <IdeHit :x="95" :y="38" :width="22" :height="22" :hint="hints.escapedOnly" :on="escapedOnly" @press="escapedOnly = !escapedOnly">
+          <IdeIcon name="failed" :x="106" :y="49" />
+        </IdeHit>
+        <IdeHit :x="121" :y="38" :width="22" :height="22" :hint="hints.groupBy" :on="menu === 'groupBy'" data-menu @press="toggleMenu('groupBy')">
+          <IdeIcon name="show" :x="132" :y="49" />
+          <path class="ide-dropdown" d="M141 53v4h-4z" />
+        </IdeHit>
+        <IdeHit :x="147" :y="38" :width="22" :height="22" :hint="hints.filter" :on="menu === 'filter'" data-menu @press="toggleMenu('filter')">
+          <IdeIcon name="filter" :x="158" :y="49" />
+          <path class="ide-dropdown" d="M167 53v4h-4z" />
+        </IdeHit>
+        <IdeHit :x="173" :y="38" :width="22" :height="22" :hint="hints.marks" :on="editorMarks" @press="editorMarks = !editorMarks">
+          <IdeIcon name="mutation" :x="184" :y="49" />
+        </IdeHit>
+        <IdeHit :x="195" :y="38" :width="14" :height="22" :hint="hints.marksOptions" :on="menu === 'marks'" data-menu @press="toggleMenu('marks')">
+          <path class="ide-dropdown" d="M198.500 47.500h7l-3.500 4z" />
+        </IdeHit>
+        <IdeHit :x="213" :y="38" :width="22" :height="22" :hint="hints.report" :disabled="running" @press="emit('report')">
+          <IdeIcon name="report" :x="224" :y="49" tint="var(--ide-icon-accent)" />
+        </IdeHit>
+        <IdeHit :x="235" :y="38" :width="14" :height="22" :hint="hints.reportMore" :disabled="running" :on="menu === 'report'" data-menu @press="toggleMenu('report')">
+          <path class="ide-dropdown" d="M238.500 47.500h7l-3.500 4z" />
+        </IdeHit>
+        <line class="ide-separator" x1="255.5" y1="40" x2="255.5" y2="58" />
+        <IdeHit :x="261" :y="38" :width="22" :height="22" :hint="hints.pin" :on="pinned" @press="pinned = !pinned">
+          <IdeIcon name="pin" :x="272" :y="49" />
+        </IdeHit>
+        <line class="ide-separator" x1="289.5" y1="40" x2="289.5" y2="58" />
+        <IdeHit :x="295" :y="38" :width="22" :height="22" :hint="hints.expand" @press="collapsed.clear()">
+          <IdeIcon name="expand-all" :x="306" :y="49" />
+        </IdeHit>
+        <IdeHit :x="321" :y="38" :width="22" :height="22" :hint="hints.collapse" @press="collapseAll">
+          <IdeIcon name="collapse-all" :x="332" :y="49" />
+        </IdeHit>
+      </g>
       <svg x="100%" overflow="visible">
         <IdeHit :x="-31" :y="38" :width="22" :height="22" :hint="hints.options" :on="menu === 'options'" data-menu @press="toggleMenu('options')">
           <IdeIcon name="options" :x="-20" :y="49" />

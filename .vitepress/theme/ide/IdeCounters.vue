@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useData } from 'vitepress'
 import IdeHit from './IdeHit.vue'
 import IdeIcon from './IdeIcon.vue'
@@ -26,6 +26,7 @@ const tr = (en: string, ru: string) => lang.value === 'ru' ? ru : en
 const LEFT = 6
 const DIGIT = 8
 const RING = 2 * Math.PI * 7
+const ELAPSED_WIDTH = 82
 
 const totalWidth = computed(() => 81 + (String(props.total).length + String(props.statuses.length).length - 2) * DIGIT)
 
@@ -41,6 +42,10 @@ const cells = computed(() => {
     })
   return { counters, elapsedX: x }
 })
+
+/** Where the counters end: the rest of the toolbar follows them. */
+const emit = defineEmits<{ end: [x: number] }>()
+watch(() => cells.value.elapsedX + ELAPSED_WIDTH, x => emit('end', x), { immediate: true })
 
 const seconds = (value: number) => `${value.toFixed(2)} sec`
 const elapsed = computed(() => seconds(totalOf(props.timings)))
@@ -112,7 +117,7 @@ const elapsedHint = computed(() => {
     <IdeHit
       :x="cells.elapsedX"
       :y="y"
-      :width="82"
+      :width="ELAPSED_WIDTH"
       :height="21"
       :hint="elapsedHint"
       passive

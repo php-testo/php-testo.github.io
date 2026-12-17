@@ -1,0 +1,363 @@
+/* The tour takes the whole page: the site keeps no place for its scrollbar there, and its chat button would lie over the card. */
+html:has(.tour) { overflow: hidden; scrollbar-gutter: auto; }
+html:has(.tour) #context7-widget { display: none; }
+
+/* The window of the IDE. Its colours are the palette of `ide.css`. */
+.tour {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template:
+    "bar bar bar bar bar" 40px
+    "left project editor right right-stripe" minmax(0, 1fr)
+    "left run run run right-stripe" auto
+    "status status status status status" 26px
+    / 40px auto minmax(0, 1fr) auto 40px;
+  background: var(--ide-bg);
+  color: var(--ide-text);
+  font: 13px/1.4 Inter, sans-serif;
+  user-select: none;
+}
+
+.tour button { color: inherit; font: inherit; }
+.tour button:focus-visible { outline: 2px solid var(--ide-accent); outline-offset: -1px; }
+.tour-space { flex: 1; }
+
+/* Stands for an icon of the IDE the tour says nothing about. */
+.tour-box {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--ide-separator);
+}
+
+.tour-box.is-wide { width: 72px; }
+
+.tour-bar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--ide-border);
+}
+
+.tour-bar b { font-weight: 600; }
+.tour-widget { display: flex; align-items: center; gap: 4px; }
+
+.tour-widget button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 5px;
+}
+
+.tour-widget button:hover,
+.tour-tool:not(.is-on):hover { background: var(--ide-hover); }
+
+.tour-stripe {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 0;
+}
+
+.tour-stripe.is-left { grid-area: left; border-right: 1px solid var(--ide-border); }
+.tour-stripe.is-right { grid-area: right-stripe; border-left: 1px solid var(--ide-border); }
+.tour-tool { padding: 6px; border-radius: 6px; }
+.tour-tool.is-on { background: var(--ide-pressed); }
+
+.tour-project {
+  grid-area: project;
+  position: relative;
+  width: 300px;
+  border-right: 1px solid var(--ide-border);
+}
+
+.tour-title { height: 36px; padding: 0 14px; font-weight: 600; line-height: 36px; }
+
+.tour-project li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  margin: 0 6px;
+  border-radius: 5px;
+}
+
+.tour-project li.is-on { background: var(--ide-row-selected); }
+.tour-indent { flex: none; width: 16px; }
+
+/* Under its file, or higher on a screen too low for that. */
+.tour-menu {
+  position: absolute;
+  top: min(36px + var(--row) * 24px - 4px, 100vh - 340px);
+  left: 56px;
+  z-index: 5;
+  width: 236px;
+  padding: 6px;
+  border: 1px solid var(--ide-popup-border);
+  border-radius: 8px;
+  background: var(--ide-popup-bg);
+  box-shadow: 0 4px 14px #00000040;
+}
+
+.tour-menu > div + div {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--ide-separator);
+}
+
+.tour-menu button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 5px;
+  background: var(--ide-row-selected);
+}
+
+.tour-menu kbd { margin-left: auto; color: var(--ide-text-dim); font: inherit; }
+
+.tour-menu > div > span {
+  display: block;
+  height: 24px;
+  padding-left: 30px;
+  line-height: 24px;
+  filter: blur(3.5px);
+  opacity: .7;
+}
+
+.tour-editor {
+  grid-area: editor;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--ide-console-bg);
+}
+
+.tour-tabs {
+  display: flex;
+  flex: none;
+  overflow: hidden;
+  height: 36px;
+  border-bottom: 1px solid var(--ide-border);
+  background: var(--ide-bg);
+}
+
+.tour-tabs > span { display: flex; flex: none; align-items: center; gap: 6px; padding: 0 10px; }
+.tour-tabs button { display: flex; align-items: center; gap: 6px; height: 100%; }
+.tour-tabs .is-on { box-shadow: inset 0 -3px var(--ide-accent); }
+
+.tour-page { flex: 1; min-height: 0; overflow: auto; }
+.tour-page.is-web { overflow: hidden; }
+
+.tour-code {
+  padding: 6px 0;
+  background: var(--ide-console-bg);
+  color: var(--ide-console-text);
+  font: 13px/22px var(--vp-font-family-mono);
+  font-variant-ligatures: none;
+}
+
+.tour-line { display: flex; align-items: center; height: 22px; }
+.tour-line > * { flex: none; }
+.tour-line > i { width: 38px; color: var(--ide-text-dim); font-style: normal; text-align: right; }
+
+.tour-line > button,
+.tour-line > .tour-indent { width: 16px; margin: 0 12px 0 8px; }
+
+.tour-line code { font: inherit; white-space: pre; }
+
+.tour-line .is-tag,
+.tour-line .is-keyword { color: var(--ide-code-keyword); }
+
+.tour-line .is-string { color: var(--ide-code-string); }
+.tour-line .is-number { color: var(--ide-code-number); }
+
+.tour-right {
+  grid-area: right;
+  width: 620px;
+  overflow: auto;
+  border-left: 1px solid var(--ide-border);
+}
+
+.tour-run {
+  grid-area: run;
+  position: relative;
+  min-width: 0;
+  border-top: 1px solid var(--ide-border);
+}
+
+.tour .ide { margin: 0; }
+.tour .ide-scroll { border: 0; border-radius: 0; }
+/* A report comes in a window with a tab of its own, and the editor has one for it already. */
+.tour .tour-page > .ide { margin-top: -35px; }
+
+.tour-status {
+  grid-area: status;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  border-top: 1px solid var(--ide-border);
+}
+
+.tour-status .tour-box { height: 10px; }
+
+/* The reports lie over the end of the toolbar, which stays clickable around them. */
+.tour-reports { position: absolute; top: 34px; right: 0; pointer-events: none; }
+.tour-reports .ide.is-strip { border: 0; background: none; }
+.tour-reports .ide-scene { pointer-events: none; }
+.tour-reports :is(.ide-hit, [data-menu]) { pointer-events: auto; }
+.tour-reports .ide.is-strip > .ide-scroll { overflow: visible; margin: 0; padding: 0; }
+
+/* The toolbar holds the reports as well here, and even without their labels the counters find no place between them. */
+@container (max-width: 1176px) {
+  .tour .ide-run .ide-scene { height: var(--ide-run-height); }
+
+  .tour .ide-run-counters,
+  .tour .ide-run-body { transform: none; }
+}
+
+@media (max-width: 1339px) {
+  .tour.has-right .tour-project { display: none; }
+}
+
+/* The guide belongs to the site, not to the IDE, and takes the colours of the site. */
+.tour-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.tour-dim { fill: #00000059; }
+.dark .tour-dim { fill: #00000066; }
+.tour-hole { transition: x .25s ease, y .25s ease, width .25s ease, height .25s ease; }
+.tour-ring { fill: none; stroke: var(--vp-c-brand-1); stroke-width: 2; }
+.is-calling .tour-ring { animation: tour-call 1.4s ease-in-out infinite; }
+
+@keyframes tour-call {
+  50% { stroke-width: 5; stroke-opacity: .45; }
+}
+
+.tour .ide-tip { z-index: 30; }
+
+.tour-card {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  box-sizing: border-box;
+  width: 380px;
+  padding: 14px 18px 16px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  background: var(--vp-c-bg);
+  box-shadow: 0 12px 36px #00000040;
+  color: var(--vp-c-text-1);
+  font: 14px/1.55 var(--vp-font-family-base);
+  visibility: hidden;
+}
+
+.tour-card.is-placed { visibility: visible; transition: transform .25s ease; }
+
+.tour-card header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--vp-c-text-2);
+  font-size: 12px;
+}
+
+.tour-progress { flex: 1; height: 3px; border-radius: 2px; background: var(--vp-c-divider); }
+
+.tour-progress i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--vp-c-brand-1);
+  transition: width .25s ease;
+}
+
+.tour-card h1 { margin: 10px 0 4px; font-size: 17px; font-weight: 600; line-height: 1.35; }
+.tour-card p { margin: 0; }
+.tour-card b { font-weight: 600; }
+.tour-card code { font: 12.5px var(--vp-font-family-mono); }
+
+.tour-card .tour-task {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--vp-c-brand-soft);
+}
+
+/* In the empty middle of the title bar, where it covers nothing of the IDE. */
+.tour-exit { display: flex; gap: 8px; font-family: var(--vp-font-family-base); }
+
+.tour-exit button {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 7px;
+  background: var(--vp-c-default-soft);
+  font-weight: 500;
+}
+
+.tour-exit .is-main { background: var(--vp-button-brand-bg); color: var(--vp-button-brand-text); }
+
+.tour-card footer { display: flex; gap: 8px; margin-top: 14px; }
+
+.tour-card footer button {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--vp-c-default-soft);
+  font-weight: 500;
+}
+
+.tour-card footer .is-main {
+  margin-left: auto;
+  background: var(--vp-button-brand-bg);
+  color: var(--vp-button-brand-text);
+}
+
+.tour-card footer button:disabled { opacity: .55; cursor: default; }
+.tour-close { padding: 4px; border-radius: 6px; }
+.tour-close:hover { background: var(--vp-c-default-soft); }
+
+.tour-narrow { display: none; }
+
+@media (max-width: 1079px) {
+  .tour > :not(.tour-narrow) { display: none; }
+
+  .tour .tour-narrow {
+    grid-area: 1 / 1 / -1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 24px;
+    font-size: 16px;
+    text-align: center;
+  }
+
+  .tour-narrow a { color: var(--vp-c-brand-1); text-decoration: underline; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-hole,
+  .tour-card.is-placed,
+  .tour-progress i { transition: none; }
+
+  .is-calling .tour-ring { animation: none; }
+}

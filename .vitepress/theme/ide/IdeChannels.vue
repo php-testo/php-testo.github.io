@@ -95,6 +95,7 @@ const tools = computed(() => [
     <IdeHit
       v-for="item in tabs"
       :key="item.name"
+      data-tour="channels"
       :x="item.x + 2"
       :y="y + 3"
       :width="item.width - 2"
@@ -139,6 +140,7 @@ const tools = computed(() => [
         :hint="{ title: 'Minimum log level shown', text: tr('Hides the messages below this level.', 'Прячет сообщения ниже этого уровня.') }"
         :on="menu === 'level'"
         data-menu
+        data-tour="console"
         @press="toggleMenu('level')"
       >
         <rect class="ide-badge" :x="-STRIP - levelWidth - 2.5" :y="y + 4.5" :width="levelWidth - 1" height="20" rx="4" />
@@ -149,6 +151,7 @@ const tools = computed(() => [
       <IdeHit
         v-for="(tool, i) in tools"
         :key="tool.icon"
+        data-tour="console"
         :x="-26"
         :y="y + 4 + i * 26"
         :width="22"

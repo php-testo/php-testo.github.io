@@ -95,6 +95,8 @@ function open(next: Run) {
   show(null)
 }
 
+const countersEnd = ref(0)
+
 const TOP = 63
 const HEIGHT = TOP + 260
 const TREE_WIDTH = 62
@@ -122,7 +124,7 @@ const ROW = 22
         </IdeHit>
         <line class="ide-separator" x1="33.5" y1="40" x2="33.5" y2="58" />
       </g>
-      <IdeCounters class="ide-statuses-counters" :only="only" :y="38" :statuses="statuses" :total="run.tests.length" :timings="timings" :assertions="assertionCount" :verdict="run.verdict" @update:only="show" @click="picked = null" />
+      <IdeCounters class="ide-statuses-counters" :only="only" :y="38" :statuses="statuses" :total="run.tests.length" :timings="timings" :assertions="assertionCount" :verdict="run.verdict" @end="countersEnd = $event" @update:only="show" @click="picked = null" />
       <line class="ide-line" :y1="TOP - .5" x2="100%" :y2="TOP - .5" />
 
       <IdeHit :x="0" :y="TOP" :width="TREE_WIDTH" :height="HEIGHT - TOP" :radius="0" :hint="{ title: 'Test Results', text: tr('The tree of tests is here. The picture shows only its edge.', 'Здесь находится дерево тестов. На картинке виден только его край.') }" passive>
@@ -134,7 +136,9 @@ const ROW = 22
 
       <IdeChannels v-model:tab="tab" v-model:menu-open="channelsMenu" :x="TREE_WIDTH + 1" :y="TOP" :height="HEIGHT - TOP" :output="output" :messages="messages" :scope="`${run.name} ${only} ${picked}`" @open="picked = $event" />
 
-      <IdeReport v-model:menu-open="reportMenu" :y="38" />
+      <g class="ide-statuses-counters">
+        <IdeReport v-model:menu-open="reportMenu" :y="38" :left="countersEnd" />
+      </g>
     </g>
   </IdeFrame>
 </template>

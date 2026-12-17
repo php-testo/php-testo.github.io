@@ -10,7 +10,7 @@ Testo has an official plugin for PhpStorm, IntelliJ IDEA Ultimate, and OpenIDE. 
 <JetBrainsPlugin />
 <OpenIdePlugin />
 
-The pictures on this page are live: hover over a button to see what it does.
+The pictures on this page are live: hover over a button to see what it does. If you would rather try the plugin in action, take the [interactive tour](./ide-tour.md). It opens a whole IDE window and leads you from the first run to mutation testing.
 
 ## Running Tests
 
@@ -54,7 +54,7 @@ Your own code can add channels too. In this example, a logger connected to Cycle
 
 The plugin collects two kinds of reports during a run. HTML reports are for you to open and read. Coverage and JUnit reports are for the plugin itself: it takes the data for the [Coverage](#coverage) panel and for [mutation testing](#mutation-testing) from them, and you never have to open these files.
 
-All the reports of a run are at the right end of the **Run** panel. In the picture the tests have already run with coverage. The **Mutation** group shows the result of mutation testing, which is covered further down.
+All the reports of a run are in the **Run** panel, right after the counters. In the picture the tests have already run with coverage. The **Mutation** group shows the result of mutation testing, which is covered further down.
 
 <IdeReports />
 

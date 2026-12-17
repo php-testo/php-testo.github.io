@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useData } from 'vitepress'
 import IdeChannels from './IdeChannels.vue'
 import IdeCounters from './IdeCounters.vue'
@@ -15,6 +15,15 @@ const { lang } = useData()
 const tr = (en: string, ru: string) => lang.value === 'ru' ? ru : en
 
 type Kind = 'run' | 'debug' | 'coverage' | 'mutation'
+
+const props = defineProps<{
+  /** Starts a run of this kind as soon as the panel is there, instead of waiting for the reader to scroll to it. */
+  launch?: Kind
+  /** The tree scrolls when it does not fit; without a height the panel is as high as its tree. */
+  height?: number
+}>()
+
+const emit = defineEmits<{ start: [kind: Kind], finish: [kind: Kind, complete: boolean], countersEnd: [x: number] }>()
 
 // [case, test, duration the tree shows, time it takes in the picture]
 const TESTS = ([
@@ -107,6 +116,7 @@ const selectFirstFailed = ref(false)
 function finish() {
   clearInterval(timer)
   running.value = false
+  emit('finish', liveKind.value, !stopped.value)
   if (selectFirstFailed.value && tab.value === 'live' && failed.value) select(`test:${run.value.statuses.indexOf('failed')}`)
 }
 
@@ -124,6 +134,7 @@ function start(kind: Kind) {
   running.value = true
   only.value = null
   select('root')
+  emit('start', kind)
   const startedAt = performance.now()
   timer = setInterval(() => {
     now.value = Math.min(DURATION, performance.now() - startedAt)
@@ -145,8 +156,19 @@ function closeReplay() {
 }
 
 const scene = ref<SVGGElement>()
-playWhenVisible(scene, () => start('run'))
+if (props.launch) {
+  onMounted(() => {
+    start(props.launch!)
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    now.value = DURATION
+    finish()
+  })
+} else {
+  playWhenVisible(scene, () => start('run'))
+}
 onBeforeUnmount(() => clearInterval(timer))
+
+defineExpose({ start, stop })
 
 // A counter in charge replaces the two toggles instead of narrowing them further, as in the plugin.
 const only = ref<Status | null>(null)
@@ -381,7 +403,28 @@ function collapseAll() {
 const ROW = 22
 const BODY_TOP = 89
 const TREE_WIDTH = 250
-const HEIGHT = BODY_TOP + 4 + ROW * (2 + CASES.length + TESTS.length) + 6
+const HEIGHT = computed(() => props.height ?? BODY_TOP + 4 + ROW * (2 + CASES.length + TESTS.length) + 6)
+
+const bodyHeight = computed(() => HEIGHT.value - BODY_TOP)
+const treeHeight = computed(() => rows.value.length * ROW + 10)
+const scrolled = ref(0)
+const scrollLimit = computed(() => Math.max(0, treeHeight.value - bodyHeight.value))
+const treeTop = computed(() => Math.min(scrolled.value, scrollLimit.value))
+const scrollTree = (top: number) => { scrolled.value = Math.max(0, Math.min(top, scrollLimit.value)) }
+
+function wheel(event: WheelEvent) {
+  if (!scrollLimit.value) return
+  event.preventDefault()
+  scrollTree(treeTop.value + event.deltaY)
+}
+
+function reveal(index: number) {
+  const top = 4 + index * ROW
+  if (top < treeTop.value) scrollTree(top - 4)
+  else if (top + ROW > treeTop.value + bodyHeight.value) scrollTree(top + ROW + 6 - bodyHeight.value)
+}
+
+watch(selected, key => reveal(rows.value.findIndex(row => row.key === key)), { flush: 'post' })
 
 const hints = computed(() => ({
   rerun: { title: 'Rerun', text: tr('Runs the same tests again. The arrow picks another mode: debugger, coverage, or mutation testing.', 'Запускает те же тесты ещё раз. По стрелке можно выбрать другой режим: отладчик, покрытие или мутационное тестирование.') },
@@ -425,92 +468,98 @@ const hints = computed(() => ({
       </svg>
       <line class="ide-line" y1="34.5" x2="100%" y2="34.5" />
 
-      <IdeCounters v-model:only="only" class="ide-run-counters" :y="63" :statuses="run.statuses" :total="tab === 'live' ? TESTS.length : run.statuses.length" :timings="run.timings" :assertions="assertionCount" :running="isRunning" :verdict="verdict" />
+      <IdeCounters v-model:only="only" class="ide-run-counters" data-tour="counters" :y="63" :statuses="run.statuses" :total="tab === 'live' ? TESTS.length : run.statuses.length" :timings="run.timings" :assertions="assertionCount" :running="isRunning" :verdict="verdict" @end="emit('countersEnd', $event)" />
 
       <g class="ide-run-body">
         <line class="ide-line" y1="88.5" x2="100%" y2="88.5" />
 
         <!-- Tree -->
-        <IdeHit
-          v-for="(row, i) in rows"
-          :key="row.key"
-          class="ide-row"
-          :x="4"
-          :y="BODY_TOP + 4 + i * ROW"
-          :width="TREE_WIDTH - 8"
-          :height="ROW"
-          :on="selected === row.key"
-          @press="select(row.key)"
-          @dblclick="row.parent && toggle(row)"
-          @keydown.right.prevent="setOpen(row, true)"
-          @keydown.left.prevent="setOpen(row, false)"
-        >
-          <line
-            v-for="depth in row.depth"
-            :key="depth"
-            class="ide-separator"
-            :x1="depth * 19 - 4.5"
-            :y1="BODY_TOP + 4 + i * ROW"
-            :x2="depth * 19 - 4.5"
-            :y2="BODY_TOP + 4 + (i + 1) * ROW"
-          />
-          <g v-if="row.parent" @click="toggle(row)" @dblclick.stop>
-            <rect :x="row.depth * 19 + 6" :y="BODY_TOP + 4 + i * ROW" width="17" :height="ROW" fill="transparent" />
-            <IdeIcon :name="collapsed.has(row.key) ? 'chevron-right' : 'chevron-down'" :x="row.depth * 19 + 14.5" :y="BODY_TOP + 15 + i * ROW" />
-          </g>
-          <IdeSpinner v-if="!row.icon" :x="row.depth * 19 + 32" :y="BODY_TOP + 15 + i * ROW" />
-          <IdeIcon v-else :name="row.icon" :x="row.depth * 19 + 32" :y="BODY_TOP + 15 + i * ROW" />
-          <text :x="row.depth * 19 + 43" :y="BODY_TOP + 19.5 + i * ROW">{{ row.text }}</text>
-          <text v-if="row.icon" class="ide-text-dim ide-text-small" :x="TREE_WIDTH - 10" :y="BODY_TOP + 19.5 + i * ROW" text-anchor="end">{{ row.ms }} ms</text>
-        </IdeHit>
+        <!-- The view box does the scrolling, so the rows keep the coordinates of the scene. -->
+        <svg data-tour="tree" :y="BODY_TOP" :width="TREE_WIDTH" :height="bodyHeight" :viewBox="`0 ${BODY_TOP + treeTop} ${TREE_WIDTH} ${bodyHeight}`" @wheel="wheel">
+          <rect :y="BODY_TOP + treeTop" :width="TREE_WIDTH" :height="bodyHeight" fill="transparent" />
+          <IdeHit
+            v-for="(row, i) in rows"
+            :key="row.key"
+            class="ide-row"
+            :x="4"
+            :y="BODY_TOP + 4 + i * ROW"
+            :width="TREE_WIDTH - 8"
+            :height="ROW"
+            :on="selected === row.key"
+            @press="select(row.key)"
+            @focus="reveal(i)"
+            @dblclick="row.parent && toggle(row)"
+            @keydown.right.prevent="setOpen(row, true)"
+            @keydown.left.prevent="setOpen(row, false)"
+          >
+            <line
+              v-for="depth in row.depth"
+              :key="depth"
+              class="ide-separator"
+              :x1="depth * 19 - 4.5"
+              :y1="BODY_TOP + 4 + i * ROW"
+              :x2="depth * 19 - 4.5"
+              :y2="BODY_TOP + 4 + (i + 1) * ROW"
+            />
+            <g v-if="row.parent" @click="toggle(row)" @dblclick.stop>
+              <rect :x="row.depth * 19 + 6" :y="BODY_TOP + 4 + i * ROW" width="17" :height="ROW" fill="transparent" />
+              <IdeIcon :name="collapsed.has(row.key) ? 'chevron-right' : 'chevron-down'" :x="row.depth * 19 + 14.5" :y="BODY_TOP + 15 + i * ROW" />
+            </g>
+            <IdeSpinner v-if="!row.icon" :x="row.depth * 19 + 32" :y="BODY_TOP + 15 + i * ROW" />
+            <IdeIcon v-else :name="row.icon" :x="row.depth * 19 + 32" :y="BODY_TOP + 15 + i * ROW" />
+            <text :x="row.depth * 19 + 43" :y="BODY_TOP + 19.5 + i * ROW">{{ row.text }}</text>
+            <text v-if="row.icon" class="ide-text-dim ide-text-small" :x="TREE_WIDTH - 10" :y="BODY_TOP + 19.5 + i * ROW" text-anchor="end">{{ row.ms }} ms</text>
+          </IdeHit>
+          <rect v-if="scrollLimit" class="ide-scrollbar" :x="TREE_WIDTH - 7" :y="BODY_TOP + treeTop + treeTop / treeHeight * bodyHeight" width="5" :height="bodyHeight * bodyHeight / treeHeight" rx="2.5" />
+        </svg>
         <line class="ide-line" :x1="TREE_WIDTH + .5" :y1="BODY_TOP" :x2="TREE_WIDTH + .5" :y2="HEIGHT" />
 
         <IdeChannels v-model:menu-open="levelOpen" :x="TREE_WIDTH + 1" :y="BODY_TOP" :height="HEIGHT - BODY_TOP" :output="output" :messages="messages" :scope="`${tab} ${selected} ${only}`" @open="openTest" />
       </g>
 
       <g ref="toolbar">
-        <IdeHit :x="6" :y="38" :width="22" :height="22" :hint="hints.rerun" @press="start(liveKind)">
+        <IdeHit :x="6" :y="38" :width="22" :height="22" :hint="hints.rerun" data-tour="rerun" @press="start(liveKind)">
           <IdeIcon :name="running && tab === 'live' ? 'rerun-run' : MODES.find(m => m.kind === run.kind)!.icon" :tint="run.kind === 'debug' && !isRunning ? 'var(--ide-run)' : undefined" :x="17" :y="49" />
         </IdeHit>
-        <IdeHit :x="28" :y="38" :width="14" :height="22" :hint="hints.rerun" :on="menu === 'rerun'" data-menu @press="toggleMenu('rerun')">
+        <IdeHit :x="28" :y="38" :width="14" :height="22" :hint="hints.rerun" :on="menu === 'rerun'" data-menu data-tour="rerun modes" @press="toggleMenu('rerun')">
           <path class="ide-dropdown" d="M31.500 47.500h7l-3.500 4z" />
         </IdeHit>
-        <IdeHit :x="44" :y="38" :width="22" :height="22" :hint="hints.rerunFailed" :disabled="isRunning || !failed">
+        <IdeHit :x="44" :y="38" :width="22" :height="22" :hint="hints.rerunFailed" data-tour="rerun" :disabled="isRunning || !failed">
           <IdeIcon name="rerun-failed" :x="55" :y="49" />
         </IdeHit>
-        <IdeHit :x="68" :y="38" :width="22" :height="22" :hint="hints.stop" :disabled="!isRunning" @press="stop">
+        <IdeHit :x="68" :y="38" :width="22" :height="22" :hint="hints.stop" data-tour="rerun" :disabled="!isRunning" @press="stop">
           <IdeIcon name="stop" :x="79" :y="49" />
         </IdeHit>
         <line class="ide-separator" x1="94.5" y1="40" x2="94.5" y2="58" />
-        <IdeHit :x="99" :y="38" :width="22" :height="22" :hint="hints.passed" :on="showPassed" @press="showPassed = !showPassed">
+        <IdeHit :x="99" :y="38" :width="22" :height="22" :hint="hints.passed" data-tour="filters" :on="showPassed" @press="showPassed = !showPassed">
           <IdeIcon name="show-passed" :x="110" :y="49" />
         </IdeHit>
-        <IdeHit :x="123" :y="38" :width="22" :height="22" :hint="hints.ignored" :on="showIgnored" @press="showIgnored = !showIgnored">
+        <IdeHit :x="123" :y="38" :width="22" :height="22" :hint="hints.ignored" data-tour="filters" :on="showIgnored" @press="showIgnored = !showIgnored">
           <IdeIcon name="show-ignored" :x="134" :y="49" />
         </IdeHit>
         <line class="ide-separator" x1="149.5" y1="40" x2="149.5" y2="58" />
-        <IdeHit :x="154" :y="38" :width="22" :height="22" :hint="hints.sort">
+        <IdeHit :x="154" :y="38" :width="22" :height="22" :hint="hints.sort" data-tour="filters">
           <IdeIcon name="sort" :x="165" :y="49" />
           <path class="ide-dropdown" d="M174 53v4h-4z" />
         </IdeHit>
         <line class="ide-separator" x1="180.5" y1="40" x2="180.5" y2="58" />
-        <IdeHit :x="185" :y="38" :width="22" :height="22" :hint="hints.expand" @press="collapsed.clear()">
+        <IdeHit :x="185" :y="38" :width="22" :height="22" :hint="hints.expand" data-tour="filters" @press="collapsed.clear()">
           <IdeIcon name="expand-all" :x="196" :y="49" />
         </IdeHit>
-        <IdeHit :x="209" :y="38" :width="22" :height="22" :hint="hints.collapse" @press="collapseAll">
+        <IdeHit :x="209" :y="38" :width="22" :height="22" :hint="hints.collapse" data-tour="filters" @press="collapseAll">
           <IdeIcon name="collapse-all" :x="220" :y="49" />
         </IdeHit>
         <line class="ide-separator" x1="235.5" y1="40" x2="235.5" y2="58" />
-        <IdeHit :x="240" :y="38" :width="22" :height="22" :hint="hints.history" :on="menu === 'history'" data-menu @press="toggleMenu('history')">
+        <IdeHit :x="240" :y="38" :width="22" :height="22" :hint="hints.history" :on="menu === 'history'" data-menu data-tour="history" @press="toggleMenu('history')">
           <IdeIcon name="history" :x="251" :y="49" />
           <path class="ide-dropdown" d="M260 53v4h-4z" />
         </IdeHit>
-        <IdeHit :x="264" :y="38" :width="22" :height="22" :hint="hints.replay" :on="menu === 'replay'" data-menu @press="toggleMenu('replay')">
+        <IdeHit :x="264" :y="38" :width="22" :height="22" :hint="hints.replay" :on="menu === 'replay'" data-menu data-tour="history" @press="toggleMenu('replay')">
           <IdeIcon :name="KIND_ICON[run.kind]" :x="275" :y="49" />
           <path class="ide-dropdown" d="M284 53v4h-4z" />
         </IdeHit>
         <line class="ide-separator" x1="290.5" y1="40" x2="290.5" y2="58" />
-        <IdeHit :x="295" :y="38" :width="22" :height="22" :hint="hints.more" :on="menu === 'more'" data-menu @press="toggleMenu('more')">
+        <IdeHit :x="295" :y="38" :width="22" :height="22" :hint="hints.more" :on="menu === 'more'" data-menu data-tour="more" @press="toggleMenu('more')">
           <IdeIcon name="more" :x="306" :y="49" />
         </IdeHit>
         <line class="ide-separator" x1="321.5" y1="40" x2="321.5" y2="58" />

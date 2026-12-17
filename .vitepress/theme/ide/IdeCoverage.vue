@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, reactive, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
 import { useData } from 'vitepress'
 import IdeFrame from './IdeFrame.vue'
 import IdeHit from './IdeHit.vue'
@@ -9,6 +9,9 @@ import { playWhenVisible, useMenu } from './scene'
 
 const { lang } = useData()
 const tr = (en: string, ru: string) => lang.value === 'ru' ? ru : en
+
+/** `embedded`: no demonstration of its own, and the scores wait until `mutated` says that Infection is done. */
+const props = defineProps<{ embedded?: boolean, mutated?: boolean }>()
 
 const NODES = flatten(ROOT)
 
@@ -27,7 +30,9 @@ const COLUMNS: { name: Column, x: number, width: number, arrow: number }[] = [
 const MSI_WIDTH = 84
 
 // Files whose mutants have been checked. The prerendered page has them all.
-const scored = reactive(new Set(NODES.filter(n => n.msi).map(n => n.path)))
+const mutable = NODES.filter(n => n.msi).map(n => n.path)
+const scored = reactive(new Set(props.embedded && !props.mutated ? [] : mutable))
+watch(() => props.mutated, mutated => { if (mutated) mutable.forEach(path => scored.add(path)) })
 const showsMsi = computed(() => scored.size > 0)
 const msiOf = (node: Node) => sum(leaves(node).filter(n => scored.has(n.path)).map(n => n.msi))
 
@@ -102,7 +107,7 @@ const endDemo = () => {
 }
 
 const scene = ref<SVGGElement>()
-playWhenVisible(scene, () => {
+if (!props.embedded) playWhenVisible(scene, () => {
   scored.clear()
   steps = [
     setTimeout(() => { selected.value = ROOT }, 1000),
@@ -167,41 +172,43 @@ const hints = computed(() => {
       <line class="ide-line" y1="34.5" x2="100%" y2="34.5" />
 
       <!-- Toolbar -->
-      <IdeHit :x="9" :y="38" :width="22" :height="22" :hint="hints.navigate" :on="navigate" @press="navigate = !navigate">
-        <IdeIcon name="autoscroll-to" :x="20" :y="49" />
-      </IdeHit>
-      <IdeHit :x="35" :y="38" :width="22" :height="22" :hint="hints.stock" :on="selectOpenedStock" @press="selectOpenedStock = !selectOpenedStock">
-        <IdeIcon name="autoscroll-from" :x="46" :y="49" />
-      </IdeHit>
-      <IdeHit :x="61" :y="38" :width="22" :height="22" :hint="hints.import">
-        <IdeIcon name="import" :x="72" :y="49" />
-      </IdeHit>
-      <IdeHit :x="87" :y="38" :width="22" :height="22" :hint="hints.expand" @press="collapsed.clear()">
-        <IdeIcon name="expand-all" :x="98" :y="49" />
-      </IdeHit>
-      <IdeHit :x="113" :y="38" :width="22" :height="22" :hint="hints.collapse" @press="NODES.forEach(n => setOpen(n, false))">
-        <IdeIcon name="collapse-all" :x="124" :y="49" />
-      </IdeHit>
-      <IdeHit :x="139" :y="38" :width="22" :height="22" :hint="hints.selectOpened" :on="selectOpened" @press="selectOpened = !selectOpened">
-        <IdeIcon name="autoscroll-from" :x="150" :y="49" />
-      </IdeHit>
-      <IdeHit :x="165" :y="38" :width="22" :height="22" :hint="hints.highlight" :on="highlight" @press="highlight = !highlight">
-        <IdeIcon name="show" :x="176" :y="49" />
-      </IdeHit>
-      <IdeHit :x="191" :y="38" :width="22" :height="22" :hint="hints.gutters" :on="gutters" @press="gutters = !gutters">
-        <IdeIcon name="gutter-coverage" :x="202" :y="49" />
-      </IdeHit>
-      <line class="ide-separator" x1="219.5" y1="40" x2="219.5" y2="58" />
-      <IdeHit :x="225" :y="38" :width="22" :height="22" :hint="hints.run" :disabled="!selected?.tests">
-        <IdeIcon name="run-coverage" :x="236" :y="49" />
-      </IdeHit>
-      <IdeHit :x="251" :y="38" :width="22" :height="22" :hint="hints.mutate" :disabled="!canMutate" :on="pressed" @press="mutate">
-        <IdeIcon name="mutation-run" :x="262" :y="49" />
-      </IdeHit>
-      <IdeHit :x="277" :y="38" :width="22" :height="22" :hint="hints.filter" :on="menu === 'filter'" data-menu @press="toggleMenu('filter')">
-        <IdeIcon name="filter" :x="288" :y="49" />
-        <path class="ide-dropdown" d="M297 53v4h-4z" />
-      </IdeHit>
+      <g data-tour="coverage-toolbar">
+        <IdeHit :x="9" :y="38" :width="22" :height="22" :hint="hints.navigate" :on="navigate" @press="navigate = !navigate">
+          <IdeIcon name="autoscroll-to" :x="20" :y="49" />
+        </IdeHit>
+        <IdeHit :x="35" :y="38" :width="22" :height="22" :hint="hints.stock" :on="selectOpenedStock" @press="selectOpenedStock = !selectOpenedStock">
+          <IdeIcon name="autoscroll-from" :x="46" :y="49" />
+        </IdeHit>
+        <IdeHit :x="61" :y="38" :width="22" :height="22" :hint="hints.import">
+          <IdeIcon name="import" :x="72" :y="49" />
+        </IdeHit>
+        <IdeHit :x="87" :y="38" :width="22" :height="22" :hint="hints.expand" @press="collapsed.clear()">
+          <IdeIcon name="expand-all" :x="98" :y="49" />
+        </IdeHit>
+        <IdeHit :x="113" :y="38" :width="22" :height="22" :hint="hints.collapse" @press="NODES.forEach(n => setOpen(n, false))">
+          <IdeIcon name="collapse-all" :x="124" :y="49" />
+        </IdeHit>
+        <IdeHit :x="139" :y="38" :width="22" :height="22" :hint="hints.selectOpened" :on="selectOpened" @press="selectOpened = !selectOpened">
+          <IdeIcon name="autoscroll-from" :x="150" :y="49" />
+        </IdeHit>
+        <IdeHit :x="165" :y="38" :width="22" :height="22" :hint="hints.highlight" :on="highlight" @press="highlight = !highlight">
+          <IdeIcon name="show" :x="176" :y="49" />
+        </IdeHit>
+        <IdeHit :x="191" :y="38" :width="22" :height="22" :hint="hints.gutters" :on="gutters" @press="gutters = !gutters">
+          <IdeIcon name="gutter-coverage" :x="202" :y="49" />
+        </IdeHit>
+        <line class="ide-separator" x1="219.5" y1="40" x2="219.5" y2="58" />
+        <IdeHit :x="225" :y="38" :width="22" :height="22" :hint="hints.run" :disabled="!selected?.tests">
+          <IdeIcon name="run-coverage" :x="236" :y="49" />
+        </IdeHit>
+        <IdeHit :x="251" :y="38" :width="22" :height="22" :hint="hints.mutate" :disabled="!canMutate" :on="pressed" @press="mutate">
+          <IdeIcon name="mutation-run" :x="262" :y="49" />
+        </IdeHit>
+        <IdeHit :x="277" :y="38" :width="22" :height="22" :hint="hints.filter" :on="menu === 'filter'" data-menu @press="toggleMenu('filter')">
+          <IdeIcon name="filter" :x="288" :y="49" />
+          <path class="ide-dropdown" d="M297 53v4h-4z" />
+        </IdeHit>
+      </g>
       <svg x="100%" overflow="visible">
         <IdeHit :x="-163" :y="40" :width="64" :height="18" :hint="hints.cobertura" passive>
           <rect class="ide-badge" x="-162.5" y="40.5" width="63" height="17" rx="5" />

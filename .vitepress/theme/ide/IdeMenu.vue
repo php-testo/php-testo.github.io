@@ -20,7 +20,7 @@ export type IdeMenuEntry = IdeMenuItem | 'separator'
 const PADDING = 6
 const SEPARATOR = 9
 
-const heightOf = (items: IdeMenuEntry[], row: number) =>
+export const heightOf = (items: IdeMenuEntry[], row: number) =>
   PADDING * 2 + items.reduce((height, item) => height + (item === 'separator' ? SEPARATOR : row), 0)
 </script>
 
