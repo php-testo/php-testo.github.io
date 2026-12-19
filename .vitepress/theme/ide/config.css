@@ -1,0 +1,133 @@
+/* The Run/Debug Configurations dialog of the IDE: a window of the tour, a picture on the plugin page. */
+.ide-config {
+  display: grid;
+  grid-template: "title title" auto "tree form" minmax(0, 1fr) "buttons buttons" auto / 190px minmax(0, 1fr);
+  box-sizing: border-box;
+  border: 1px solid var(--ide-popup-border);
+  border-radius: 10px;
+  background: var(--ide-popup-bg);
+  color: var(--ide-text);
+  font: 13px/1.4 Inter, sans-serif;
+  user-select: none;
+}
+
+/* On the page it is a picture of the same height as the panels around it. */
+.ide-config.is-embedded { height: 560px; }
+
+.ide-config button { color: inherit; font: inherit; }
+.ide-config button:focus-visible { outline: 2px solid var(--ide-accent); outline-offset: -1px; }
+.ide-config-space { flex: 1; }
+.ide-config-box { flex: none; width: 16px; height: 16px; border-radius: 4px; background: var(--ide-separator); }
+.ide-config-gap { flex: none; width: 16px; }
+
+
+.ide-config input,
+.ide-config select { box-sizing: border-box; height: 28px; padding: 0 8px; border: 1px solid var(--ide-popup-border); border-radius: 5px; background: var(--ide-popup-bg); color: inherit; font: inherit; }
+.ide-config input:focus,
+.ide-config select:focus { outline: 2px solid var(--ide-accent); outline-offset: -1px; }
+.ide-config input[type=checkbox],
+.ide-config input[type=radio] { width: 14px; height: 14px; margin: 0; padding: 0; accent-color: var(--ide-accent); }
+.ide-config label { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+
+.ide-config-title { grid-area: title; display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; }
+.ide-config-title button { display: flex; padding: 4px; border-radius: 5px; }
+.ide-config-title button:hover { background: var(--ide-hover); }
+
+.ide-config-tree { grid-area: tree; display: flex; flex-direction: column; gap: 2px; padding: 0 8px 12px; border-right: 1px solid var(--ide-separator); }
+.ide-config-tools { display: flex; align-items: center; gap: 10px; height: 28px; padding: 0 4px; }
+.ide-config-node { display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 4px; border-radius: 5px; }
+.ide-config-node.is-on { background: var(--ide-row-selected); }
+.ide-config-node.is-temporary { color: var(--ide-text-dim); }
+.ide-config-node.is-temporary > svg { opacity: .5; }
+.ide-config-icon { position: relative; display: flex; }
+/* The badge of a configuration stored as a project file, over the corner of its icon. */
+.ide-config-shared { position: absolute; right: -3px; bottom: -3px; fill: var(--ide-accent); stroke: var(--ide-accent); stroke-width: 1.1; }
+.ide-config-link { color: var(--ide-accent); }
+
+.ide-config-form { grid-area: form; overflow: auto; padding: 8px 16px 16px; scrollbar-width: thin; }
+.ide-config-head { display: flex; align-items: center; gap: 18px; margin-bottom: 8px; }
+/* Name, as in the IDE, takes only the room the two checks leave it. */
+.ide-config-head .ide-config-field { flex: 1; min-width: 0; margin-top: 0; }
+.ide-config-head .ide-config-field > span:first-child { min-width: 0; }
+.ide-config-share { position: relative; display: flex; align-items: center; gap: 2px; }
+.ide-config-gear { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; }
+.ide-config-gear:hover { background: var(--ide-hover); }
+
+/* Under the gear, its right edge at the right edge of the form. */
+.ide-config-place {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 380px;
+  padding: 12px 14px;
+  border: 1px solid var(--ide-popup-border);
+  border-radius: 8px;
+  background: var(--ide-popup-bg);
+  box-shadow: 0 4px 14px #00000040;
+}
+.ide-config-place .ide-config-input { flex: none; padding-right: 6px; }
+.ide-config-place .ide-config-input input { flex: 1; min-width: 0; height: 26px; padding: 0; border: 0; outline: 0; }
+.ide-config-place > button { align-self: flex-end; height: 28px; padding: 0 14px; border: 1px solid var(--ide-popup-border); border-radius: 5px; }
+.ide-config-place > button:hover { background: var(--ide-hover); }
+.ide-config fieldset { margin: 14px 0 0; padding: 0 0 0 22px; border: 0; }
+.ide-config legend { display: flex; align-items: center; gap: 4px; width: 100%; margin-left: -22px; padding: 0 0 6px; font-weight: 600; }
+.ide-config legend::after { content: ''; flex: 1; margin-left: 8px; border-top: 1px solid var(--ide-separator); }
+/* Over `.ide-config label`: a field is a label too, and runs to the right edge of the form. */
+.ide-config .ide-config-field { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.ide-config-field > span:first-child { flex: none; min-width: 170px; }
+.ide-config-field > input,
+.ide-config-field > select:not(.is-short, .is-medium) { flex: 1; min-width: 0; }
+.ide-config-field > select.is-short { min-width: 76px; }
+.ide-config-field > select.is-medium { width: 270px; }
+.ide-config-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 6px; }
+.ide-config-input { display: flex; flex: 1; align-items: center; justify-content: space-between; height: 28px; padding: 0 8px; border: 1px solid var(--ide-popup-border); border-radius: 5px; }
+.ide-config .ide-config-help { margin: 3px 0 0 180px; line-height: 1.4; color: var(--ide-text-dim); font-size: 12px; }
+.ide-config-dim { color: var(--ide-text-dim); }
+.ide-config-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ide-config-tags input { width: 200px; }
+/* A tag as the IDE draws it: an outlined pill with its own small cross. */
+.ide-config-tag { display: inline-flex; align-items: center; gap: 4px; height: 22px; margin-right: 4px; padding: 0 4px 0 10px; border: 1px solid var(--ide-popup-border); border-radius: 11px; }
+.ide-config-tag button { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: var(--ide-text-dim); }
+.ide-config-tag button:hover { background: var(--ide-hover); color: inherit; }
+.ide-config-add { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; }
+.ide-config-add:hover { background: var(--ide-hover); }
+
+/* The list of the groups under the + of a field. */
+.ide-config-tags { position: relative; }
+.ide-config-picker {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 170px;
+  padding: 4px 6px 6px;
+  border: 1px solid var(--ide-popup-border);
+  border-radius: 8px;
+  background: var(--ide-popup-bg);
+  box-shadow: 0 4px 14px #00000040;
+}
+.ide-config-picker-title { padding: 4px 0 6px; font-weight: 600; text-align: center; }
+.ide-config-picker button { display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 6px; border-radius: 4px; text-align: left; }
+.ide-config-picker button:hover { background: var(--ide-row-selected); }
+.ide-config-picker input { height: 24px; }
+
+
+.ide-config-buttons { grid-area: buttons; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--ide-separator); }
+.ide-config-buttons button { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 14px; border: 1px solid var(--ide-popup-border); border-radius: 5px; }
+.ide-config-buttons button:hover:not(:disabled) { background: var(--ide-hover); }
+.ide-config-buttons button:disabled { color: var(--ide-text-dim); cursor: default; }
+.ide-config-buttons .is-main { border-color: var(--ide-accent); background: var(--ide-accent); color: #fff; }
+.ide-config-buttons .is-main:hover { background: var(--ide-accent); filter: brightness(1.1); }
+.ide-config-help-button { display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--ide-popup-border); border-radius: 50%; color: var(--ide-text-dim); }
+
+/* A narrow page has no room for the tree of the configurations. */
+@media (max-width: 720px) {
+  .ide-config.is-embedded { grid-template-columns: 0 minmax(0, 1fr); }
+  .ide-config.is-embedded .ide-config-tree { display: none; }
+}

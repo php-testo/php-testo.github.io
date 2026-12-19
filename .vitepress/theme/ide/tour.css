@@ -499,118 +499,12 @@ button.tour-covered::after { content: ''; position: absolute; inset: 0 -3px; }
 .tour-bar > .tour-more-button.is-on { background: var(--ide-hover); }
 
 /* The Run/Debug Configurations dialog: on the left, so that the card of the tour has room beside it. */
-.tour-config {
+.tour .ide-config {
   position: fixed;
   top: 52px;
   left: 64px;
   z-index: 25;
-  display: grid;
-  grid-template: "title title" auto "tree form" minmax(0, 1fr) "buttons buttons" auto / 190px minmax(0, 1fr);
-  box-sizing: border-box;
   width: min(760px, 100vw - 500px);
   height: min(680px, 100vh - 100px);
-  border: 1px solid var(--ide-popup-border);
-  border-radius: 10px;
-  background: var(--ide-popup-bg);
   box-shadow: 0 10px 40px #00000059;
 }
-
-.tour-config input,
-.tour-config select { box-sizing: border-box; height: 28px; padding: 0 8px; border: 1px solid var(--ide-popup-border); border-radius: 5px; background: var(--ide-popup-bg); color: inherit; font: inherit; }
-.tour-config input:focus,
-.tour-config select:focus { outline: 2px solid var(--ide-accent); outline-offset: -1px; }
-.tour-config input[type=checkbox],
-.tour-config input[type=radio] { width: 14px; height: 14px; margin: 0; padding: 0; accent-color: var(--ide-accent); }
-.tour-config label { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-
-.tour-config-title { grid-area: title; display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; }
-.tour-config-title button { display: flex; padding: 4px; border-radius: 5px; }
-.tour-config-title button:hover { background: var(--ide-hover); }
-
-.tour-config-tree { grid-area: tree; display: flex; flex-direction: column; gap: 2px; padding: 0 8px 12px; border-right: 1px solid var(--ide-separator); }
-.tour-config-tools { display: flex; align-items: center; gap: 10px; height: 28px; padding: 0 4px; }
-.tour-config-node { display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 4px; border-radius: 5px; }
-.tour-config-node.is-on { background: var(--ide-row-selected); }
-.tour-config-link { color: var(--ide-accent); }
-
-.tour-config-form { grid-area: form; overflow: auto; padding: 8px 16px 16px; scrollbar-width: thin; }
-.tour-config-head { display: flex; align-items: center; gap: 18px; margin-bottom: 8px; }
-/* Name, as in the IDE, takes only the room the two checks leave it. */
-.tour-config-head .tour-config-field { flex: 1; min-width: 0; margin-top: 0; }
-.tour-config-head .tour-config-field > span:first-child { min-width: 0; }
-.tour-config-share { position: relative; display: flex; align-items: center; gap: 2px; }
-.tour-config-gear { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; }
-.tour-config-gear:hover { background: var(--ide-hover); }
-
-/* Under the gear, its right edge at the right edge of the form. */
-.tour-config-place {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 380px;
-  padding: 12px 14px;
-  border: 1px solid var(--ide-popup-border);
-  border-radius: 8px;
-  background: var(--ide-popup-bg);
-  box-shadow: 0 4px 14px #00000040;
-}
-.tour-config-place .tour-config-input { flex: none; padding-right: 6px; }
-.tour-config-place .tour-config-input input { flex: 1; min-width: 0; height: 26px; padding: 0; border: 0; outline: 0; }
-.tour-config-place > button { align-self: flex-end; height: 28px; padding: 0 14px; border: 1px solid var(--ide-popup-border); border-radius: 5px; }
-.tour-config-place > button:hover { background: var(--ide-hover); }
-.tour-config fieldset { margin: 14px 0 0; padding: 0 0 0 22px; border: 0; }
-.tour-config legend { display: flex; align-items: center; gap: 4px; width: 100%; margin-left: -22px; padding: 0 0 6px; font-weight: 600; }
-.tour-config legend::after { content: ''; flex: 1; margin-left: 8px; border-top: 1px solid var(--ide-separator); }
-/* Over `.tour-config label`: a field is a label too, and runs to the right edge of the form. */
-.tour-config .tour-config-field { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
-.tour-config-field > span:first-child { flex: none; min-width: 170px; }
-.tour-config-field > input,
-.tour-config-field > select:not(.is-short, .is-medium) { flex: 1; min-width: 0; }
-.tour-config-field > select.is-short { min-width: 76px; }
-.tour-config-field > select.is-medium { width: 270px; }
-.tour-config-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 6px; }
-.tour-config-input { display: flex; flex: 1; align-items: center; justify-content: space-between; height: 28px; padding: 0 8px; border: 1px solid var(--ide-popup-border); border-radius: 5px; }
-.tour-config-help { margin: 3px 0 0 180px; color: var(--ide-text-dim); font-size: 12px; }
-.tour-config-dim { color: var(--ide-text-dim); }
-.tour-config-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.tour-config-tags input { width: 200px; }
-/* A tag as the IDE draws it: an outlined pill with its own small cross. */
-.tour-config-tag { display: inline-flex; align-items: center; gap: 4px; height: 22px; margin-right: 4px; padding: 0 4px 0 10px; border: 1px solid var(--ide-popup-border); border-radius: 11px; }
-.tour-config-tag button { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: var(--ide-text-dim); }
-.tour-config-tag button:hover { background: var(--ide-hover); color: inherit; }
-.tour-config-add { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; }
-.tour-config-add:hover { background: var(--ide-hover); }
-
-/* The list of the groups under the + of a field. */
-.tour-config-tags { position: relative; }
-.tour-config-picker {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 170px;
-  padding: 4px 6px 6px;
-  border: 1px solid var(--ide-popup-border);
-  border-radius: 8px;
-  background: var(--ide-popup-bg);
-  box-shadow: 0 4px 14px #00000040;
-}
-.tour-config-picker-title { padding: 4px 0 6px; font-weight: 600; text-align: center; }
-.tour-config-picker button { display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 6px; border-radius: 4px; text-align: left; }
-.tour-config-picker button:hover { background: var(--ide-row-selected); }
-.tour-config-picker input { height: 24px; }
-
-
-.tour-config-buttons { grid-area: buttons; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--ide-separator); }
-.tour-config-buttons button { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 14px; border: 1px solid var(--ide-popup-border); border-radius: 5px; }
-.tour-config-buttons button:hover:not(:disabled) { background: var(--ide-hover); }
-.tour-config-buttons button:disabled { color: var(--ide-text-dim); cursor: default; }
-.tour-config-buttons .is-main { border-color: var(--ide-accent); background: var(--ide-accent); color: #fff; }
-.tour-config-buttons .is-main:hover { background: var(--ide-accent); filter: brightness(1.1); }
-.tour-config-help-button { display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--ide-popup-border); border-radius: 50%; color: var(--ide-text-dim); }

@@ -110,7 +110,7 @@ To know which tests to check each mutant with, Infection needs a coverage report
 The arrow next to the button in the **Mutation** group opens the options of Infection. They let you choose what to mutate: the files this run covered, only the lines changed in git, or everything `infection.json5` names. The number of threads is set there too.
 
 ::: info When the button is disabled
-All tests of the run have to pass. If a test fails even without mutations, Infection takes that for a caught mutant, and the result is wrong. The `coverage-xml` and JUnit reports are needed as well. The plugin collects them by default, so check that they are not turned off in the run configuration. Infection itself is installed separately, see the [Infection](../bridge/infection.md) page.
+All tests of the run have to pass. If a test fails even without mutations, Infection takes that for a caught mutant, and the result is wrong. The `coverage-xml` and JUnit reports are needed as well. The plugin collects them by default, so check that they are not turned off in the [run configuration](#run-configuration). Infection itself is installed separately, see the [Infection](../bridge/infection.md) page.
 :::
 
 ### The HTML Report of Infection
@@ -124,3 +124,22 @@ The red line is the original code, and the green one is what Infection replaced 
 ::: info The report of Infection needs the internet
 The page loads its viewer script from a CDN, so it stays empty without a connection. The report of Testo does not depend on the network.
 :::
+
+## Run Configuration {#run-configuration}
+
+Everything a run of Testo does is set in its run configuration. To open it, click <IdeButton icon="more" /> next to the run buttons at the top of the IDE and choose **Edit…**.
+
+<IdeConfig />
+
+The fields of the dialog become arguments of the Testo command line, and the note under each field names its argument:
+
+- **Filter** picks the tests by their types, by suites, and by the groups of the <attr>\Testo\Filter\Group</attr> attributes. The **+** next to the groups lists the ones found in the project, and **Exclude groups** leaves groups out.
+- **Reports** turns the HTML and JUnit reports on. They are kept in the run history along with the run.
+- **Coverage** picks the engine (Xdebug or PCOV), the level, and the coverage reports. The **auto** level leaves the choice to `testo.php`, or collects branches when Xdebug and Cobertura or Clover are on. The additional options go to coverage runs only, and by default they keep the benchmarks out.
+- **Mutation Testing** sets up Infection: what to mutate, the git base to compare with, the threads, the flags, the mutators, and the static analysis. Its additional options go last and take precedence over the fields above.
+
+The button at the bottom starts the configuration in the mode of the run you are editing: **Run**, **Cover**, or **Mutate**.
+
+### Configurations in Git
+
+Check **Store as project file**, and the configuration becomes a file of the project. It goes to the `.run` folder by default, and <IdeButton icon="settings" /> picks another one. Commit the file, and everyone who opens the project finds the ready configurations among their runs.

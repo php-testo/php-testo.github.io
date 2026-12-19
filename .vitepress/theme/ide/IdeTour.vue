@@ -9,7 +9,7 @@ import IdeMutations from './IdeMutations.vue'
 import IdeReports from './IdeReports.vue'
 import IdeRun from './IdeRun.vue'
 import IdeSpinner from './IdeSpinner.vue'
-import TourConfig from './TourConfig.vue'
+import IdeConfig from './IdeConfig.vue'
 import TourGuide from './TourGuide.vue'
 import { highlightLog, highlightPhp, highlightSql } from './code'
 import type { Message, Status } from './run'
@@ -910,7 +910,7 @@ onBeforeUnmount(() => {
       <button type="button" disabled><i class="tour-popup-gap" />Delete</button>
     </div>
 
-    <TourConfig v-if="configOpen" v-model:stored="storedConfig" v-model:folder="configFolder" :kind="lastKind" :at="step.scene.config" @close="configOpen = false" @launch="launchFromConfig" />
+    <IdeConfig v-if="configOpen" floating v-model:stored="storedConfig" v-model:folder="configFolder" :kind="lastKind" :at="step.scene.config" @close="configOpen = false" @launch="launchFromConfig" />
 
     <TourGuide v-if="!exploring" :step="step" :index="index" :total="steps.length" :waiting="waiting" @next="next" @back="goTo(index - 1)" @restart="restart" @explore="exploring = true" @close="exploring = true" />
 

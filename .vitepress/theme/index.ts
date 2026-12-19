@@ -176,6 +176,7 @@ export default {
     app.component('IdeRun', defineAsyncComponent(() => import('./ide/IdeRun.vue')))
     app.component('IdeStatuses', defineAsyncComponent(() => import('./ide/IdeStatuses.vue')))
     app.component('IdeCoverage', defineAsyncComponent(() => import('./ide/IdeCoverage.vue')))
+    app.component('IdeConfig', defineAsyncComponent(() => import('./ide/IdeConfig.vue')))
 
     if (typeof window !== 'undefined') {
       setupFuncRefTooltips()
