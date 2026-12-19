@@ -356,16 +356,16 @@ const versionChanges = computed(() => {
   return contenders.value.map(c => ({ ...c, was: before.has(c.id) && before.get(c.id) !== c.version ? before.get(c.id) : null }))
 })
 
-// The history charts: oldest run on the left, one line per ORM, PDO dashed. Points of the open run are larger.
+// The history charts: oldest run on the left, one line per ORM, PDO dashed if given. Points of the open run are larger.
 type Value = (r: Run, db: string, contender: string) => number | null
-function historyChart(value: Value, baseline: (r: Run, db: string) => number | null, format: (v: number) => string) {
+function historyChart(value: Value, baseline: ((r: Run, db: string) => number | null) | null, format: (v: number) => string) {
   if (!db.value) return null
   const key = db.value.id
   const points = runs.map((r, i) => ({ i, r })).filter(p => p.r.databases.some(d => d.id === key)).reverse()
   if (points.length < 2) return null
   const ids = [...new Set(points.flatMap(p => p.r.contenders.map(c => c.id)))]
   const series = [
-    { id: 'pdo', label: 'PDO', color: 'var(--vp-c-text-3)', dashed: true, of: (r: Run) => baseline(r, key) },
+    ...(baseline ? [{ id: 'pdo', label: 'PDO', color: 'var(--vp-c-text-3)', dashed: true, of: (r: Run) => baseline(r, key) }] : []),
     ...ids.map(id => ({ id, label: label(id), color: color(id), dashed: false, of: (r: Run) => value(r, key, id) })),
   ]
   const values = points.flatMap(p => series.map(s => s.of(p.r)).filter((v): v is number => v !== null))
@@ -391,7 +391,8 @@ const history = computed(() => ({
   time: {
     title: t.value.historyTime,
     hint: t.value.historyTimeHint,
-    chart: historyChart(score, () => PDO_SCORE, formatScore),
+    // PDO's 1000 parrots would squeeze every ORM line to the bottom of the chart.
+    chart: historyChart(score, null, formatScore),
   },
   memory: {
     title: t.value.historyMemory,
