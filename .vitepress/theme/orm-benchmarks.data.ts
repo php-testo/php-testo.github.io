@@ -28,6 +28,8 @@ export interface Database {
   baseline: Record<string, { time: number, memory: number, runs: number }>
   /** PDO on SQLite in memory timed on this runner, keyed by scenario. Absent from runs measured without it. */
   reference?: Record<string, { time: number, runs: number }>
+  /** ORM-like PHP code without a database timed on this runner, keyed by scenario. Absent from runs measured without it. */
+  metronome?: Record<string, { time: number, runs: number }>
   results: Record<string, Record<string, Measurement>>
 }
 

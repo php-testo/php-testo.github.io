@@ -204,12 +204,13 @@ function overallRatio(r: Run, dbKey: string, contender: string): number | null {
 // The score of plain PDO.
 const PDO_SCORE = 1000
 
-// Per scenario, PDO on SQLite in memory, an almost instant database, timed on the runner of `d`: the overhead is
-// measured against it, so neither the database latency nor the speed of the runner moves the score. Runs published
-// before the runners measured it fall back to the fastest PDO of the run, which comes from another runner.
+// Per scenario, the time of the metronome, ORM-like PHP code without a database, on the runner of `d`: the overhead
+// is measured against it, so neither the database latency nor the speed of the runner moves the score. Runs without
+// it fall back to PDO on SQLite in memory timed on that runner, then to the fastest PDO of the run, which comes from
+// another runner. Each changes the scale, so the published runs have to share one.
 const fallbackCache = new WeakMap<Run, Record<string, number>>()
 function reference(r: Run, d: Database, scenario: string): number {
-  const own = d.reference?.[scenario]?.time
+  const own = d.metronome?.[scenario]?.time ?? d.reference?.[scenario]?.time
   if (own) return own
   let fallback = fallbackCache.get(r)
   if (!fallback) {
