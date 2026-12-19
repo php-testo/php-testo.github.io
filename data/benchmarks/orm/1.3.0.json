@@ -1,0 +1,2379 @@
+{
+    "schema": 1,
+    "release": "1.3.0",
+    "date": "2026-12-19T11:38:23+00:00",
+    "source": {
+        "repository": "php-testo/benchmarks-orm",
+        "commit": "eb5a21229e3fccd1aa4784264c9079cf2fd53992",
+        "run": "https://github.com/php-testo/benchmarks-orm/actions/runs/50482597386"
+    },
+    "php": "8.5.14",
+    "scenarios": [
+        {
+            "id": "findByPk",
+            "group": "read",
+            "label": "Find by primary key",
+            "revs": 1000,
+            "iterations": 10
+        },
+        {
+            "id": "list10",
+            "group": "read",
+            "label": "List of 10 rows",
+            "revs": 500,
+            "iterations": 10
+        },
+        {
+            "id": "list100",
+            "group": "read",
+            "label": "List of 100 rows",
+            "revs": 100,
+            "iterations": 10
+        },
+        {
+            "id": "list1000",
+            "group": "read",
+            "label": "List of 1000 rows",
+            "revs": 10,
+            "iterations": 10
+        },
+        {
+            "id": "refetch100",
+            "group": "read",
+            "label": "100 rows fetched again",
+            "revs": 100,
+            "iterations": 10
+        },
+        {
+            "id": "arrays100",
+            "group": "read",
+            "label": "100 rows as arrays",
+            "revs": 100,
+            "iterations": 10
+        },
+        {
+            "id": "eagerBelongsTo",
+            "group": "relations",
+            "label": "Eager belongs-to, 100 posts",
+            "revs": 50,
+            "iterations": 10
+        },
+        {
+            "id": "eagerHasMany",
+            "group": "relations",
+            "label": "Eager has-many, 20 users",
+            "revs": 50,
+            "iterations": 10
+        },
+        {
+            "id": "eagerManyToMany",
+            "group": "relations",
+            "label": "Eager many-to-many, 100 articles",
+            "revs": 50,
+            "iterations": 10
+        },
+        {
+            "id": "lazyBelongsTo",
+            "group": "relations",
+            "label": "Lazy belongs-to, 100 posts",
+            "revs": 50,
+            "iterations": 10
+        },
+        {
+            "id": "allPosts",
+            "group": "bulk",
+            "label": "All 10 000 posts",
+            "revs": 1,
+            "iterations": 5
+        },
+        {
+            "id": "insert",
+            "group": "write",
+            "label": "Insert 100 users",
+            "revs": 20,
+            "iterations": 10
+        },
+        {
+            "id": "insertGraph",
+            "group": "write",
+            "label": "Insert 20 users + 100 posts",
+            "revs": 20,
+            "iterations": 10
+        },
+        {
+            "id": "update",
+            "group": "write",
+            "label": "Update 100 users",
+            "revs": 20,
+            "iterations": 10
+        },
+        {
+            "id": "delete",
+            "group": "write",
+            "label": "Delete 100 posts",
+            "revs": 20,
+            "iterations": 10
+        }
+    ],
+    "contenders": [
+        {
+            "id": "cycle-mapper",
+            "label": "Cycle DataMapper",
+            "short": "Cycle DM",
+            "package": "cycle/orm",
+            "version": "2.20.0"
+        },
+        {
+            "id": "cycle-ar",
+            "label": "Cycle ActiveRecord",
+            "short": "Cycle AR",
+            "package": "cycle/active-record",
+            "version": "1.2.1"
+        },
+        {
+            "id": "doctrine",
+            "label": "Doctrine ORM",
+            "short": "Doctrine",
+            "package": "doctrine/orm",
+            "version": "3.8.0"
+        },
+        {
+            "id": "yii",
+            "label": "Yii3 ActiveRecord",
+            "short": "Yii3 AR",
+            "package": "yiisoft/active-record",
+            "version": "1.1.0"
+        },
+        {
+            "id": "yii2",
+            "label": "Yii2 ActiveRecord",
+            "short": "Yii2 AR",
+            "package": "yiisoft/yii2",
+            "version": "2.0.56"
+        },
+        {
+            "id": "cakephp",
+            "label": "CakePHP ORM",
+            "short": "CakePHP",
+            "package": "cakephp/orm",
+            "version": "5.4.5"
+        },
+        {
+            "id": "eloquent",
+            "label": "Eloquent",
+            "short": "Eloquent",
+            "package": "illuminate/database",
+            "version": "13.48.0"
+        }
+    ],
+    "databases": [
+        {
+            "id": "sqlite",
+            "label": "SQLite (in memory)",
+            "server": "SQLite 3.45.1",
+            "date": "2026-12-19T11:38:11+00:00",
+            "machine": {
+                "cpu": "Intel(R) Xeon(R) 6975P-C",
+                "cores": 4,
+                "os": "Linux 7.0.0-1018-aws",
+                "runner": "ubuntu24 20261129.29.1",
+                "php": "8.5.14"
+            },
+            "baseline": {
+                "findByPk": {
+                    "time": 1.563,
+                    "memory": 1549128,
+                    "runs": 7
+                },
+                "list10": {
+                    "time": 6.161,
+                    "memory": 1549128,
+                    "runs": 7
+                },
+                "list100": {
+                    "time": 39.709,
+                    "memory": 1549128,
+                    "runs": 7
+                },
+                "list1000": {
+                    "time": 363.904,
+                    "memory": 1549128,
+                    "runs": 7
+                },
+                "refetch100": {
+                    "time": 39.58,
+                    "memory": 1549128,
+                    "runs": 7
+                },
+                "arrays100": {
+                    "time": 27.514,
+                    "memory": 1467144,
+                    "runs": 7
+                },
+                "eagerBelongsTo": {
+                    "time": 73.734,
+                    "memory": 1858600,
+                    "runs": 7
+                },
+                "eagerHasMany": {
+                    "time": 132.09,
+                    "memory": 6480088,
+                    "runs": 7
+                },
+                "eagerManyToMany": {
+                    "time": 134.381,
+                    "memory": 1549176,
+                    "runs": 7
+                },
+                "lazyBelongsTo": {
+                    "time": 74.662,
+                    "memory": 1753312,
+                    "runs": 7
+                },
+                "allPosts": {
+                    "time": 4484.07,
+                    "memory": 10007384,
+                    "runs": 7
+                },
+                "insert": {
+                    "time": 141.437,
+                    "memory": 1549128,
+                    "runs": 7
+                },
+                "insertGraph": {
+                    "time": 199.254,
+                    "memory": 1549176,
+                    "runs": 7
+                },
+                "update": {
+                    "time": 118.637,
+                    "memory": 1549128,
+                    "runs": 7
+                },
+                "delete": {
+                    "time": 127.206,
+                    "memory": 1549128,
+                    "runs": 7
+                }
+            },
+            "results": {
+                "cycle-mapper": {
+                    "findByPk": {
+                        "time": 55.581,
+                        "rstdev": 0.81,
+                        "memory": 5862544,
+                        "ratio": 35.5535
+                    },
+                    "list10": {
+                        "time": 114.152,
+                        "rstdev": 0.92,
+                        "memory": 5857104,
+                        "ratio": 18.5288
+                    },
+                    "list100": {
+                        "time": 517.96,
+                        "rstdev": 5.01,
+                        "memory": 5857104,
+                        "ratio": 13.044
+                    },
+                    "list1000": {
+                        "time": 3369.458,
+                        "rstdev": 3.96,
+                        "memory": 6539008,
+                        "ratio": 9.2592
+                    },
+                    "refetch100": {
+                        "time": 363.34,
+                        "rstdev": 4.24,
+                        "memory": 6039312,
+                        "ratio": 9.18
+                    },
+                    "arrays100": {
+                        "time": 236.352,
+                        "rstdev": 4.35,
+                        "memory": 5850792,
+                        "ratio": 8.5903
+                    },
+                    "eagerBelongsTo": {
+                        "time": 1320.669,
+                        "rstdev": 3.44,
+                        "memory": 5963888,
+                        "ratio": 17.9112
+                    },
+                    "eagerHasMany": {
+                        "time": 1592.743,
+                        "rstdev": 3.02,
+                        "memory": 5965400,
+                        "ratio": 12.058
+                    },
+                    "eagerManyToMany": {
+                        "time": 2904.696,
+                        "rstdev": 1.43,
+                        "memory": 6952376,
+                        "ratio": 21.6153
+                    },
+                    "lazyBelongsTo": {
+                        "time": 1118.308,
+                        "rstdev": 3.32,
+                        "memory": 6101712,
+                        "ratio": 14.9783
+                    },
+                    "allPosts": {
+                        "time": 35034.139,
+                        "rstdev": 0.65,
+                        "memory": 26536672,
+                        "ratio": 7.813
+                    },
+                    "insert": {
+                        "time": 2408.069,
+                        "rstdev": 6.0,
+                        "memory": 6083336,
+                        "ratio": 17.0258
+                    },
+                    "insertGraph": {
+                        "time": 2908.146,
+                        "rstdev": 4.51,
+                        "memory": 5987784,
+                        "ratio": 14.5952
+                    },
+                    "update": {
+                        "time": 3413.402,
+                        "rstdev": 10.37,
+                        "memory": 6305664,
+                        "ratio": 28.7718
+                    },
+                    "delete": {
+                        "time": 2568.035,
+                        "rstdev": 2.86,
+                        "memory": 6058168,
+                        "ratio": 20.188
+                    }
+                },
+                "cycle-ar": {
+                    "findByPk": {
+                        "time": 65.76,
+                        "rstdev": 0.57,
+                        "memory": 5939560,
+                        "ratio": 42.0644
+                    },
+                    "list10": {
+                        "time": 135.806,
+                        "rstdev": 1.56,
+                        "memory": 5938104,
+                        "ratio": 22.0435
+                    },
+                    "list100": {
+                        "time": 613.829,
+                        "rstdev": 3.87,
+                        "memory": 5938104,
+                        "ratio": 15.4583
+                    },
+                    "list1000": {
+                        "time": 4183.536,
+                        "rstdev": 2.76,
+                        "memory": 6855136,
+                        "ratio": 11.4963
+                    },
+                    "refetch100": {
+                        "time": 337.462,
+                        "rstdev": 5.2,
+                        "memory": 6156368,
+                        "ratio": 8.5261
+                    },
+                    "arrays100": {
+                        "time": 266.619,
+                        "rstdev": 4.35,
+                        "memory": 5862008,
+                        "ratio": 9.6904
+                    },
+                    "eagerBelongsTo": {
+                        "time": 1431.557,
+                        "rstdev": 2.5,
+                        "memory": 6049488,
+                        "ratio": 19.4151
+                    },
+                    "eagerHasMany": {
+                        "time": 1853.189,
+                        "rstdev": 3.14,
+                        "memory": 6029016,
+                        "ratio": 14.0297
+                    },
+                    "eagerManyToMany": {
+                        "time": 3272.629,
+                        "rstdev": 1.71,
+                        "memory": 7033976,
+                        "ratio": 24.3533
+                    },
+                    "lazyBelongsTo": {
+                        "time": 1260.777,
+                        "rstdev": 4.97,
+                        "memory": 6225576,
+                        "ratio": 16.8865
+                    },
+                    "allPosts": {
+                        "time": 44075.063,
+                        "rstdev": 1.04,
+                        "memory": 29889304,
+                        "ratio": 9.8293
+                    },
+                    "insert": {
+                        "time": 3918.749,
+                        "rstdev": 3.94,
+                        "memory": 6046824,
+                        "ratio": 27.7068
+                    },
+                    "insertGraph": {
+                        "time": 4205.659,
+                        "rstdev": 4.34,
+                        "memory": 6058696,
+                        "ratio": 21.1071
+                    },
+                    "update": {
+                        "time": 4791.717,
+                        "rstdev": 3.01,
+                        "memory": 6168032,
+                        "ratio": 40.3897
+                    },
+                    "delete": {
+                        "time": 3995.939,
+                        "rstdev": 3.12,
+                        "memory": 6041176,
+                        "ratio": 31.4132
+                    }
+                },
+                "doctrine": {
+                    "findByPk": {
+                        "time": 68.316,
+                        "rstdev": 1.58,
+                        "memory": 7353536,
+                        "ratio": 43.6997
+                    },
+                    "list10": {
+                        "time": 143.767,
+                        "rstdev": 2.51,
+                        "memory": 7450536,
+                        "ratio": 23.3357
+                    },
+                    "list100": {
+                        "time": 604.743,
+                        "rstdev": 2.19,
+                        "memory": 7450664,
+                        "ratio": 15.2295
+                    },
+                    "list1000": {
+                        "time": 3971.11,
+                        "rstdev": 1.97,
+                        "memory": 8718400,
+                        "ratio": 10.9125
+                    },
+                    "refetch100": {
+                        "time": 391.477,
+                        "rstdev": 2.19,
+                        "memory": 7456088,
+                        "ratio": 9.8909
+                    },
+                    "arrays100": {
+                        "time": 277.715,
+                        "rstdev": 4.43,
+                        "memory": 4241624,
+                        "ratio": 10.0937
+                    },
+                    "eagerBelongsTo": {
+                        "time": 846.105,
+                        "rstdev": 3.01,
+                        "memory": 7457256,
+                        "ratio": 11.475
+                    },
+                    "eagerHasMany": {
+                        "time": 1449.636,
+                        "rstdev": 2.42,
+                        "memory": 8157096,
+                        "ratio": 10.9746
+                    },
+                    "eagerManyToMany": {
+                        "time": 1693.908,
+                        "rstdev": 1.64,
+                        "memory": 7534424,
+                        "ratio": 12.6052
+                    },
+                    "lazyBelongsTo": {
+                        "time": 1399.077,
+                        "rstdev": 4.4,
+                        "memory": 7455712,
+                        "ratio": 18.7388
+                    },
+                    "allPosts": {
+                        "time": 41934.301,
+                        "rstdev": 2.46,
+                        "memory": 19746192,
+                        "ratio": 9.3518
+                    },
+                    "insert": {
+                        "time": 1929.82,
+                        "rstdev": 3.06,
+                        "memory": 4115160,
+                        "ratio": 13.6444
+                    },
+                    "insertGraph": {
+                        "time": 2175.729,
+                        "rstdev": 4.47,
+                        "memory": 4113976,
+                        "ratio": 10.9194
+                    },
+                    "update": {
+                        "time": 1874.764,
+                        "rstdev": 4.48,
+                        "memory": 7452536,
+                        "ratio": 15.8025
+                    },
+                    "delete": {
+                        "time": 2104.998,
+                        "rstdev": 5.79,
+                        "memory": 8175728,
+                        "ratio": 16.548
+                    }
+                },
+                "yii": {
+                    "findByPk": {
+                        "time": 53.626,
+                        "rstdev": 1.32,
+                        "memory": 2741536,
+                        "ratio": 34.3031
+                    },
+                    "list10": {
+                        "time": 98.358,
+                        "rstdev": 0.75,
+                        "memory": 2748616,
+                        "ratio": 15.9651
+                    },
+                    "list100": {
+                        "time": 358.963,
+                        "rstdev": 5.44,
+                        "memory": 2801488,
+                        "ratio": 9.0399
+                    },
+                    "list1000": {
+                        "time": 1524.693,
+                        "rstdev": 6.03,
+                        "memory": 3319584,
+                        "ratio": 4.1898
+                    },
+                    "refetch100": {
+                        "time": 349.803,
+                        "rstdev": 3.51,
+                        "memory": 2801488,
+                        "ratio": 8.8379
+                    },
+                    "arrays100": {
+                        "time": 318.014,
+                        "rstdev": 6.95,
+                        "memory": 2801848,
+                        "ratio": 11.5584
+                    },
+                    "eagerBelongsTo": {
+                        "time": 782.889,
+                        "rstdev": 9.23,
+                        "memory": 2976600,
+                        "ratio": 10.6177
+                    },
+                    "eagerHasMany": {
+                        "time": 951.827,
+                        "rstdev": 4.21,
+                        "memory": 2861304,
+                        "ratio": 7.2059
+                    },
+                    "eagerManyToMany": {
+                        "time": 1417.275,
+                        "rstdev": 3.05,
+                        "memory": 3080800,
+                        "ratio": 10.5467
+                    },
+                    "lazyBelongsTo": {
+                        "time": 1810.011,
+                        "rstdev": 2.48,
+                        "memory": 2999616,
+                        "ratio": 24.2428
+                    },
+                    "allPosts": {
+                        "time": 15633.035,
+                        "rstdev": 0.72,
+                        "memory": 15422536,
+                        "ratio": 3.4863
+                    },
+                    "insert": {
+                        "time": 1890.4,
+                        "rstdev": 1.79,
+                        "memory": 2609112,
+                        "ratio": 13.3657
+                    },
+                    "insertGraph": {
+                        "time": 2256.49,
+                        "rstdev": 2.35,
+                        "memory": 2609160,
+                        "ratio": 11.3247
+                    },
+                    "update": {
+                        "time": 1764.464,
+                        "rstdev": 3.74,
+                        "memory": 2801992,
+                        "ratio": 14.8728
+                    },
+                    "delete": {
+                        "time": 1378.998,
+                        "rstdev": 8.32,
+                        "memory": 2825176,
+                        "ratio": 10.8407
+                    }
+                },
+                "yii2": {
+                    "findByPk": {
+                        "time": 59.73,
+                        "rstdev": 1.63,
+                        "memory": 2404560,
+                        "ratio": 38.2071
+                    },
+                    "list10": {
+                        "time": 109.086,
+                        "rstdev": 1.48,
+                        "memory": 2338512,
+                        "ratio": 17.7065
+                    },
+                    "list100": {
+                        "time": 326.937,
+                        "rstdev": 4.45,
+                        "memory": 2338512,
+                        "ratio": 8.2334
+                    },
+                    "list1000": {
+                        "time": 1513.017,
+                        "rstdev": 3.6,
+                        "memory": 2555056,
+                        "ratio": 4.1577
+                    },
+                    "refetch100": {
+                        "time": 317.349,
+                        "rstdev": 5.42,
+                        "memory": 2338512,
+                        "ratio": 8.018
+                    },
+                    "arrays100": {
+                        "time": 269.52,
+                        "rstdev": 4.78,
+                        "memory": 2328624,
+                        "ratio": 9.7959
+                    },
+                    "eagerBelongsTo": {
+                        "time": 821.867,
+                        "rstdev": 4.8,
+                        "memory": 3496368,
+                        "ratio": 11.1463
+                    },
+                    "eagerHasMany": {
+                        "time": 981.846,
+                        "rstdev": 3.25,
+                        "memory": 3561784,
+                        "ratio": 7.4331
+                    },
+                    "eagerManyToMany": {
+                        "time": 1342.801,
+                        "rstdev": 5.05,
+                        "memory": 3686024,
+                        "ratio": 9.9925
+                    },
+                    "lazyBelongsTo": {
+                        "time": 2046.867,
+                        "rstdev": 2.41,
+                        "memory": 2728600,
+                        "ratio": 27.4151
+                    },
+                    "allPosts": {
+                        "time": 15199.562,
+                        "rstdev": 1.47,
+                        "memory": 16182464,
+                        "ratio": 3.3897
+                    },
+                    "insert": {
+                        "time": 1815.26,
+                        "rstdev": 4.76,
+                        "memory": 2281656,
+                        "ratio": 12.8344
+                    },
+                    "insertGraph": {
+                        "time": 2154.207,
+                        "rstdev": 2.5,
+                        "memory": 2281704,
+                        "ratio": 10.8114
+                    },
+                    "update": {
+                        "time": 1887.394,
+                        "rstdev": 4.03,
+                        "memory": 2457072,
+                        "ratio": 15.909
+                    },
+                    "delete": {
+                        "time": 1328.065,
+                        "rstdev": 10.43,
+                        "memory": 2429384,
+                        "ratio": 10.4403
+                    }
+                },
+                "cakephp": {
+                    "findByPk": {
+                        "time": 111.911,
+                        "rstdev": 1.96,
+                        "memory": 3438072,
+                        "ratio": 71.5858
+                    },
+                    "list10": {
+                        "time": 166.5,
+                        "rstdev": 1.51,
+                        "memory": 3048576,
+                        "ratio": 27.0257
+                    },
+                    "list100": {
+                        "time": 510.627,
+                        "rstdev": 3.7,
+                        "memory": 3098488,
+                        "ratio": 12.8594
+                    },
+                    "list1000": {
+                        "time": 2161.591,
+                        "rstdev": 8.82,
+                        "memory": 3559136,
+                        "ratio": 5.94
+                    },
+                    "refetch100": {
+                        "time": 528.701,
+                        "rstdev": 3.55,
+                        "memory": 3102832,
+                        "ratio": 13.3579
+                    },
+                    "arrays100": {
+                        "time": 487.957,
+                        "rstdev": 4.15,
+                        "memory": 3093128,
+                        "ratio": 17.735
+                    },
+                    "eagerBelongsTo": {
+                        "time": 1487.288,
+                        "rstdev": 2.26,
+                        "memory": 3463448,
+                        "ratio": 20.1709
+                    },
+                    "eagerHasMany": {
+                        "time": 1950.231,
+                        "rstdev": 2.13,
+                        "memory": 3476536,
+                        "ratio": 14.7644
+                    },
+                    "eagerManyToMany": {
+                        "time": 3057.998,
+                        "rstdev": 3.39,
+                        "memory": 3536936,
+                        "ratio": 22.7561
+                    },
+                    "lazyBelongsTo": {
+                        "time": 10683.27,
+                        "rstdev": 1.86,
+                        "memory": 3759848,
+                        "ratio": 143.0886
+                    },
+                    "allPosts": {
+                        "time": 14860.534,
+                        "rstdev": 2.8,
+                        "memory": 19052024,
+                        "ratio": 3.3141
+                    },
+                    "insert": {
+                        "time": 3808.992,
+                        "rstdev": 1.33,
+                        "memory": 3260304,
+                        "ratio": 26.9307
+                    },
+                    "insertGraph": {
+                        "time": 4712.935,
+                        "rstdev": 4.0,
+                        "memory": 3301176,
+                        "ratio": 23.6529
+                    },
+                    "update": {
+                        "time": 4215.389,
+                        "rstdev": 1.66,
+                        "memory": 3652696,
+                        "ratio": 35.5318
+                    },
+                    "delete": {
+                        "time": 3566.714,
+                        "rstdev": 2.39,
+                        "memory": 3577808,
+                        "ratio": 28.0389
+                    }
+                },
+                "eloquent": {
+                    "findByPk": {
+                        "time": 85.607,
+                        "rstdev": 0.82,
+                        "memory": 4214696,
+                        "ratio": 54.7597
+                    },
+                    "list10": {
+                        "time": 160.853,
+                        "rstdev": 0.96,
+                        "memory": 4219720,
+                        "ratio": 26.1091
+                    },
+                    "list100": {
+                        "time": 701.121,
+                        "rstdev": 4.1,
+                        "memory": 4268040,
+                        "ratio": 17.6567
+                    },
+                    "list1000": {
+                        "time": 3559.531,
+                        "rstdev": 1.85,
+                        "memory": 3925624,
+                        "ratio": 9.7815
+                    },
+                    "refetch100": {
+                        "time": 704.226,
+                        "rstdev": 3.05,
+                        "memory": 4268040,
+                        "ratio": 17.7926
+                    },
+                    "arrays100": {
+                        "time": 259.262,
+                        "rstdev": 6.0,
+                        "memory": 4146080,
+                        "ratio": 9.423
+                    },
+                    "eagerBelongsTo": {
+                        "time": 1692.21,
+                        "rstdev": 1.38,
+                        "memory": 4530624,
+                        "ratio": 22.9501
+                    },
+                    "eagerHasMany": {
+                        "time": 1912.454,
+                        "rstdev": 3.27,
+                        "memory": 4326848,
+                        "ratio": 14.4784
+                    },
+                    "eagerManyToMany": {
+                        "time": 5216.916,
+                        "rstdev": 2.17,
+                        "memory": 4597800,
+                        "ratio": 38.8217
+                    },
+                    "lazyBelongsTo": {
+                        "time": 4232.703,
+                        "rstdev": 2.37,
+                        "memory": 4666584,
+                        "ratio": 56.6916
+                    },
+                    "allPosts": {
+                        "time": 34201.26,
+                        "rstdev": 1.42,
+                        "memory": 22366248,
+                        "ratio": 7.6273
+                    },
+                    "insert": {
+                        "time": 3620.282,
+                        "rstdev": 2.05,
+                        "memory": 3961280,
+                        "ratio": 25.5965
+                    },
+                    "insertGraph": {
+                        "time": 5592.877,
+                        "rstdev": 2.56,
+                        "memory": 4231880,
+                        "ratio": 28.0691
+                    },
+                    "update": {
+                        "time": 5145.477,
+                        "rstdev": 2.04,
+                        "memory": 4201232,
+                        "ratio": 43.3715
+                    },
+                    "delete": {
+                        "time": 2874.509,
+                        "rstdev": 2.6,
+                        "memory": 3092752,
+                        "ratio": 22.5973
+                    }
+                }
+            }
+        },
+        {
+            "id": "pgsql",
+            "label": "PostgreSQL",
+            "server": "PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5)",
+            "date": "2026-12-19T11:38:23+00:00",
+            "machine": {
+                "cpu": "AMD EPYC 7763 64-Core Processor",
+                "cores": 4,
+                "os": "Linux 7.0.0-1020-azure",
+                "runner": "ubuntu24 20261129.29.1",
+                "php": "8.5.14"
+            },
+            "baseline": {
+                "findByPk": {
+                    "time": 140.728,
+                    "memory": 789528,
+                    "runs": 7
+                },
+                "list10": {
+                    "time": 181.789,
+                    "memory": 977384,
+                    "runs": 7
+                },
+                "list100": {
+                    "time": 291.95,
+                    "memory": 789344,
+                    "runs": 7
+                },
+                "list1000": {
+                    "time": 1333.409,
+                    "memory": 1199056,
+                    "runs": 7
+                },
+                "refetch100": {
+                    "time": 265.466,
+                    "memory": 789344,
+                    "runs": 7
+                },
+                "arrays100": {
+                    "time": 231.903,
+                    "memory": 789344,
+                    "runs": 7
+                },
+                "eagerBelongsTo": {
+                    "time": 615.97,
+                    "memory": 1117712,
+                    "runs": 7
+                },
+                "eagerHasMany": {
+                    "time": 784.63,
+                    "memory": 6486712,
+                    "runs": 7
+                },
+                "eagerManyToMany": {
+                    "time": 770.689,
+                    "memory": 1105784,
+                    "runs": 7
+                },
+                "lazyBelongsTo": {
+                    "time": 1764.586,
+                    "memory": 977432,
+                    "runs": 7
+                },
+                "allPosts": {
+                    "time": 20166.534,
+                    "memory": 10012896,
+                    "runs": 7
+                },
+                "insert": {
+                    "time": 14687.79,
+                    "memory": 977384,
+                    "runs": 7
+                },
+                "insertGraph": {
+                    "time": 19898.95,
+                    "memory": 1202064,
+                    "runs": 7
+                },
+                "update": {
+                    "time": 15056.197,
+                    "memory": 789344,
+                    "runs": 7
+                },
+                "delete": {
+                    "time": 13588.535,
+                    "memory": 789528,
+                    "runs": 7
+                }
+            },
+            "results": {
+                "cycle-mapper": {
+                    "findByPk": {
+                        "time": 272.36,
+                        "rstdev": 1.37,
+                        "memory": 2977200,
+                        "ratio": 1.9354
+                    },
+                    "list10": {
+                        "time": 390.847,
+                        "rstdev": 14.05,
+                        "memory": 2971712,
+                        "ratio": 2.15
+                    },
+                    "list100": {
+                        "time": 986.127,
+                        "rstdev": 4.77,
+                        "memory": 2971712,
+                        "ratio": 3.3777
+                    },
+                    "list1000": {
+                        "time": 6145.544,
+                        "rstdev": 1.99,
+                        "memory": 3652336,
+                        "ratio": 4.6089
+                    },
+                    "refetch100": {
+                        "time": 711.805,
+                        "rstdev": 3.04,
+                        "memory": 3153920,
+                        "ratio": 2.6813
+                    },
+                    "arrays100": {
+                        "time": 530.949,
+                        "rstdev": 2.82,
+                        "memory": 2965400,
+                        "ratio": 2.2895
+                    },
+                    "eagerBelongsTo": {
+                        "time": 2362.654,
+                        "rstdev": 2.43,
+                        "memory": 3150384,
+                        "ratio": 3.8357
+                    },
+                    "eagerHasMany": {
+                        "time": 2765.793,
+                        "rstdev": 4.21,
+                        "memory": 3079840,
+                        "ratio": 3.525
+                    },
+                    "eagerManyToMany": {
+                        "time": 4926.235,
+                        "rstdev": 1.86,
+                        "memory": 4106280,
+                        "ratio": 6.392
+                    },
+                    "lazyBelongsTo": {
+                        "time": 3809.711,
+                        "rstdev": 2.25,
+                        "memory": 3214120,
+                        "ratio": 2.159
+                    },
+                    "allPosts": {
+                        "time": 69988.252,
+                        "rstdev": 3.68,
+                        "memory": 23651376,
+                        "ratio": 3.4705
+                    },
+                    "insert": {
+                        "time": 22798.38,
+                        "rstdev": 2.11,
+                        "memory": 3217800,
+                        "ratio": 1.5522
+                    },
+                    "insertGraph": {
+                        "time": 29754.54,
+                        "rstdev": 2.25,
+                        "memory": 3170560,
+                        "ratio": 1.4953
+                    },
+                    "update": {
+                        "time": 26371.661,
+                        "rstdev": 1.4,
+                        "memory": 3400288,
+                        "ratio": 1.7515
+                    },
+                    "delete": {
+                        "time": 22010.775,
+                        "rstdev": 1.62,
+                        "memory": 3239608,
+                        "ratio": 1.6198
+                    }
+                },
+                "cycle-ar": {
+                    "findByPk": {
+                        "time": 292.754,
+                        "rstdev": 2.65,
+                        "memory": 3058568,
+                        "ratio": 2.0803
+                    },
+                    "list10": {
+                        "time": 434.264,
+                        "rstdev": 1.98,
+                        "memory": 3053064,
+                        "ratio": 2.3888
+                    },
+                    "list100": {
+                        "time": 1168.067,
+                        "rstdev": 6.71,
+                        "memory": 3053064,
+                        "ratio": 4.0009
+                    },
+                    "list1000": {
+                        "time": 7181.906,
+                        "rstdev": 3.51,
+                        "memory": 3970096,
+                        "ratio": 5.3861
+                    },
+                    "refetch100": {
+                        "time": 742.825,
+                        "rstdev": 2.96,
+                        "memory": 3271328,
+                        "ratio": 2.7982
+                    },
+                    "arrays100": {
+                        "time": 583.093,
+                        "rstdev": 1.76,
+                        "memory": 2976968,
+                        "ratio": 2.5144
+                    },
+                    "eagerBelongsTo": {
+                        "time": 2604.203,
+                        "rstdev": 5.47,
+                        "memory": 3187648,
+                        "ratio": 4.2278
+                    },
+                    "eagerHasMany": {
+                        "time": 3120.52,
+                        "rstdev": 1.34,
+                        "memory": 3153712,
+                        "ratio": 3.9771
+                    },
+                    "eagerManyToMany": {
+                        "time": 5308.516,
+                        "rstdev": 2.27,
+                        "memory": 4142680,
+                        "ratio": 6.888
+                    },
+                    "lazyBelongsTo": {
+                        "time": 4075.574,
+                        "rstdev": 2.5,
+                        "memory": 3339760,
+                        "ratio": 2.3096
+                    },
+                    "allPosts": {
+                        "time": 79753.47,
+                        "rstdev": 2.61,
+                        "memory": 27004360,
+                        "ratio": 3.9547
+                    },
+                    "insert": {
+                        "time": 54020.367,
+                        "rstdev": 0.47,
+                        "memory": 3157960,
+                        "ratio": 3.6779
+                    },
+                    "insertGraph": {
+                        "time": 37189.135,
+                        "rstdev": 1.65,
+                        "memory": 3162264,
+                        "ratio": 1.8689
+                    },
+                    "update": {
+                        "time": 57031.29,
+                        "rstdev": 1.2,
+                        "memory": 3277104,
+                        "ratio": 3.7879
+                    },
+                    "delete": {
+                        "time": 52912.766,
+                        "rstdev": 1.52,
+                        "memory": 3157504,
+                        "ratio": 3.8939
+                    }
+                },
+                "doctrine": {
+                    "findByPk": {
+                        "time": 339.96,
+                        "rstdev": 3.12,
+                        "memory": 7360888,
+                        "ratio": 2.4157
+                    },
+                    "list10": {
+                        "time": 456.832,
+                        "rstdev": 3.6,
+                        "memory": 7457040,
+                        "ratio": 2.513
+                    },
+                    "list100": {
+                        "time": 1142.285,
+                        "rstdev": 8.37,
+                        "memory": 8180608,
+                        "ratio": 3.9126
+                    },
+                    "list1000": {
+                        "time": 6759.151,
+                        "rstdev": 11.35,
+                        "memory": 8495280,
+                        "ratio": 5.0691
+                    },
+                    "refetch100": {
+                        "time": 807.944,
+                        "rstdev": 12.96,
+                        "memory": 7456720,
+                        "ratio": 3.0435
+                    },
+                    "arrays100": {
+                        "time": 651.327,
+                        "rstdev": 4.6,
+                        "memory": 4245072,
+                        "ratio": 2.8086
+                    },
+                    "eagerBelongsTo": {
+                        "time": 1833.537,
+                        "rstdev": 8.16,
+                        "memory": 8180656,
+                        "ratio": 2.9767
+                    },
+                    "eagerHasMany": {
+                        "time": 3545.083,
+                        "rstdev": 1.42,
+                        "memory": 8240200,
+                        "ratio": 4.5182
+                    },
+                    "eagerManyToMany": {
+                        "time": 3230.319,
+                        "rstdev": 2.49,
+                        "memory": 7540456,
+                        "ratio": 4.1915
+                    },
+                    "lazyBelongsTo": {
+                        "time": 4646.822,
+                        "rstdev": 2.41,
+                        "memory": 7467320,
+                        "ratio": 2.6334
+                    },
+                    "allPosts": {
+                        "time": 71868.796,
+                        "rstdev": 4.16,
+                        "memory": 19685664,
+                        "ratio": 3.5638
+                    },
+                    "insert": {
+                        "time": 37007.719,
+                        "rstdev": 1.99,
+                        "memory": 4120136,
+                        "ratio": 2.5196
+                    },
+                    "insertGraph": {
+                        "time": 46882.899,
+                        "rstdev": 1.62,
+                        "memory": 4118952,
+                        "ratio": 2.356
+                    },
+                    "update": {
+                        "time": 25206.203,
+                        "rstdev": 1.68,
+                        "memory": 7455856,
+                        "ratio": 1.6741
+                    },
+                    "delete": {
+                        "time": 23560.718,
+                        "rstdev": 1.38,
+                        "memory": 7463368,
+                        "ratio": 1.7339
+                    }
+                },
+                "yii": {
+                    "findByPk": {
+                        "time": 546.999,
+                        "rstdev": 1.33,
+                        "memory": 2492368,
+                        "ratio": 3.8869
+                    },
+                    "list10": {
+                        "time": 605.897,
+                        "rstdev": 1.9,
+                        "memory": 2490552,
+                        "ratio": 3.333
+                    },
+                    "list100": {
+                        "time": 945.298,
+                        "rstdev": 3.97,
+                        "memory": 2490552,
+                        "ratio": 3.2379
+                    },
+                    "list1000": {
+                        "time": 3217.609,
+                        "rstdev": 1.7,
+                        "memory": 2305096,
+                        "ratio": 2.4131
+                    },
+                    "refetch100": {
+                        "time": 951.688,
+                        "rstdev": 5.46,
+                        "memory": 2490552,
+                        "ratio": 3.585
+                    },
+                    "arrays100": {
+                        "time": 863.425,
+                        "rstdev": 4.33,
+                        "memory": 2490552,
+                        "ratio": 3.7232
+                    },
+                    "eagerBelongsTo": {
+                        "time": 2027.574,
+                        "rstdev": 2.29,
+                        "memory": 2956328,
+                        "ratio": 3.2917
+                    },
+                    "eagerHasMany": {
+                        "time": 2336.919,
+                        "rstdev": 4.37,
+                        "memory": 2850624,
+                        "ratio": 2.9784
+                    },
+                    "eagerManyToMany": {
+                        "time": 3445.906,
+                        "rstdev": 4.5,
+                        "memory": 2919568,
+                        "ratio": 4.4712
+                    },
+                    "lazyBelongsTo": {
+                        "time": 50693.406,
+                        "rstdev": 0.45,
+                        "memory": 2960416,
+                        "ratio": 28.7282
+                    },
+                    "allPosts": {
+                        "time": 39912.918,
+                        "rstdev": 4.8,
+                        "memory": 14784880,
+                        "ratio": 1.9792
+                    },
+                    "insert": {
+                        "time": 48004.014,
+                        "rstdev": 1.03,
+                        "memory": 2225672,
+                        "ratio": 3.2683
+                    },
+                    "insertGraph": {
+                        "time": 60170.673,
+                        "rstdev": 0.66,
+                        "memory": 2232288,
+                        "ratio": 3.0238
+                    },
+                    "update": {
+                        "time": 50025.144,
+                        "rstdev": 1.12,
+                        "memory": 2424680,
+                        "ratio": 3.3226
+                    },
+                    "delete": {
+                        "time": 45512.916,
+                        "rstdev": 0.8,
+                        "memory": 2449928,
+                        "ratio": 3.3494
+                    }
+                },
+                "yii2": {
+                    "findByPk": {
+                        "time": 556.718,
+                        "rstdev": 1.39,
+                        "memory": 2336896,
+                        "ratio": 3.956
+                    },
+                    "list10": {
+                        "time": 622.819,
+                        "rstdev": 1.6,
+                        "memory": 2269368,
+                        "ratio": 3.426
+                    },
+                    "list100": {
+                        "time": 956.14,
+                        "rstdev": 3.62,
+                        "memory": 2269368,
+                        "ratio": 3.275
+                    },
+                    "list1000": {
+                        "time": 3583.033,
+                        "rstdev": 6.86,
+                        "memory": 2498072,
+                        "ratio": 2.6871
+                    },
+                    "refetch100": {
+                        "time": 937.54,
+                        "rstdev": 1.83,
+                        "memory": 2112752,
+                        "ratio": 3.5317
+                    },
+                    "arrays100": {
+                        "time": 758.774,
+                        "rstdev": 3.67,
+                        "memory": 2258944,
+                        "ratio": 3.2719
+                    },
+                    "eagerBelongsTo": {
+                        "time": 2122.079,
+                        "rstdev": 2.74,
+                        "memory": 3500848,
+                        "ratio": 3.4451
+                    },
+                    "eagerHasMany": {
+                        "time": 2455.924,
+                        "rstdev": 2.18,
+                        "memory": 3567576,
+                        "ratio": 3.13
+                    },
+                    "eagerManyToMany": {
+                        "time": 3406.607,
+                        "rstdev": 2.93,
+                        "memory": 3673720,
+                        "ratio": 4.4202
+                    },
+                    "lazyBelongsTo": {
+                        "time": 52656.692,
+                        "rstdev": 0.27,
+                        "memory": 2598064,
+                        "ratio": 29.8408
+                    },
+                    "allPosts": {
+                        "time": 40186.705,
+                        "rstdev": 3.77,
+                        "memory": 15553280,
+                        "ratio": 1.9927
+                    },
+                    "insert": {
+                        "time": 50574.105,
+                        "rstdev": 1.15,
+                        "memory": 2198408,
+                        "ratio": 3.4433
+                    },
+                    "insertGraph": {
+                        "time": 62612.737,
+                        "rstdev": 1.18,
+                        "memory": 2203856,
+                        "ratio": 3.1465
+                    },
+                    "update": {
+                        "time": 52027.324,
+                        "rstdev": 1.35,
+                        "memory": 2461432,
+                        "ratio": 3.4555
+                    },
+                    "delete": {
+                        "time": 47367.093,
+                        "rstdev": 1.15,
+                        "memory": 2436936,
+                        "ratio": 3.4858
+                    }
+                },
+                "cakephp": {
+                    "findByPk": {
+                        "time": 686.694,
+                        "rstdev": 1.24,
+                        "memory": 3441624,
+                        "ratio": 4.8796
+                    },
+                    "list10": {
+                        "time": 732.897,
+                        "rstdev": 2.33,
+                        "memory": 3051760,
+                        "ratio": 4.0316
+                    },
+                    "list100": {
+                        "time": 1292.42,
+                        "rstdev": 2.6,
+                        "memory": 3102368,
+                        "ratio": 4.4268
+                    },
+                    "list1000": {
+                        "time": 3948.93,
+                        "rstdev": 4.54,
+                        "memory": 3563048,
+                        "ratio": 2.9615
+                    },
+                    "refetch100": {
+                        "time": 1275.012,
+                        "rstdev": 3.38,
+                        "memory": 3102368,
+                        "ratio": 4.8029
+                    },
+                    "arrays100": {
+                        "time": 1207.858,
+                        "rstdev": 3.45,
+                        "memory": 3097008,
+                        "ratio": 5.2085
+                    },
+                    "eagerBelongsTo": {
+                        "time": 2811.054,
+                        "rstdev": 2.63,
+                        "memory": 3466904,
+                        "ratio": 4.5636
+                    },
+                    "eagerHasMany": {
+                        "time": 3815.517,
+                        "rstdev": 3.57,
+                        "memory": 3450368,
+                        "ratio": 4.8628
+                    },
+                    "eagerManyToMany": {
+                        "time": 5618.633,
+                        "rstdev": 1.9,
+                        "memory": 3541560,
+                        "ratio": 7.2904
+                    },
+                    "lazyBelongsTo": {
+                        "time": 82499.498,
+                        "rstdev": 0.29,
+                        "memory": 3759688,
+                        "ratio": 46.7529
+                    },
+                    "allPosts": {
+                        "time": 34729.362,
+                        "rstdev": 4.63,
+                        "memory": 19055856,
+                        "ratio": 1.7221
+                    },
+                    "insert": {
+                        "time": 56348.82,
+                        "rstdev": 0.79,
+                        "memory": 3263880,
+                        "ratio": 3.8364
+                    },
+                    "insertGraph": {
+                        "time": 70881.434,
+                        "rstdev": 0.78,
+                        "memory": 3306544,
+                        "ratio": 3.5621
+                    },
+                    "update": {
+                        "time": 58270.138,
+                        "rstdev": 0.69,
+                        "memory": 3656600,
+                        "ratio": 3.8702
+                    },
+                    "delete": {
+                        "time": 53070.059,
+                        "rstdev": 1.12,
+                        "memory": 3581088,
+                        "ratio": 3.9055
+                    }
+                },
+                "eloquent": {
+                    "findByPk": {
+                        "time": 619.978,
+                        "rstdev": 1.92,
+                        "memory": 4220120,
+                        "ratio": 4.4055
+                    },
+                    "list10": {
+                        "time": 714.239,
+                        "rstdev": 3.44,
+                        "memory": 4225144,
+                        "ratio": 3.9289
+                    },
+                    "list100": {
+                        "time": 1584.645,
+                        "rstdev": 5.01,
+                        "memory": 4273464,
+                        "ratio": 5.4278
+                    },
+                    "list1000": {
+                        "time": 6642.712,
+                        "rstdev": 1.26,
+                        "memory": 3931048,
+                        "ratio": 4.9818
+                    },
+                    "refetch100": {
+                        "time": 1606.054,
+                        "rstdev": 2.11,
+                        "memory": 4273464,
+                        "ratio": 6.0499
+                    },
+                    "arrays100": {
+                        "time": 880.431,
+                        "rstdev": 2.67,
+                        "memory": 4151504,
+                        "ratio": 3.7965
+                    },
+                    "eagerBelongsTo": {
+                        "time": 3518.465,
+                        "rstdev": 1.79,
+                        "memory": 4536048,
+                        "ratio": 5.7121
+                    },
+                    "eagerHasMany": {
+                        "time": 4021.463,
+                        "rstdev": 4.15,
+                        "memory": 4510104,
+                        "ratio": 5.1253
+                    },
+                    "eagerManyToMany": {
+                        "time": 9369.817,
+                        "rstdev": 1.62,
+                        "memory": 4737952,
+                        "ratio": 12.1577
+                    },
+                    "lazyBelongsTo": {
+                        "time": 59418.989,
+                        "rstdev": 0.32,
+                        "memory": 4722248,
+                        "ratio": 33.673
+                    },
+                    "allPosts": {
+                        "time": 73969.043,
+                        "rstdev": 5.15,
+                        "memory": 22371768,
+                        "ratio": 3.6679
+                    },
+                    "insert": {
+                        "time": 56066.42,
+                        "rstdev": 1.03,
+                        "memory": 3966960,
+                        "ratio": 3.8172
+                    },
+                    "insertGraph": {
+                        "time": 70814.254,
+                        "rstdev": 1.09,
+                        "memory": 4303096,
+                        "ratio": 3.5587
+                    },
+                    "update": {
+                        "time": 58925.883,
+                        "rstdev": 0.83,
+                        "memory": 4207816,
+                        "ratio": 3.9137
+                    },
+                    "delete": {
+                        "time": 51326.968,
+                        "rstdev": 0.79,
+                        "memory": 3097880,
+                        "ratio": 3.7772
+                    }
+                }
+            }
+        },
+        {
+            "id": "mysql",
+            "label": "MySQL",
+            "server": "MySQL 8.4.13",
+            "date": "2026-12-19T11:38:04+00:00",
+            "machine": {
+                "cpu": "Intel(R) Xeon(R) 6975P-C",
+                "cores": 4,
+                "os": "Linux 7.0.0-1018-aws",
+                "runner": "ubuntu24 20261129.29.1",
+                "php": "8.5.14"
+            },
+            "baseline": {
+                "findByPk": {
+                    "time": 48.748,
+                    "memory": 785200,
+                    "runs": 7
+                },
+                "list10": {
+                    "time": 64.801,
+                    "memory": 973240,
+                    "runs": 7
+                },
+                "list100": {
+                    "time": 136.785,
+                    "memory": 785200,
+                    "runs": 7
+                },
+                "list1000": {
+                    "time": 559.104,
+                    "memory": 1300856,
+                    "runs": 7
+                },
+                "refetch100": {
+                    "time": 98.99,
+                    "memory": 973240,
+                    "runs": 7
+                },
+                "arrays100": {
+                    "time": 126.085,
+                    "memory": 785200,
+                    "runs": 7
+                },
+                "eagerBelongsTo": {
+                    "time": 213.228,
+                    "memory": 1204856,
+                    "runs": 7
+                },
+                "eagerHasMany": {
+                    "time": 499.048,
+                    "memory": 6608176,
+                    "runs": 7
+                },
+                "eagerManyToMany": {
+                    "time": 465.274,
+                    "memory": 1160304,
+                    "runs": 7
+                },
+                "lazyBelongsTo": {
+                    "time": 769.105,
+                    "memory": 973288,
+                    "runs": 7
+                },
+                "allPosts": {
+                    "time": 9104.153,
+                    "memory": 13047432,
+                    "runs": 7
+                },
+                "insert": {
+                    "time": 6081.741,
+                    "memory": 973240,
+                    "runs": 7
+                },
+                "insertGraph": {
+                    "time": 8312.382,
+                    "memory": 1237640,
+                    "runs": 7
+                },
+                "update": {
+                    "time": 7328.85,
+                    "memory": 973240,
+                    "runs": 7
+                },
+                "delete": {
+                    "time": 6764.451,
+                    "memory": 799392,
+                    "runs": 7
+                }
+            },
+            "results": {
+                "cycle-mapper": {
+                    "findByPk": {
+                        "time": 133.447,
+                        "rstdev": 7.93,
+                        "memory": 3012848,
+                        "ratio": 2.7375
+                    },
+                    "list10": {
+                        "time": 222.766,
+                        "rstdev": 5.48,
+                        "memory": 3007408,
+                        "ratio": 3.4377
+                    },
+                    "list100": {
+                        "time": 625.518,
+                        "rstdev": 5.99,
+                        "memory": 3007408,
+                        "ratio": 4.573
+                    },
+                    "list1000": {
+                        "time": 3727.177,
+                        "rstdev": 3.14,
+                        "memory": 3623056,
+                        "ratio": 6.6663
+                    },
+                    "refetch100": {
+                        "time": 459.295,
+                        "rstdev": 7.42,
+                        "memory": 3189616,
+                        "ratio": 4.6398
+                    },
+                    "arrays100": {
+                        "time": 342.421,
+                        "rstdev": 8.8,
+                        "memory": 3001096,
+                        "ratio": 2.7158
+                    },
+                    "eagerBelongsTo": {
+                        "time": 1515.525,
+                        "rstdev": 3.42,
+                        "memory": 3123600,
+                        "ratio": 7.1075
+                    },
+                    "eagerHasMany": {
+                        "time": 1980.411,
+                        "rstdev": 6.13,
+                        "memory": 3122408,
+                        "ratio": 3.9684
+                    },
+                    "eagerManyToMany": {
+                        "time": 3751.808,
+                        "rstdev": 2.64,
+                        "memory": 4056984,
+                        "ratio": 8.0637
+                    },
+                    "lazyBelongsTo": {
+                        "time": 2041.226,
+                        "rstdev": 6.97,
+                        "memory": 3250320,
+                        "ratio": 2.654
+                    },
+                    "allPosts": {
+                        "time": 38206.63,
+                        "rstdev": 3.85,
+                        "memory": 23621536,
+                        "ratio": 4.1966
+                    },
+                    "insert": {
+                        "time": 9796.551,
+                        "rstdev": 3.26,
+                        "memory": 3243200,
+                        "ratio": 1.6108
+                    },
+                    "insertGraph": {
+                        "time": 13339.311,
+                        "rstdev": 1.98,
+                        "memory": 3189688,
+                        "ratio": 1.6048
+                    },
+                    "update": {
+                        "time": 14690.69,
+                        "rstdev": 2.74,
+                        "memory": 3377344,
+                        "ratio": 2.0045
+                    },
+                    "delete": {
+                        "time": 11092.075,
+                        "rstdev": 2.27,
+                        "memory": 3208360,
+                        "ratio": 1.6398
+                    }
+                },
+                "cycle-ar": {
+                    "findByPk": {
+                        "time": 165.136,
+                        "rstdev": 7.23,
+                        "memory": 3028616,
+                        "ratio": 3.3875
+                    },
+                    "list10": {
+                        "time": 259.051,
+                        "rstdev": 5.74,
+                        "memory": 3023160,
+                        "ratio": 3.9976
+                    },
+                    "list100": {
+                        "time": 744.59,
+                        "rstdev": 4.63,
+                        "memory": 3023160,
+                        "ratio": 5.4435
+                    },
+                    "list1000": {
+                        "time": 4537.897,
+                        "rstdev": 2.96,
+                        "memory": 4002720,
+                        "ratio": 8.1164
+                    },
+                    "refetch100": {
+                        "time": 474.708,
+                        "rstdev": 5.93,
+                        "memory": 3241424,
+                        "ratio": 4.7955
+                    },
+                    "arrays100": {
+                        "time": 407.996,
+                        "rstdev": 8.58,
+                        "memory": 3012600,
+                        "ratio": 3.2359
+                    },
+                    "eagerBelongsTo": {
+                        "time": 1598.975,
+                        "rstdev": 3.36,
+                        "memory": 3185488,
+                        "ratio": 7.4989
+                    },
+                    "eagerHasMany": {
+                        "time": 2279.748,
+                        "rstdev": 2.84,
+                        "memory": 3211176,
+                        "ratio": 4.5682
+                    },
+                    "eagerManyToMany": {
+                        "time": 3978.655,
+                        "rstdev": 3.23,
+                        "memory": 4167104,
+                        "ratio": 8.5512
+                    },
+                    "lazyBelongsTo": {
+                        "time": 2168.194,
+                        "rstdev": 10.29,
+                        "memory": 3311120,
+                        "ratio": 2.8191
+                    },
+                    "allPosts": {
+                        "time": 45385.736,
+                        "rstdev": 1.26,
+                        "memory": 27039992,
+                        "ratio": 4.9852
+                    },
+                    "insert": {
+                        "time": 27054.638,
+                        "rstdev": 2.09,
+                        "memory": 3185792,
+                        "ratio": 4.4485
+                    },
+                    "insertGraph": {
+                        "time": 19499.512,
+                        "rstdev": 1.51,
+                        "memory": 3196168,
+                        "ratio": 2.3458
+                    },
+                    "update": {
+                        "time": 34240.617,
+                        "rstdev": 1.96,
+                        "memory": 3310712,
+                        "ratio": 4.672
+                    },
+                    "delete": {
+                        "time": 28676.941,
+                        "rstdev": 1.95,
+                        "memory": 3190176,
+                        "ratio": 4.2394
+                    }
+                },
+                "doctrine": {
+                    "findByPk": {
+                        "time": 139.888,
+                        "rstdev": 9.86,
+                        "memory": 8138368,
+                        "ratio": 2.8696
+                    },
+                    "list10": {
+                        "time": 231.779,
+                        "rstdev": 7.91,
+                        "memory": 7509672,
+                        "ratio": 3.5768
+                    },
+                    "list100": {
+                        "time": 702.777,
+                        "rstdev": 3.26,
+                        "memory": 8216016,
+                        "ratio": 5.1378
+                    },
+                    "list1000": {
+                        "time": 4263.836,
+                        "rstdev": 2.97,
+                        "memory": 8598496,
+                        "ratio": 7.6262
+                    },
+                    "refetch100": {
+                        "time": 494.025,
+                        "rstdev": 6.51,
+                        "memory": 8138368,
+                        "ratio": 4.9906
+                    },
+                    "arrays100": {
+                        "time": 378.215,
+                        "rstdev": 5.98,
+                        "memory": 4302392,
+                        "ratio": 2.9997
+                    },
+                    "eagerBelongsTo": {
+                        "time": 976.857,
+                        "rstdev": 2.76,
+                        "memory": 7556320,
+                        "ratio": 4.5813
+                    },
+                    "eagerHasMany": {
+                        "time": 1722.904,
+                        "rstdev": 2.97,
+                        "memory": 8457056,
+                        "ratio": 3.4524
+                    },
+                    "eagerManyToMany": {
+                        "time": 2039.584,
+                        "rstdev": 3.57,
+                        "memory": 7601848,
+                        "ratio": 4.3836
+                    },
+                    "lazyBelongsTo": {
+                        "time": 2239.932,
+                        "rstdev": 5.47,
+                        "memory": 8218200,
+                        "ratio": 2.9124
+                    },
+                    "allPosts": {
+                        "time": 42702.761,
+                        "rstdev": 3.07,
+                        "memory": 23080632,
+                        "ratio": 4.6905
+                    },
+                    "insert": {
+                        "time": 9014.289,
+                        "rstdev": 4.26,
+                        "memory": 8006968,
+                        "ratio": 1.4822
+                    },
+                    "insertGraph": {
+                        "time": 11174.536,
+                        "rstdev": 4.0,
+                        "memory": 4156496,
+                        "ratio": 1.3443
+                    },
+                    "update": {
+                        "time": 10045.834,
+                        "rstdev": 3.68,
+                        "memory": 8216016,
+                        "ratio": 1.3707
+                    },
+                    "delete": {
+                        "time": 9484.248,
+                        "rstdev": 2.08,
+                        "memory": 7542968,
+                        "ratio": 1.4021
+                    }
+                },
+                "yii": {
+                    "findByPk": {
+                        "time": 111.458,
+                        "rstdev": 13.72,
+                        "memory": 2523512,
+                        "ratio": 2.2864
+                    },
+                    "list10": {
+                        "time": 162.589,
+                        "rstdev": 9.61,
+                        "memory": 2521696,
+                        "ratio": 2.5091
+                    },
+                    "list100": {
+                        "time": 401.835,
+                        "rstdev": 6.28,
+                        "memory": 2521696,
+                        "ratio": 2.9377
+                    },
+                    "list1000": {
+                        "time": 1592.047,
+                        "rstdev": 6.49,
+                        "memory": 2415752,
+                        "ratio": 2.8475
+                    },
+                    "refetch100": {
+                        "time": 416.131,
+                        "rstdev": 7.35,
+                        "memory": 2521696,
+                        "ratio": 4.2037
+                    },
+                    "arrays100": {
+                        "time": 370.575,
+                        "rstdev": 9.19,
+                        "memory": 2521696,
+                        "ratio": 2.9391
+                    },
+                    "eagerBelongsTo": {
+                        "time": 938.288,
+                        "rstdev": 7.96,
+                        "memory": 2991560,
+                        "ratio": 4.4004
+                    },
+                    "eagerHasMany": {
+                        "time": 1309.159,
+                        "rstdev": 5.1,
+                        "memory": 2879864,
+                        "ratio": 2.6233
+                    },
+                    "eagerManyToMany": {
+                        "time": 2125.095,
+                        "rstdev": 5.79,
+                        "memory": 2954064,
+                        "ratio": 4.5674
+                    },
+                    "lazyBelongsTo": {
+                        "time": 8586.508,
+                        "rstdev": 3.86,
+                        "memory": 3019696,
+                        "ratio": 11.1643
+                    },
+                    "allPosts": {
+                        "time": 18022.145,
+                        "rstdev": 0.76,
+                        "memory": 15612112,
+                        "ratio": 1.9796
+                    },
+                    "insert": {
+                        "time": 9008.573,
+                        "rstdev": 3.76,
+                        "memory": 2256544,
+                        "ratio": 1.4812
+                    },
+                    "insertGraph": {
+                        "time": 10914.018,
+                        "rstdev": 3.35,
+                        "memory": 2263888,
+                        "ratio": 1.313
+                    },
+                    "update": {
+                        "time": 11179.344,
+                        "rstdev": 2.03,
+                        "memory": 2455928,
+                        "ratio": 1.5254
+                    },
+                    "delete": {
+                        "time": 9022.456,
+                        "rstdev": 2.93,
+                        "memory": 2479992,
+                        "ratio": 1.3338
+                    }
+                },
+                "yii2": {
+                    "findByPk": {
+                        "time": 124.729,
+                        "rstdev": 9.8,
+                        "memory": 2373872,
+                        "ratio": 2.5586
+                    },
+                    "list10": {
+                        "time": 169.43,
+                        "rstdev": 8.52,
+                        "memory": 2301120,
+                        "ratio": 2.6146
+                    },
+                    "list100": {
+                        "time": 407.478,
+                        "rstdev": 8.11,
+                        "memory": 2301120,
+                        "ratio": 2.979
+                    },
+                    "list1000": {
+                        "time": 1767.485,
+                        "rstdev": 3.73,
+                        "memory": 2529696,
+                        "ratio": 3.1613
+                    },
+                    "refetch100": {
+                        "time": 395.067,
+                        "rstdev": 6.9,
+                        "memory": 2301120,
+                        "ratio": 3.991
+                    },
+                    "arrays100": {
+                        "time": 338.432,
+                        "rstdev": 9.49,
+                        "memory": 2296264,
+                        "ratio": 2.6842
+                    },
+                    "eagerBelongsTo": {
+                        "time": 1052.16,
+                        "rstdev": 6.75,
+                        "memory": 3539584,
+                        "ratio": 4.9344
+                    },
+                    "eagerHasMany": {
+                        "time": 1444.607,
+                        "rstdev": 6.45,
+                        "memory": 3603992,
+                        "ratio": 2.8947
+                    },
+                    "eagerManyToMany": {
+                        "time": 1824.185,
+                        "rstdev": 5.56,
+                        "memory": 3722048,
+                        "ratio": 3.9207
+                    },
+                    "lazyBelongsTo": {
+                        "time": 9204.67,
+                        "rstdev": 4.03,
+                        "memory": 2668904,
+                        "ratio": 11.968
+                    },
+                    "allPosts": {
+                        "time": 17669.055,
+                        "rstdev": 0.93,
+                        "memory": 15590520,
+                        "ratio": 1.9408
+                    },
+                    "insert": {
+                        "time": 9475.377,
+                        "rstdev": 2.43,
+                        "memory": 2234496,
+                        "ratio": 1.558
+                    },
+                    "insertGraph": {
+                        "time": 12315.977,
+                        "rstdev": 2.36,
+                        "memory": 2239616,
+                        "ratio": 1.4816
+                    },
+                    "update": {
+                        "time": 11580.013,
+                        "rstdev": 1.76,
+                        "memory": 2498296,
+                        "ratio": 1.5801
+                    },
+                    "delete": {
+                        "time": 9165.822,
+                        "rstdev": 2.64,
+                        "memory": 2473768,
+                        "ratio": 1.355
+                    }
+                },
+                "cakephp": {
+                    "findByPk": {
+                        "time": 229.44,
+                        "rstdev": 5.39,
+                        "memory": 3441624,
+                        "ratio": 4.7066
+                    },
+                    "list10": {
+                        "time": 274.235,
+                        "rstdev": 7.05,
+                        "memory": 3070864,
+                        "ratio": 4.232
+                    },
+                    "list100": {
+                        "time": 699.269,
+                        "rstdev": 6.09,
+                        "memory": 3120368,
+                        "ratio": 5.1122
+                    },
+                    "list1000": {
+                        "time": 2238.099,
+                        "rstdev": 5.78,
+                        "memory": 3628376,
+                        "ratio": 4.003
+                    },
+                    "refetch100": {
+                        "time": 620.878,
+                        "rstdev": 6.91,
+                        "memory": 3120368,
+                        "ratio": 6.2721
+                    },
+                    "arrays100": {
+                        "time": 620.126,
+                        "rstdev": 6.93,
+                        "memory": 3115008,
+                        "ratio": 4.9183
+                    },
+                    "eagerBelongsTo": {
+                        "time": 1715.47,
+                        "rstdev": 2.96,
+                        "memory": 3467432,
+                        "ratio": 8.0452
+                    },
+                    "eagerHasMany": {
+                        "time": 2333.181,
+                        "rstdev": 3.61,
+                        "memory": 3497592,
+                        "ratio": 4.6753
+                    },
+                    "eagerManyToMany": {
+                        "time": 3641.843,
+                        "rstdev": 2.94,
+                        "memory": 3559536,
+                        "ratio": 7.8273
+                    },
+                    "lazyBelongsTo": {
+                        "time": 27144.839,
+                        "rstdev": 3.67,
+                        "memory": 3771064,
+                        "ratio": 35.2941
+                    },
+                    "allPosts": {
+                        "time": 16945.714,
+                        "rstdev": 2.37,
+                        "memory": 22053944,
+                        "ratio": 1.8613
+                    },
+                    "insert": {
+                        "time": 13031.884,
+                        "rstdev": 3.57,
+                        "memory": 3263232,
+                        "ratio": 2.1428
+                    },
+                    "insertGraph": {
+                        "time": 18567.303,
+                        "rstdev": 1.67,
+                        "memory": 3306344,
+                        "ratio": 2.2337
+                    },
+                    "update": {
+                        "time": 16894.176,
+                        "rstdev": 1.79,
+                        "memory": 3656616,
+                        "ratio": 2.3052
+                    },
+                    "delete": {
+                        "time": 12969.832,
+                        "rstdev": 3.14,
+                        "memory": 3581112,
+                        "ratio": 1.9174
+                    }
+                },
+                "eloquent": {
+                    "findByPk": {
+                        "time": 234.189,
+                        "rstdev": 3.4,
+                        "memory": 4256928,
+                        "ratio": 4.804
+                    },
+                    "list10": {
+                        "time": 307.921,
+                        "rstdev": 6.15,
+                        "memory": 4261952,
+                        "ratio": 4.7518
+                    },
+                    "list100": {
+                        "time": 900.376,
+                        "rstdev": 4.95,
+                        "memory": 4310272,
+                        "ratio": 6.5824
+                    },
+                    "list1000": {
+                        "time": 3796.495,
+                        "rstdev": 4.96,
+                        "memory": 4263032,
+                        "ratio": 6.7903
+                    },
+                    "refetch100": {
+                        "time": 877.64,
+                        "rstdev": 4.39,
+                        "memory": 4310272,
+                        "ratio": 8.8659
+                    },
+                    "arrays100": {
+                        "time": 429.244,
+                        "rstdev": 8.56,
+                        "memory": 4188400,
+                        "ratio": 3.4044
+                    },
+                    "eagerBelongsTo": {
+                        "time": 2075.24,
+                        "rstdev": 5.16,
+                        "memory": 4527912,
+                        "ratio": 9.7325
+                    },
+                    "eagerHasMany": {
+                        "time": 2573.431,
+                        "rstdev": 4.13,
+                        "memory": 4369080,
+                        "ratio": 5.1567
+                    },
+                    "eagerManyToMany": {
+                        "time": 6115.825,
+                        "rstdev": 1.38,
+                        "memory": 4774712,
+                        "ratio": 13.1446
+                    },
+                    "lazyBelongsTo": {
+                        "time": 19365.153,
+                        "rstdev": 1.54,
+                        "memory": 4726504,
+                        "ratio": 25.1788
+                    },
+                    "allPosts": {
+                        "time": 35844.932,
+                        "rstdev": 0.99,
+                        "memory": 22408536,
+                        "ratio": 3.9372
+                    },
+                    "insert": {
+                        "time": 20308.569,
+                        "rstdev": 2.82,
+                        "memory": 4003728,
+                        "ratio": 3.3393
+                    },
+                    "insertGraph": {
+                        "time": 28070.347,
+                        "rstdev": 2.25,
+                        "memory": 4339864,
+                        "ratio": 3.3769
+                    },
+                    "update": {
+                        "time": 24346.267,
+                        "rstdev": 2.84,
+                        "memory": 4259520,
+                        "ratio": 3.322
+                    },
+                    "delete": {
+                        "time": 19463.95,
+                        "rstdev": 1.53,
+                        "memory": 3135160,
+                        "ratio": 2.8774
+                    }
+                }
+            }
+        }
+    ]
+}
