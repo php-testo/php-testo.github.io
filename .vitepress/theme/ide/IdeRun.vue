@@ -319,7 +319,11 @@ const menus = computed<Record<string, { x: number, y: number, width: number, ite
     width: 190,
     items: [
       { text: 'In history', title: true },
-      ...['Keep', 'Do Not Keep', 'Lock (Never Delete)'].map(text => ({ text, checked: keep.value === text, press: () => { keep.value = text } })),
+      ...[
+        { text: 'Keep', hint: tr('The run follows the common rules of the history: in time, its limit or the usual cleanup removes it.', 'Запуск живёт по общим правилам истории: со временем его удалит лимит или обычная очистка.') },
+        { text: 'Do Not Keep', hint: tr('Takes the run out of the history at once: as soon as you switch to another run, its files are deleted from the disk.', 'Сразу убирает запуск из истории: как только вы переключитесь на другой запуск, его файлы удалятся с диска.') },
+        { text: 'Lock (Never Delete)', hint: tr('Keeps the run for good: neither the limit of the history nor its usual cleanup removes it.', 'Оставляет запуск навсегда: его не удалит ни лимит истории, ни обычная очистка.') },
+      ].map(({ text, hint }) => ({ text, hint, checked: keep.value === text, press: () => { keep.value = text } })),
       'separator',
       { icon: 'export', text: 'Export Replay…', disabled: isRunning.value },
       { icon: 'import', text: 'Import Replay…' },
@@ -336,7 +340,6 @@ const menus = computed<Record<string, { x: number, y: number, width: number, ite
       'separator',
       { icon: 'up', text: 'Previous Failed Test', shortcut: 'Ctrl+Alt+Up', disabled: true },
       { icon: 'down', text: 'Next Failed Test', shortcut: 'Ctrl+Alt+Down', disabled: !failed.value, press: () => select(`test:${run.value.statuses.indexOf('failed')}`) },
-      { icon: 'export', text: 'Export Test Results…' },
       'separator',
       {
         icon: 'settings',
@@ -356,7 +359,6 @@ const menus = computed<Record<string, { x: number, y: number, width: number, ite
           ],
         },
       },
-      { text: 'Modify Run Configuration…' },
     ],
   },
 }))

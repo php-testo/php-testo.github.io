@@ -10,9 +10,11 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use Testo\Assert;
+use Testo\Filter\Group;
 use Testo\Test;
 use Tests\Support\Shop;
 
+#[Group('db')]
 final class CartTest
 {
     #[Test]
@@ -84,11 +86,13 @@ namespace Tests\Unit;
 use App\Order\RetryPolicy;
 use Testo\Assert;
 use Testo\Expect;
+use Testo\Filter\Group;
 use Testo\Retry;
 use Testo\Test;
 use Tests\Support\FakeClock;
 use Tests\Support\Rates;
 
+#[Group('network')]
 final class RetryTest
 {
     #[Test]
@@ -129,10 +133,12 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use Testo\Assert;
+use Testo\Filter\Group;
 use Testo\Skip;
 use Testo\Test;
 use Tests\Support\Rates;
 
+#[Group('network')]
 final class RatesTest
 {
     #[Test]

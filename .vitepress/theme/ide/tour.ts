@@ -11,6 +11,8 @@ export interface TourScene {
   line?: number
   /** Turns on the marks of the mutants in the editor, should the reader have turned them off. */
   mutantMarks?: true
+  /** Opens the dialog of the run configuration, scrolled to the section. */
+  config?: 'filter' | 'reports' | 'share'
 }
 
 export interface TourStep {
@@ -22,6 +24,8 @@ export interface TourStep {
   ways?: { icon: string | string[], label?: string, text: string }[]
   /** HTML, after the ways. */
   after?: string
+  /** Shows the buttons of the plugin's marketplaces under the text. */
+  plugins?: true
   /** What the reader may try on this step. HTML. */
   task?: string
   /** Names in `data-tour` of what the step is about, apart by spaces and each lit on its own; without one it is the whole IDE. */
@@ -349,13 +353,13 @@ export const stepsOf = (tr: (en: string, ru: string) => string, link: DocLink): 
   },
   {
     id: 'replay',
-    title: tr('The run on the screen', 'Запуск на экране'),
+    title: tr('The current run', 'Текущий запуск'),
     text: tr(
       'The button next to the history is about the run you are looking at. Its icon tells the mode it ran in, and its menu decides what becomes of it:',
       'Кнопка рядом с историей относится к запуску, который вы сейчас смотрите. Её иконка показывает, в каком режиме он запускался, а меню решает его судьбу:',
     ),
     ways: [
-      { icon: 'pin', text: tr('<b>Lock (Never Delete)</b> keeps the run for good: neither the limit of the history nor its usual cleanup removes it. <b>Keep</b> leaves it to the common rules, and <b>Do Not Keep</b> deletes it at the next cleanup.', '<b>Lock (Never Delete)</b> оставляет запуск навсегда: его не удалит ни лимит истории, ни обычная очистка. <b>Keep</b> оставляет его на общих правилах, а <b>Do Not Keep</b> удаляет при ближайшей очистке.') },
+      { icon: 'pin', text: tr('<b>Keep</b>, <b>Do Not Keep</b> and <b>Lock (Never Delete)</b> decide how long the run stays in the history. Hover over an item to see what it does.', '<b>Keep</b>, <b>Do Not Keep</b> и <b>Lock (Never Delete)</b> решают, сколько запуск пробудет в истории. Наведите курсор на пункт, чтобы узнать, что он делает.') },
       { icon: 'export', text: tr('<b>Export Replay…</b> saves the run to one file, with its output and reports.', '<b>Export Replay…</b> сохраняет запуск в один файл вместе с выводом и отчётами.') },
       { icon: 'import', text: tr('<b>Import Replay…</b> opens such a file, for example one a colleague sent you. The run looks the same as in their IDE and is locked in your history at once.', '<b>Import Replay…</b> открывает такой файл, например присланный коллегой. Запуск выглядит так же, как в его IDE, и сразу закрепляется в вашей истории.') },
       { icon: 'folder', text: tr('<b>Show in Explorer</b> opens the folder of the run with its files and reports.', '<b>Show in Explorer</b> открывает папку запуска с его файлами и отчётами.') },
@@ -367,12 +371,58 @@ export const stepsOf = (tr: (en: string, ru: string) => string, link: DocLink): 
     scene: { run: true },
   },
   {
+    id: 'config-open',
+    title: tr('Run settings', 'Настройки запуска'),
+    task: tr('Choose <b>Edit…</b>', 'Выберите <b>Edit…</b>'),
+    target: 'config-more config-menu',
+    point: 'config-edit',
+    scene: {},
+    next: tr('Open the settings', 'Открыть настройки'),
+  },
+  {
+    id: 'config',
+    title: tr('The run configuration', 'Конфигурация запуска'),
+    text: tr(
+      'The filter picks the tests by their types, by suites, and by the groups of the <code>#[Group]</code> attributes, and it can leave groups out as well. Each field becomes an argument of the Testo command line, and the note under it names that argument.',
+      'Фильтр выбирает тесты по типам, по наборам и по группам из атрибутов <code>#[Group]</code>, а ненужные группы может исключить. Каждое поле становится аргументом командной строки Testo, и подпись под полем называет этот аргумент.',
+    ),
+    target: 'config',
+    point: 'config-filter',
+    scene: { config: 'filter' },
+  },
+  {
+    id: 'config-reports',
+    title: tr('Reports, coverage and mutations', 'Отчёты, покрытие и мутации'),
+    ways: [
+      { icon: 'report', text: tr('<b>Reports</b>: the HTML and JUnit reports stay in the run history along with the run.', '<b>Reports</b>: отчёты HTML и JUnit хранятся в истории вместе с запуском.') },
+      { icon: 'coverage', text: tr('<b>Coverage</b>: the <b>auto</b> level collects branches by itself when Xdebug and Cobertura or Clover are on. The additional options go to coverage runs only and by default keep the benchmarks out.', '<b>Coverage</b>: уровень <b>auto</b> сам собирает ветки, если включены Xdebug и Cobertura или Clover. Дополнительные аргументы идут только в запуски с покрытием и по умолчанию не пускают туда бенчмарки.') },
+      { icon: 'mutation', text: tr('<b>Mutation Testing</b>: Infection mutates the files the run covers, the lines changed in git, or everything <code>infection.json5</code> names.', '<b>Mutation Testing</b>: Infection мутирует файлы, покрытые запуском, строки, изменённые в git, или всё, что указано в <code>infection.json5</code>.') },
+    ],
+    after: tr('The button at the bottom starts the configuration in its mode: <b>Run</b>, <b>Cover</b> or <b>Mutate</b>.', 'Кнопка внизу запускает конфигурацию в её режиме: <b>Run</b>, <b>Cover</b> или <b>Mutate</b>.'),
+    target: 'config',
+    scene: { config: 'reports' },
+  },
+  {
+    id: 'config-share',
+    title: tr('The configuration in git', 'Конфигурация в git'),
+    text: tr(
+      'Check <b>Store as project file</b>, and the configuration becomes a file of the project. Commit it, and everyone who opens the project finds it among their runs right away. The file goes to the <code>.run</code> folder, and [[icon:settings]] picks another one.',
+      'Отметьте <b>Store as project file</b>, и конфигурация станет файлом проекта. Закоммитьте его, и у всех, кто откроет проект, она сразу появится среди запусков. Файл ложится в папку <code>.run</code>, а [[icon:settings]] позволяет выбрать другую.',
+    ),
+    task: tr('Check the box and close the window: the file shows up in the project tree.', 'Отметьте галочку и закройте окно: файл появится в дереве проекта.'),
+    target: 'config',
+    point: 'config-share',
+    scene: { config: 'share' },
+  },
+  {
     id: 'end',
     title: tr('That is it', 'На этом всё'),
     text: tr(
-      `You have seen what Testo adds to the IDE: the statuses and channels, the history, the reports, coverage, and mutation testing. Everything else about it is on the ${link('plugin page', 'guide/ide-plugin')}.`,
-      `Вы посмотрели, что Testo добавляет в IDE: статусы и каналы, историю, отчёты, покрытие и мутационное тестирование. Всё остальное о нём есть на ${link('странице плагина', 'guide/ide-plugin')}.`,
+      `The tour has shown the main features of the Testo plugin, but far from all of them. Install it and try it on your own tests, and look for the details on the ${link('plugin page', 'guide/ide-plugin')}.`,
+      `Тур показал основные возможности плагина Testo, но далеко не все. Установите его и попробуйте на своих тестах, а подробности ищите на ${link('странице о плагине', 'guide/ide-plugin')}.`,
     ),
+    plugins: true,
+    wide: true,
     task: tr(
       'The IDE stays open for you. Hover over any button to read what it does, and click whatever you like. The buttons at the top start the tour over or take you to the page about the plugin.',
       'Окно IDE остаётся в вашем распоряжении. Наведите курсор на любую кнопку, чтобы прочитать, что она делает, и нажимайте на что хотите. Кнопки вверху запустят тур заново или вернут вас на страницу о плагине.',

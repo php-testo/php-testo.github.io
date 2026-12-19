@@ -9,6 +9,8 @@ export interface IdeMenuItem {
   disabled?: boolean
   /** Choosing it leaves the menu open, for checks that go together. */
   keep?: boolean
+  /** What the item does, in the language of the page; shown under the cursor with the item's text as its title. */
+  hint?: string
   /** Names the items under it and cannot be chosen. */
   title?: boolean
   submenu?: { width: number, items: IdeMenuEntry[] }
@@ -112,6 +114,7 @@ const submenu = computed(() => {
         :height="row"
         :on="open?.index === i"
         :disabled="item.disabled"
+        :hint="item.hint ? { title: item.text, text: item.hint } : undefined"
         :aria-pressed="item.checked"
         :aria-haspopup="item.submenu && 'menu'"
         :data-tour="item.tour"

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useData } from 'vitepress'
+import JetBrainsPlugin from '../JetBrainsPlugin.vue'
+import OpenIdePlugin from '../OpenIdePlugin.vue'
 import IdeButton from './IdeButton.vue'
 import TourText from './TourText.vue'
 import type { TourStep } from './tour'
@@ -118,13 +120,16 @@ const frameOf = (box: Box) => ({ x: `${box.left}px`, y: `${box.top}px`, width: `
 </script>
 
 <template>
-  <svg class="tour-shade" :class="{ 'is-calling': step.apart }" aria-hidden="true">
+  <svg class="tour-shade" aria-hidden="true">
     <mask id="tour-holes">
       <rect width="100%" height="100%" fill="white" />
       <rect v-for="(box, i) in lit" :key="i" class="tour-hole" :style="frameOf(box)" rx="7" fill="black" />
       <rect v-for="(box, i) in popups" :key="`popup ${i}`" :style="frameOf(box)" rx="8" fill="black" />
     </mask>
     <rect class="tour-dim" width="100%" height="100%" mask="url(#tour-holes)" />
+  </svg>
+  <!-- Over the menus and dialogs, which lie over the shade: a ring around a part of one would go under it. -->
+  <svg class="tour-shade tour-rings" :class="{ 'is-calling': step.apart }" aria-hidden="true">
     <rect v-for="(box, i) in lit" :key="i" class="tour-hole tour-ring" :style="frameOf(box)" rx="7" />
     <rect v-for="(box, i) in pointed" :key="`point ${i}`" class="tour-hole tour-ring tour-point" :style="frameOf(box)" rx="6" />
   </svg>
@@ -156,10 +161,15 @@ const frameOf = (box: Box) => ({ x: `${box.left}px`, y: `${box.top}px`, width: `
         </li>
       </ul>
       <p v-if="step.after"><TourText :html="step.after" /></p>
+      <div v-if="step.plugins" class="tour-plugins">
+        <JetBrainsPlugin />
+        <OpenIdePlugin />
+      </div>
       <p v-if="step.task" class="tour-task"><TourText :html="step.task" /></p>
     </div>
     <footer>
       <template v-if="last">
+        <button type="button" @click="emit('back')">{{ tr('Back', 'Назад') }}</button>
         <button type="button" @click="emit('restart')">{{ tr('Start over', 'Пройти ещё раз') }}</button>
         <button type="button" class="is-main" @click="emit('explore')">{{ tr('Look around', 'Осмотреться') }}</button>
       </template>

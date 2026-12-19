@@ -29,7 +29,7 @@ const props = withDefaults(defineProps<{
   minWidth?: number
   /** Accessible name of the picture. */
   label: string
-  /** Shows no hints: an open menu would end up under them. */
+  /** Shows no hints but those of the open menu's own items: the rest would end up over the menu. */
   quiet?: boolean
   /** A toolbar alone, too low for its menus: they open over the text under the picture. */
   strip?: boolean
@@ -40,11 +40,13 @@ const GAP = 6
 const root = ref<HTMLElement>()
 const tip = ref<HTMLElement>()
 const hint = ref<IdeHint | null>(null)
+const ofMenu = ref(false)
 const position = ref({ left: '0px', top: '0px' })
 
 provide(ideHintsKey, {
   async show(target, value, clientX) {
-    if (props.quiet) return
+    ofMenu.value = !!target.closest('[data-menu]')
+    if (props.quiet && !ofMenu.value) return
     hint.value = value
     await nextTick()
     if (!root.value || !tip.value) return
@@ -79,7 +81,7 @@ provide(ideHintsKey, {
         <slot />
       </svg>
     </div>
-    <div v-if="hint && !quiet" ref="tip" class="ide-tip" :style="position" role="tooltip">
+    <div v-if="hint && (!quiet || ofMenu)" ref="tip" class="ide-tip" :style="position" role="tooltip">
       <table v-if="hint.rows" class="ide-tip-table">
         <tbody>
           <tr v-for="row in hint.rows" :key="row.label" :class="{ 'is-bold': row.bold }">

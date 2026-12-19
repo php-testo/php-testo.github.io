@@ -9,6 +9,7 @@ import IdeMutations from './IdeMutations.vue'
 import IdeReports from './IdeReports.vue'
 import IdeRun from './IdeRun.vue'
 import IdeSpinner from './IdeSpinner.vue'
+import TourConfig from './TourConfig.vue'
 import TourGuide from './TourGuide.vue'
 import { highlightLog, highlightPhp, highlightSql } from './code'
 import type { Message, Status } from './run'
@@ -32,7 +33,7 @@ type Report = 'html' | 'infection'
 
 // --- the project
 
-const FILES = [
+const BASE_FILES = [
   { depth: 0, icon: 'folder', name: 'shop', open: true },
   { depth: 1, icon: 'folder', name: 'app', open: true },
   { depth: 2, icon: 'folder', name: 'src', open: false },
@@ -47,7 +48,13 @@ const FILES = [
   { depth: 1, name: 'infection.json5' },
   { depth: 1, icon: 'testo-file', name: 'testo.php' },
 ]
-const CONFIG = FILES.length - 1
+
+/** The run configuration, once stored as a project file: the IDE writes it to a folder of the project, `.run` unless told otherwise, where git picks it up. */
+const storedConfig = ref(false)
+const configFolder = ref('.run')
+const FILES = computed(() => storedConfig.value
+  ? [BASE_FILES[0], { depth: 1, icon: 'folder', name: configFolder.value, open: true }, { depth: 2, icon: 'testo', name: 'testo.php.run.xml' }, ...BASE_FILES.slice(1)]
+  : BASE_FILES)
 
 const CODE = highlightPhp(String.raw`<?php
 
@@ -56,6 +63,7 @@ declare(strict_types=1);
 use Testo\Application\Config\ApplicationConfig;
 use Testo\Application\Config\SuiteConfig;
 
+// The Testo configuration: where the sources are and which suites hold the tests.
 return new ApplicationConfig(
     src: ['app/src'],
     suites: [
@@ -66,7 +74,7 @@ return new ApplicationConfig(
     ],
 );`)
 /** The lines the IDE puts a run icon next to. */
-const RUNNABLE = [1, 8, 11]
+const RUNNABLE = [1, 9, 12]
 
 /** The items of the context menu around the one that matters: blurred, they only make it look like a menu of the IDE. */
 const MENU = {
@@ -76,8 +84,8 @@ const MENU = {
 }
 const contextMenu = ref(false)
 
-function openContextMenu(event: MouseEvent, file: number) {
-  if (file !== CONFIG) return
+function openContextMenu(event: MouseEvent, file: string) {
+  if (file !== 'testo.php') return
   event.preventDefault()
   contextMenu.value = true
 }
@@ -253,7 +261,34 @@ function showHits(event: MouseEvent, file: string, line: number) {
 
 // A click anywhere else closes the list, as with every popup of the IDE.
 function closePopup(event: Event) {
-  if (!(event.target as Element).closest?.('.tour-popup, .tour-inlay, .tour-mark, .tour-covered')) popup.value = null
+  const target = event.target as Element
+  if (!target.closest?.('.tour-popup, .tour-inlay, .tour-mark, .tour-covered')) popup.value = null
+  if (!target.closest?.('.tour-more, .tour-more-button')) moreMenu.value = false
+}
+
+// --- the run configuration: the ⋮ menu of the run widget and the dialog it opens
+
+const moreMenu = ref(false)
+const moreLeft = ref(0)
+
+// Under the button, its right edge on the right edge of the button, as the IDE puts it.
+function openMore(open = !moreMenu.value) {
+  moreLeft.value = document.querySelector('.tour-more-button')!.getBoundingClientRect().right - 250
+  moreMenu.value = open
+}
+const configOpen = ref(false)
+/** The kind of the last run, which the dialog edits. */
+const lastKind = ref<Kind>('run')
+
+function openConfig() {
+  moreMenu.value = false
+  configOpen.value = true
+  complete('config-open')
+}
+
+function launchFromConfig(kind: Kind) {
+  configOpen.value = false
+  launch(kind)
 }
 
 const indentOf = (line: Source['lines'][number]) => line.map(([text]) => text).join('').match(/^ */)![0]
@@ -349,6 +384,7 @@ function applyReports() {
 
 function launch(kind: Kind) {
   contextMenu.value = false
+  moreMenu.value = false
   showRun.value = true
   if (launched.value) run.value!.start(kind)
   else launched.value = kind
@@ -382,6 +418,7 @@ function goTo(to: number) {
   index.value = to
   const { scene, id } = step.value
   contextMenu.value = id === 'launch'
+  configOpen.value = !!scene.config
   showRun.value = !!scene.run
   // A run the reader has stopped leaves no coverage to wait for.
   if (scene.right && !testing.value) coverageLoaded.value = true
@@ -396,6 +433,7 @@ function goTo(to: number) {
   if (scene.mutantMarks) mutations.value?.showMarks()
   // The address names the step, so that a reload comes back to it.
   history.replaceState(history.state, '', to ? `#${id}` : location.pathname)
+  openMore(id === 'config-open')
   openStepMenu()
 }
 
@@ -425,6 +463,7 @@ function restore() {
   else if (after('launch')) launch('run')
   // A launch opens the Run panel, which a step about a report keeps closed.
   showRun.value = !!step.value.scene.run
+  openMore(step.value.id === 'config-open')
 }
 
 /** Goes on from a step that asked for what has just been done. */
@@ -435,6 +474,7 @@ function next() {
     case 'launch': return launch('run')
     case 'modes': return launch('coverage')
     case 'mutation': return reports.value!.mutate()
+    case 'config-open': return openConfig()
     default: goTo(index.value + 1)
   }
 }
@@ -454,6 +494,7 @@ function launchKeeping(kind: Kind) {
 
 function onStart(kind: Kind) {
   testing.value = true
+  lastKind.value = kind
   if (keeping) return keeping = false
   covered.value = kind === 'coverage' || kind === 'mutation'
   coverageLoaded.value = false
@@ -595,7 +636,9 @@ onBeforeUnmount(() => {
           <IdeIcon name="debug" tint="var(--ide-run)" :x="8" :y="8" />
         </button>
       </div>
-      <IdeIcon name="more" :x="8" :y="8" />
+      <button type="button" class="tour-more-button" :class="{ 'is-on': moreMenu }" title="More Actions" data-tour="config-more" @click="openMore()">
+        <IdeIcon name="more" :x="8" :y="8" />
+      </button>
       <i class="tour-box" />
       <i class="tour-box" />
       <i class="tour-box" />
@@ -618,11 +661,11 @@ onBeforeUnmount(() => {
       <div class="tour-title">Project</div>
       <ul>
         <li
-          v-for="(file, i) in FILES"
+          v-for="file in FILES"
           :key="file.name"
-          :class="{ 'is-on': i === CONFIG }"
+          :class="{ 'is-on': file.name === 'testo.php' }"
           :style="{ paddingLeft: `${4 + file.depth * 18}px` }"
-          @contextmenu="openContextMenu($event, i)"
+          @contextmenu="openContextMenu($event, file.name)"
           @dblclick="file.name in UNIT && openTab(testFile(file.name))"
         >
           <IdeIcon v-if="file.open !== undefined" :name="file.open ? 'chevron-down' : 'chevron-right'" :x="8" :y="8" />
@@ -857,6 +900,17 @@ onBeforeUnmount(() => {
         </div>
       </template>
     </div>
+
+    <div v-if="moreMenu" class="tour-more" :style="{ left: `${moreLeft}px` }" data-tour="config-menu">
+      <button type="button" @click="launch('coverage')"><IdeIcon name="run-coverage" :x="8" :y="8" />Run 'testo.php' with Coverage</button>
+      <button type="button" @click="launch('mutation')"><IdeIcon name="mutation-run" :x="8" :y="8" />Run 'testo.php' with Mutation</button>
+      <div class="tour-more-title">Configuration</div>
+      <button type="button" data-tour="config-edit" @click="openConfig"><i class="tour-popup-gap" />Edit…</button>
+      <button type="button" disabled><i class="tour-popup-gap" />Save Configuration</button>
+      <button type="button" disabled><i class="tour-popup-gap" />Delete</button>
+    </div>
+
+    <TourConfig v-if="configOpen" v-model:stored="storedConfig" v-model:folder="configFolder" :kind="lastKind" :at="step.scene.config" @close="configOpen = false" @launch="launchFromConfig" />
 
     <TourGuide v-if="!exploring" :step="step" :index="index" :total="steps.length" :waiting="waiting" @next="next" @back="goTo(index - 1)" @restart="restart" @explore="exploring = true" @close="exploring = true" />
 
