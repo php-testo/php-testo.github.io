@@ -26,6 +26,8 @@ export interface Database {
   date: string
   machine: { cpu: string, cores: number, os: string, runner: string | null, php: string }
   baseline: Record<string, { time: number, memory: number, runs: number }>
+  /** PDO on SQLite in memory timed on this runner, keyed by scenario. Absent from runs measured without it. */
+  reference?: Record<string, { time: number, runs: number }>
   results: Record<string, Record<string, Measurement>>
 }
 

@@ -30,7 +30,7 @@ Each scenario is scored like this:
 <p class="formula">parrots = 1000 × T<sub>ref</sub> / (T<sub>ref</sub> + overhead)</p>
 
 - **overhead** is T<sub>ORM</sub> − T<sub>PDO</sub>, the time the ORM adds to hand-written PDO on this database.
-- **T<sub>ref</sub>** is the time of PDO in the same scenario on the fastest database of the run, SQLite in memory: PDO on an almost instant database.
+- **T<sub>ref</sub>** is the time of PDO in the same scenario on SQLite in memory, an almost instant database, measured on the same machine as the overhead. Each database runs on its own runner, and the runners differ in speed: with both times from one machine, its speed cancels out.
 
 Plain PDO has no overhead, so it scores 1000. An ORM whose overhead is three times T<sub>ref</sub> would be four times slower than PDO on an instant database, and scores 250. The latency of the database is not in the formula, so the same overhead earns the same parrots on any database.
 
@@ -53,7 +53,7 @@ The overhead itself is still on the page: switch the tables to Overhead.
 - **Isolated processes.** Each ORM has its own Composer project, and [PHPBench](https://github.com/phpbench/phpbench) runs every iteration in a fresh process with OPcache on. The time shown is the mode of the iterations.
 - **Fair baseline.** PDO runs next to every ORM on the same runner; the baseline is the median of those runs, so one noisy run can't skew the results.
 - **Writes leave no trace.** Inserts, updates and deletes run in a transaction that is rolled back.
-- **GitHub-hosted runners.** Absolute times move between runner machines; compare parrots rather than microseconds across runs.
+- **GitHub-hosted runners.** Absolute times move between runner machines; compare parrots rather than microseconds across runs. Even parrots move by up to about 15% when a run lands on another processor model, because the PHP code of an ORM and the C code of PDO speed up differently on different processors. A smaller difference between two runs says more about the machine than about the ORM.
 
 The scenarios, the entity mappings and the exact settings are in the [repository](https://github.com/php-testo/benchmarks-orm#how-it-works). Spotted something unfair to one of the ORMs? [Open an issue](https://github.com/php-testo/benchmarks-orm/issues).
 :::

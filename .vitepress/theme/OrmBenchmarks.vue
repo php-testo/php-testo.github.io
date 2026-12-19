@@ -204,19 +204,22 @@ function overallRatio(r: Run, dbKey: string, contender: string): number | null {
 // The score of plain PDO.
 const PDO_SCORE = 1000
 
-// Per scenario, the fastest PDO of the run (SQLite in memory): PDO on an almost instant database. Measuring the
-// overhead against it keeps the database latency out of the score, so a slow database can't hide an ORM's cost.
-const referenceCache = new WeakMap<Run, Record<string, number>>()
-function reference(r: Run): Record<string, number> {
-  let ref = referenceCache.get(r)
-  if (!ref) {
-    ref = Object.fromEntries(r.scenarios.map(s => [s.id, Math.min(...r.databases.map(d => d.baseline[s.id].time))]))
-    referenceCache.set(r, ref)
+// Per scenario, PDO on SQLite in memory, an almost instant database, timed on the runner of `d`: the overhead is
+// measured against it, so neither the database latency nor the speed of the runner moves the score. Runs published
+// before the runners measured it fall back to the fastest PDO of the run, which comes from another runner.
+const fallbackCache = new WeakMap<Run, Record<string, number>>()
+function reference(r: Run, d: Database, scenario: string): number {
+  const own = d.reference?.[scenario]?.time
+  if (own) return own
+  let fallback = fallbackCache.get(r)
+  if (!fallback) {
+    fallback = Object.fromEntries(r.scenarios.map(s => [s.id, Math.min(...r.databases.map(x => x.baseline[s.id].time))]))
+    fallbackCache.set(r, fallback)
   }
-  return ref
+  return fallback[scenario]
 }
 function scenarioScore(r: Run, d: Database, contender: string, scenario: string): number {
-  const ref = reference(r)[scenario]
+  const ref = reference(r, d, scenario)
   const overhead = d.results[contender][scenario].time - d.baseline[scenario].time
   // An ORM faster than PDO by more than the reference itself would get a negative score; cap it at 10× PDO.
   return PDO_SCORE * ref / Math.max(ref + overhead, ref / 10)
