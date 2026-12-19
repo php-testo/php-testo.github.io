@@ -23,6 +23,7 @@
   --ide-frame: #d3d5db;
   --ide-passed: #59a869;
   --ide-failed: #db5860;
+  --ide-partial: #d9a343;
   --ide-run: #208a3c;
   --ide-progress: #3574f0;
   --ide-console-bg: #ffffff;
@@ -71,6 +72,7 @@
   --ide-frame: #43454a;
   --ide-passed: #499c54;
   --ide-failed: #c75450;
+  --ide-partial: #ba9752;
   --ide-run: #57965c;
   --ide-progress: #467ff2;
   --ide-console-bg: #1e1f22;

@@ -13,6 +13,8 @@ export interface IdeMenuItem {
   title?: boolean
   submenu?: { width: number, items: IdeMenuEntry[] }
   press?: () => void
+  /** Its name in `data-tour`, for the tour to point at it. */
+  tour?: string
 }
 
 export type IdeMenuEntry = IdeMenuItem | 'separator'
@@ -112,6 +114,7 @@ const submenu = computed(() => {
         :disabled="item.disabled"
         :aria-pressed="item.checked"
         :aria-haspopup="item.submenu && 'menu'"
+        :data-tour="item.tour"
         @mouseenter="enter(i)"
         @press="press(i)"
       >

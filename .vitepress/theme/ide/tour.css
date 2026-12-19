@@ -170,10 +170,40 @@ html:has(.tour) #context7-widget { display: none; }
 .tour-line > * { flex: none; }
 .tour-line > i { width: 38px; color: var(--ide-text-dim); font-style: normal; text-align: right; }
 
-.tour-line > button,
+.tour-line > button:not(.tour-inlay, .tour-covered),
 .tour-line > .tour-indent { width: 16px; margin: 0 12px 0 8px; }
 
+.tour-line > .tour-mark { width: 16px; height: 16px; margin: 0 12px 0 8px; }
+
+/* The coverage of a line, as a muted bar between the line numbers and the gutter icons. */
+.tour-covered { position: relative; width: 6px; height: 100%; margin: 0 -4px 0 4px; padding: 0; }
+/* Wider than the bar, so that it is easy to hit. */
+button.tour-covered::after { content: ''; position: absolute; inset: 0 -3px; }
+.tour-covered.is-covered { background: color-mix(in srgb, var(--ide-passed) 55%, transparent); }
+.tour-covered.is-missed { background: color-mix(in srgb, var(--ide-failed) 55%, transparent); }
+.tour-covered.is-partial { background: color-mix(in srgb, var(--ide-partial) 55%, transparent); }
+
+/* The notes of the IDE between the lines and after them: smaller, grey, and in the font of the interface. */
+.tour-inlay {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  gap: 4px;
+  color: var(--ide-text-dim);
+  font: 12px var(--vp-font-family-base);
+}
+
+.tour-line > .tour-inlay { margin-left: 12px; }
+.tour-inlay.is-link:hover span,
+.tour-inlay.is-link:hover { color: var(--ide-link); text-decoration: underline; }
+.tour-line.is-inlay { height: 20px; }
+
 .tour-line code { font: inherit; white-space: pre; }
+.tour-line.is-caret { background: var(--ide-row-hover); }
+/* The code an escaped mutant changed. */
+.tour-line .is-escaped { text-decoration: underline wavy var(--ide-failed); text-underline-offset: 3px; }
+.tour-line .is-comment { color: var(--ide-code-comment); font-style: italic; }
+.tour-line .is-function { color: var(--ide-code-function); }
 
 .tour-line .is-tag,
 .tour-line .is-keyword { color: var(--ide-code-keyword); }
@@ -181,12 +211,19 @@ html:has(.tour) #context7-widget { display: none; }
 .tour-line .is-string { color: var(--ide-code-string); }
 .tour-line .is-number { color: var(--ide-code-number); }
 
-.tour-right {
+.tour-side {
   grid-area: right;
+  display: flex;
+  flex-direction: column;
   width: 620px;
-  overflow: auto;
+  min-height: 0;
   border-left: 1px solid var(--ide-border);
 }
+
+.tour-right { flex: 1 1 0; min-height: 0; overflow: auto; }
+.tour-right.is-below { border-top: 1px solid var(--ide-border); }
+
+.tour-rule { flex: none; width: 20px; height: 0; margin: 0; border: 0; border-top: 1px solid var(--ide-border); }
 
 .tour-run {
   grid-area: run;
@@ -194,6 +231,21 @@ html:has(.tour) #context7-widget { display: none; }
   min-width: 0;
   border-top: 1px solid var(--ide-border);
 }
+
+/* Wider than the border it lies on, so that it is easy to catch. */
+.tour-run-edge {
+  position: absolute;
+  top: -4px;
+  right: 0;
+  left: 0;
+  z-index: 6;
+  height: 8px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.tour-run-edge:hover,
+.tour-run-edge:focus-visible { outline: none; background: linear-gradient(transparent 3px, var(--ide-accent) 3px, var(--ide-accent) 5px, transparent 5px); }
 
 .tour .ide { margin: 0; }
 .tour .ide-scroll { border: 0; border-radius: 0; }
@@ -244,13 +296,41 @@ html:has(.tour) #context7-widget { display: none; }
 .dark .tour-dim { fill: #00000066; }
 .tour-hole { transition: x .25s ease, y .25s ease, width .25s ease, height .25s ease; }
 .tour-ring { fill: none; stroke: var(--vp-c-brand-1); stroke-width: 2; }
-.is-calling .tour-ring { animation: tour-call 1.4s ease-in-out infinite; }
+.is-calling .tour-ring,
+.tour-point { animation: tour-call 1.4s ease-in-out infinite; }
 
 @keyframes tour-call {
   50% { stroke-width: 5; stroke-opacity: .45; }
 }
 
 .tour .ide-tip { z-index: 30; }
+
+.tour-popup {
+  position: fixed;
+  z-index: 25;
+  box-sizing: border-box;
+  padding: 0 6px 6px;
+  border: 1px solid var(--ide-popup-border);
+  border-radius: 8px;
+  background: var(--ide-popup-bg);
+}
+
+.tour-popup-title { padding: 8px 0; font-weight: 600; text-align: center; }
+.tour-popup-row { display: flex; align-items: center; gap: 2px; height: 26px; border-radius: 4px; }
+.tour-popup-row:hover { background: var(--ide-row-hover); }
+.tour-popup-row > button { display: flex; flex: none; align-items: center; height: 100%; padding: 0 5px; border-radius: 4px; }
+.tour-popup-row > button:first-child { flex: 1; gap: 6px; min-width: 0; white-space: pre; }
+.tour-popup-row > button:first-child span { overflow: hidden; text-overflow: ellipsis; }
+.tour-popup-row > button:not(:first-child):hover { background: var(--ide-hover); }
+.tour-popup-row > button:disabled { cursor: default; }
+.tour-popup-numbers { padding: 8px 5px; line-height: 20px; }
+.tour-popup-item { display: flex; align-items: center; gap: 6px; padding: 0 5px; }
+/* The place of an icon a menu item has none of: the texts of a menu start in one column. */
+.tour-popup-gap { flex: none; width: 16px; }
+.tour-popup-rule { margin: 4px 0; border: 0; border-top: 1px solid var(--ide-separator); }
+.tour-popup-list { max-height: 240px; overflow: auto; }
+.tour-popup-button { display: flex; align-items: center; gap: 6px; margin: 8px 0 0 4px; padding: 4px 10px; border: 1px solid var(--ide-popup-border); border-radius: 5px; }
+.tour-popup-button:hover { background: var(--ide-hover); }
 
 .tour-card {
   position: fixed;
@@ -269,6 +349,9 @@ html:has(.tour) #context7-widget { display: none; }
   visibility: hidden;
 }
 
+/* Wide enough for every status to take one line in both languages, and narrow enough to stand beside the counters at 1280 px. */
+.tour-card.is-wide { width: 630px; padding-inline: 14px; }
+.is-wide .tour-ways { column-gap: 7px; }
 .tour-card.is-placed { visibility: visible; transition: transform .25s ease; }
 
 .tour-card header {
@@ -291,7 +374,24 @@ html:has(.tour) #context7-widget { display: none; }
 
 .tour-card h1 { margin: 10px 0 4px; font-size: 17px; font-weight: 600; line-height: 1.35; }
 .tour-card p { margin: 0; }
+.tour-card p + p { margin-top: 8px; }
+
+/* The buttons in a column of their own, so that the texts start at one line. */
+.tour-ways {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 10px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tour-ways li { display: contents; }
+.tour-ways .ide-button { justify-self: start; top: 0; }
+.tour-group { display: flex; gap: 3px; }
 .tour-card b { font-weight: 600; }
+.tour-card a { color: var(--vp-c-brand-1); text-decoration: underline; text-underline-offset: 2px; }
+.tour-card a:hover { color: var(--vp-c-brand-2); }
 .tour-card code { font: 12.5px var(--vp-font-family-mono); }
 
 .tour-card .tour-task {
@@ -359,5 +459,6 @@ html:has(.tour) #context7-widget { display: none; }
   .tour-card.is-placed,
   .tour-progress i { transition: none; }
 
-  .is-calling .tour-ring { animation: none; }
+  .is-calling .tour-ring,
+  .tour-point { animation: none; }
 }

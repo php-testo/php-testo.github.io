@@ -27,10 +27,20 @@ const props = defineProps<{
   pending?: boolean
 }>()
 
-const emit = defineEmits<{ report: [], coverage: [], mutate: [], mutated: [], mutations: [], mutationReport: [] }>()
+const emit = defineEmits<{
+  report: []
+  coverage: []
+  /** The checked coverage reports, each time they change. */
+  reports: [cobertura: boolean, xml: boolean]
+  mutate: []
+  mutated: []
+  mutations: []
+  mutationReport: []
+}>()
 
-const checked = reactive(new Set(['Cobertura coverage', 'PHPUnit XML coverage']))
-const coverageItems = computed<IdeMenuEntry[]>(() => ['Cobertura coverage', 'PHPUnit XML coverage'].map(report => ({
+const checked = reactive(new Set(['Cobertura coverage', 'XML coverage']))
+watch(() => [checked.has('Cobertura coverage'), checked.has('XML coverage')] as const, ([cobertura, xml]) => emit('reports', cobertura, xml))
+const coverageItems = computed<IdeMenuEntry[]>(() => ['Cobertura coverage', 'XML coverage'].map(report => ({
   text: report,
   checked: checked.has(report),
   keep: true,
@@ -74,7 +84,7 @@ function mutate() {
   }, 100)
 }
 
-defineExpose({ mutate })
+defineExpose({ mutate, openMenu: () => { menu.value = 'coverage' } })
 
 const historyItems = computed<IdeMenuEntry[]>(() => [
   { text: 'Mutation Runs', title: true },

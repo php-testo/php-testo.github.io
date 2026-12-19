@@ -9,16 +9,17 @@ export const STATUSES: Record<Status, { width: number, en: string, ru: string }>
   flaky: { width: 68, en: 'The test passed, but not on the first attempt.', ru: 'Тест прошёл, но не с первой попытки.' },
   skipped: { width: 87, en: 'The test was not run.', ru: 'Тест не запускался.' },
   cancelled: { width: 96, en: 'The test was stopped before it finished.', ru: 'Тест остановили до завершения.' },
-  aborted: { width: 84, en: 'The test was broken by an interceptor, not by its own code.', ru: 'Тест сломался не сам: ошибка произошла в интерцепторе.' },
+  aborted: { width: 84, en: 'The test was broken not by its own code but by its infrastructure.', ru: 'Тест сломался не сам: ошибка произошла в его инфраструктуре.' },
 }
 
-export type Channel = 'Retry' | 'Log' | 'Query.sql' | 'Server.log' | 'Stdout' | 'Assert history'
+export type Channel = 'Retry' | 'Log' | 'Query.sql' | 'Server.log' | 'Http.log' | 'Stdout' | 'Assert history'
 
 export const CHANNELS: Record<Channel, { icon: string, tint?: string, width: number, en: string, ru: string }> = {
   'Retry': { icon: 'rerun', tint: '#c98a3d', width: 63, en: 'Why each failed attempt was repeated.', ru: 'Почему понадобилась каждая новая попытка.' },
   'Log': { icon: 'console', tint: '#7a8fd6', width: 55, en: 'What the test wrote to the log.', ru: 'Записи, которые тест оставил в журнале.' },
   'Query.sql': { icon: 'sql', width: 94, en: 'The queries the test sent to the database. A logger writes them to a channel of its own, and the extension in its name turns on the highlighting.', ru: 'Запросы, которые тест отправил в базу. Логгер пишет их в отдельный канал, а расширение в его имени включает подсветку.' },
   'Server.log': { icon: 'console', tint: '#5fa36a', width: 96, en: 'The log of the server the test works with. The IDE highlights it because the name of the channel ends with .log.', ru: 'Журнал сервера, с которым работает тест. IDE подсвечивает его, потому что имя канала заканчивается на .log.' },
+  'Http.log': { icon: 'web', width: 82, en: 'The requests of the HTTP client the test works with. The IDE highlights them because the name of the channel ends with .log.', ru: 'Запросы HTTP-клиента, с которым работает тест. IDE подсвечивает их, потому что имя канала заканчивается на .log.' },
   'Stdout': { icon: 'console', tint: '#3fa39b', width: 72, en: 'What the test wrote to the output buffer, for example with echo or print.', ru: 'То, что тест вывел в буфер вывода, например через echo или print.' },
   'Assert history': { icon: 'assert', tint: '#a550a7', width: 116, en: 'Every assertion of the test, in order.', ru: 'Все проверки теста по порядку.' },
 }

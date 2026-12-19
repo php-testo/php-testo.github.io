@@ -1,20 +1,35 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useData } from 'vitepress'
 import IdeFrame, { type IdeHint } from './IdeFrame.vue'
 import IdeHit from './IdeHit.vue'
 import IdeIcon from './IdeIcon.vue'
 import IdeSpinner from './IdeSpinner.vue'
+import { hitsOf } from './coverage'
 import { DURATION, MUTANTS, MUTATORS, SCHEDULE, type MutantStatus as Status } from './mutants'
 import { playWhenVisible, useMenu } from './scene'
 
 const { lang } = useData()
 const tr = (en: string, ru: string) => lang.value === 'ru' ? ru : en
 
-/** The directory of the project the sources are in, with a slash at its end. */
-const props = withDefaults(defineProps<{ base?: string }>(), { base: '' })
+/**
+ * `base`: the directory of the project the sources are in, with a slash at its end.
+ * `live`: the run starts as soon as the panel is there, for Infection has just been started.
+ */
+const props = withDefaults(defineProps<{ base?: string, live?: boolean }>(), { base: '' })
 
-const emit = defineEmits<{ report: [] }>()
+const emit = defineEmits<{
+  report: []
+  /** Opens the source of a mutant in the editor, by its path under `src`. */
+  jump: [file: string, line: number]
+  /** Whether the editor marks the mutants, and the statuses it leaves unmarked. */
+  marks: [on: boolean, hidden: string[]]
+  /** Opens a test, named as `CartTest::addsItem`. */
+  test: [name: string]
+  runCovering: []
+  /** The mutants Infection has taken, by their index, with null for those still being checked. */
+  progress: [states: Map<number, Status | null>]
+}>()
 
 type Grouping = 'File' | 'Mutator' | 'Status'
 
@@ -33,7 +48,19 @@ const running = ref(false)
 // A mutant is announced when a thread takes it: those still in the queue are not in the tree.
 const announced = computed(() => MUTANTS.filter(m => SCHEDULE[m.index].startedAt <= elapsed.value))
 
-const statusOf = (index: number): Status | null => SCHEDULE[index].finishedAt <= elapsed.value ? MUTANTS[index].status : null
+/** Mutants checked again on their own: they are running until their time is up, and the rest keep their status. */
+const rechecking = reactive(new Set<number>())
+let rechecks: ReturnType<typeof setTimeout>[] = []
+
+function recheck(indexes: number[]) {
+  for (const index of indexes) {
+    rechecking.add(index)
+    rechecks.push(setTimeout(() => rechecking.delete(index), MUTANTS[index].ms))
+  }
+}
+
+const statusOf = (index: number): Status | null =>
+  !rechecking.has(index) && SCHEDULE[index].finishedAt <= elapsed.value ? MUTANTS[index].status : null
 
 const summary = computed(() => {
   const done = announced.value.filter(m => statusOf(m.index))
@@ -63,8 +90,13 @@ function start() {
 }
 
 const scene = ref<SVGGElement>()
-playWhenVisible(scene, start)
-onBeforeUnmount(stop)
+// A panel that shares its place with another one may never be visible enough to start by itself.
+if (props.live) onMounted(start)
+else playWhenVisible(scene, start)
+onBeforeUnmount(() => {
+  stop()
+  rechecks.forEach(clearTimeout)
+})
 
 const grouping = ref<Grouping>('File')
 const escapedOnly = ref(false)
@@ -133,13 +165,25 @@ function toggleMutator(mutator: string) {
   if (!hiddenMutators.delete(mutator)) hiddenMutators.add(mutator)
 }
 
-// Only the checks toggle: the picture has no editor to mark the mutants in.
+// The statuses the editor leaves unmarked. A picture on its own has no editor, and only the checks toggle there.
 const MARKED_STATUSES = ['Escaped', 'Timed out', 'Error', 'Syntax error', 'Not covered', 'Killed', 'Killed by static analysis', 'Skipped', 'Ignored']
 const unmarkedStatuses = reactive(new Set<string>())
 
 function toggleMarked(status: string) {
   if (!unmarkedStatuses.delete(status)) unmarkedStatuses.add(status)
 }
+
+watch([editorMarks, () => [...unmarkedStatuses]], ([on, hidden]) => emit('marks', on, hidden), { immediate: true })
+
+defineExpose({ showMarks: () => { editorMarks.value = true }, recheck })
+
+// Once per change, not per tick of the clock.
+watch(() => announced.value.map(m => `${m.index}:${statusOf(m.index)}`).join(), () =>
+  emit('progress', new Map(announced.value.map(m => [m.index, statusOf(m.index)]))), { immediate: true })
+
+/** The path of a file under `src`, as the editor knows it. */
+const sourceOf = (file: string) => file.replace(/^src\//, '')
+const jump = (mutant: typeof MUTANTS[number]) => emit('jump', sourceOf(mutant.file), mutant.line)
 
 // Only the checks toggle here too: the picture has neither the diff nor the output.
 const viewOptions = reactive({ 'Show Diff': false, 'Show Raw Output': false })
@@ -167,6 +211,7 @@ interface RowAction {
   disabled?: boolean
   /** Distance from the top of the menu. */
   y: number
+  press?: () => void
 }
 
 const ROW_MENU_WIDTH = 196
@@ -178,9 +223,15 @@ function openRowMenu(row: Row, event: MouseEvent) {
   const { mutant } = row
   const finished = mutant ? statusOf(mutant.index) !== null : true
   const items: Omit<RowAction, 'y'>[] = [
-    { icon: 'edit', text: 'Jump to Source', mnemonic: true, shortcut: 'F4', disabled: !mutant && grouping.value !== 'File' },
-    { icon: 'rerun-run', text: 'Rerun Mutants', mnemonic: true, disabled: running.value || !finished },
-    ...mutant ? [{ text: 'Tests', submenu: true }] : [],
+    { icon: 'edit', text: 'Jump to Source', mnemonic: true, shortcut: 'F4', disabled: !mutant && grouping.value !== 'File', press: () => mutant ? jump(mutant) : emit('jump', sourceOf(row.key), 1) },
+    {
+      icon: 'rerun-run',
+      text: 'Rerun Mutants',
+      mnemonic: true,
+      disabled: running.value || !finished,
+      press: () => recheck(mutant ? [mutant.index] : groups.value.get(row.key)!.map(m => m.index)),
+    },
+    ...mutant ? [{ text: 'Tests', submenu: true, press: () => openTests(mutant) }] : [],
     { icon: 'edit', text: 'Apply Mutation', disabled: !mutant },
     { text: 'Ignore This Statement', disabled: !mutant },
     { text: 'Copy Mutation ID', disabled: !mutant },
@@ -194,8 +245,50 @@ function openRowMenu(row: Row, event: MouseEvent) {
   const x = Math.min(event.clientX - svg.left, svg.width - ROW_MENU_WIDTH - 4)
   const y = event.clientY - svg.top
   rowMenu.value = { x, y: y + height > HEIGHT - 4 ? y - height : y, height, separator, actions }
+  testsMenu.value = null
   menu.value = 'row'
 }
+
+// --- the Tests submenu: the tests that killed the mutant, and those that cover its line
+
+const TESTS_MENU_WIDTH = 330
+const LABEL_ROW = 22
+const testsMenu = ref<{ x: number, y: number, width: number, height: number, entries: TestsEntry[] } | null>(null)
+type TestsEntry = { y: number } & ({ label: string } | { test: string } | { run: number } | { separator: true } | { none: true })
+
+function openTests(mutant: typeof MUTANTS[number]) {
+  const covered = statusOf(mutant.index) ? hitsOf(sourceOf(mutant.file), mutant.line).tests : []
+  // The first test to reach the line is the one that killed the mutant.
+  const killed = statusOf(mutant.index) === 'Killed' ? covered.slice(0, 1) : []
+  const entries: TestsEntry[] = []
+  let y = 6
+  const add = (entry: Omit<TestsEntry, 'y'>, height: number) => { entries.push({ ...entry, y } as TestsEntry); y += height }
+  if (!covered.length) add({ none: true }, MENU_ROW)
+  if (killed.length) add({ label: 'Killed By' }, LABEL_ROW)
+  killed.forEach(test => add({ test }, MENU_ROW))
+  if (covered.length) add({ label: 'Covered By' }, LABEL_ROW)
+  covered.forEach(test => add({ test }, MENU_ROW))
+  if (covered.length) add({ separator: true }, 9)
+  if (covered.length) add({ run: covered.length }, MENU_ROW)
+  const height = y + 6
+  const width = covered.length ? TESTS_MENU_WIDTH : 230
+  const menuOf = rowMenu.value!
+  const row = menuOf.actions.find(action => action.text === 'Tests')!
+  const svgWidth = scene.value!.ownerSVGElement!.getBoundingClientRect().width
+  // To the right of the menu, or to its left when the panel ends first. In a narrow panel neither side has the room,
+  // and the menu moves left to make it, as a menu by the edge of the screen does.
+  let x = menuOf.x + ROW_MENU_WIDTH - 2
+  if (x + width > svgWidth - 4) {
+    if (menuOf.x - width + 2 >= 4) x = menuOf.x - width + 2
+    else {
+      menuOf.x = Math.max(4, svgWidth - 4 - width - ROW_MENU_WIDTH + 2)
+      x = menuOf.x + ROW_MENU_WIDTH - 2
+    }
+  }
+  testsMenu.value = { x, y: Math.max(4, Math.min(menuOf.y + row.y - 6, HEIGHT - height - 4)), width, height, entries }
+}
+
+watch(menu, value => { if (value !== 'row') testsMenu.value = null })
 
 function groupBy(value: Grouping) {
   grouping.value = value
@@ -320,6 +413,7 @@ const hints = computed(() => ({
         :hint="row.mutant && mutantHint(row.mutant)"
         :on="selected === row.key"
         @press="press(row)"
+        @dblclick="row.mutant && jump(row.mutant)"
         @contextmenu.prevent="openRowMenu(row, $event)"
       >
         <template v-if="row.group">
@@ -334,7 +428,7 @@ const hints = computed(() => ({
         </template>
         <template v-else-if="row.mutant">
           <line class="ide-separator" x1="19.5" :y1="TREE_TOP + i * ROW" x2="19.5" :y2="TREE_TOP + (i + 1) * ROW" />
-          <IdeSpinner v-if="!statusOf(row.mutant.index) && running" :x="59" :y="TREE_TOP + i * ROW + 11" />
+          <IdeSpinner v-if="!statusOf(row.mutant.index) && (running || rechecking.has(row.mutant.index))" :x="59" :y="TREE_TOP + i * ROW + 11" />
           <g v-else class="ide-pop">
             <IdeIcon :name="STATUS_ICON[statusOf(row.mutant.index)!] ?? 'aborted'" :x="59" :y="TREE_TOP + i * ROW + 11" />
           </g>
@@ -457,13 +551,34 @@ const hints = computed(() => ({
           :width="ROW_MENU_WIDTH - 12"
           :height="MENU_ROW"
           :disabled="action.disabled"
-          @press="action.submenu || (menu = null)"
+          @press="action.submenu ? action.press?.() : (menu = null, action.press?.())"
+          @mouseenter="action.submenu && action.press?.()"
         >
           <IdeIcon v-if="action.icon" :name="action.icon" :x="21" :y="action.y + 12" />
           <text x="35" :y="action.y + 16.5"><tspan :class="{ 'ide-mnemonic': action.mnemonic }">{{ action.text[0] }}</tspan>{{ action.text.slice(1) }}</text>
           <text v-if="action.shortcut" class="ide-text-dim" :x="ROW_MENU_WIDTH - 16" :y="action.y + 16.5" text-anchor="end">{{ action.shortcut }}</text>
           <IdeIcon v-if="action.submenu" name="chevron-right" :x="ROW_MENU_WIDTH - 20" :y="action.y + 12" />
         </IdeHit>
+      </g>
+      <g v-if="menu === 'row' && testsMenu" data-menu :transform="`translate(${testsMenu.x} ${testsMenu.y})`" @contextmenu.prevent>
+        <rect class="ide-popup" :width="testsMenu.width" :height="testsMenu.height" rx="8" />
+        <template v-for="entry in testsMenu.entries" :key="entry.y">
+          <text v-if="'none' in entry" class="ide-text-dim" x="16" :y="entry.y + 16.5">No Tests Known for This Mutant</text>
+          <text v-else-if="'label' in entry" class="ide-text-dim ide-text-small" x="12" :y="entry.y + 15">{{ entry.label }}</text>
+          <line v-else-if="'separator' in entry" class="ide-separator" x1="12" :y1="entry.y + 4.5" :x2="testsMenu.width - 12" :y2="entry.y + 4.5" />
+          <IdeHit
+            v-else
+            class="ide-row"
+            :x="6"
+            :y="entry.y"
+            :width="testsMenu.width - 12"
+            :height="MENU_ROW"
+            @press="menu = null; 'test' in entry ? emit('test', entry.test) : emit('runCovering')"
+          >
+            <IdeIcon :name="'test' in entry ? 'function' : 'run'" :x="21" :y="entry.y + 12" />
+            <text x="35" :y="entry.y + 16.5">{{ 'test' in entry ? `Tests\\Unit\\${entry.test}` : `Run Covering Tests (${entry.run})` }}</text>
+          </IdeHit>
+        </template>
       </g>
     </g>
   </IdeFrame>

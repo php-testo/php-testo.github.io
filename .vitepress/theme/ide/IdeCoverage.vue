@@ -4,14 +4,28 @@ import { useData } from 'vitepress'
 import IdeFrame from './IdeFrame.vue'
 import IdeHit from './IdeHit.vue'
 import IdeIcon from './IdeIcon.vue'
-import { flatten, leaves, ROOT, sum, text, type Node, type Tally } from './coverage'
+import { fileOf, flatten, leaves, ROOT, sum, text, type Node, type Tally } from './coverage'
 import { playWhenVisible, useMenu } from './scene'
 
 const { lang } = useData()
 const tr = (en: string, ru: string) => lang.value === 'ru' ? ru : en
 
-/** `embedded`: no demonstration of its own, and the scores wait until `mutated` says that Infection is done. */
-const props = defineProps<{ embedded?: boolean, mutated?: boolean }>()
+/**
+ * `embedded`: no demonstration of its own, and the scores wait until `mutated` says that Infection is done.
+ * `opened`: the file of the editor, by its path under `src`.
+ */
+const props = withDefaults(defineProps<{
+  embedded?: boolean
+  mutated?: boolean
+  opened?: string
+  /** The reports the table is built from: the branches come from Cobertura, the tests of each file from coverage-xml. */
+  reports?: { cobertura: boolean, xml: boolean }
+}>(), { reports: () => ({ cobertura: true, xml: true }) })
+const emit = defineEmits<{
+  open: [file: string]
+  /** What the editor marks in the files of the table. */
+  view: [highlight: boolean, gutters: boolean]
+}>()
 
 const NODES = flatten(ROOT)
 
@@ -20,13 +34,21 @@ const TABLE_TOP = 87
 const HEIGHT = TABLE_TOP + NODES.length * ROW + 10
 
 type Column = 'Element' | 'Files' | 'Lines' | 'Branches' | 'Tests' | 'MSI'
-// Offsets from the right edge, where the columns are anchored; MSI pushes the others left by its width.
-const COLUMNS: { name: Column, x: number, width: number, arrow: number }[] = [
-  { name: 'Files', x: -326, width: 80, arrow: 47 },
-  { name: 'Lines', x: -246, width: 94, arrow: 49 },
-  { name: 'Branches', x: -152, width: 94, arrow: 74 },
-  { name: 'Tests', x: -58, width: 58, arrow: 50 },
+const ALL_COLUMNS: { name: Column, width: number, arrow: number }[] = [
+  { name: 'Files', width: 80, arrow: 47 },
+  { name: 'Lines', width: 94, arrow: 49 },
+  { name: 'Branches', width: 94, arrow: 74 },
+  { name: 'Tests', width: 58, arrow: 50 },
 ]
+// Offsets from the right edge, where the columns are anchored; MSI pushes the others left by its width.
+const COLUMNS = computed(() => {
+  const shown = ALL_COLUMNS.filter(({ name }) =>
+    (name !== 'Branches' || props.reports.cobertura) && (name !== 'Tests' || props.reports.xml))
+  return shown.map((column, i) => ({ ...column, x: shown.slice(i).reduce((x, c) => x - c.width, 0) }))
+})
+watch(COLUMNS, columns => {
+  if (!['Element', 'MSI', ...columns.map(c => c.name)].includes(sortedBy.value)) sortedBy.value = 'Element'
+})
 const MSI_WIDTH = 84
 
 // Files whose mutants have been checked. The prerendered page has them all.
@@ -51,7 +73,7 @@ function sortBy(column: Column) {
   sortedBy.value = column
 }
 
-const ratio = (tally?: Tally) => tally ? tally[0] / tally[1] : -1
+const ratio = (tally?: Tally) => tally?.[1] ? tally[0] / tally[1] : -1
 const valueOf = (node: Node) => ({
   Element: 0,
   Files: ratio(node.files),
@@ -129,6 +151,17 @@ const selectOpenedStock = ref(false)
 const selectOpened = ref(true)
 const highlight = ref(true)
 const gutters = ref(true)
+watch([highlight, gutters], ([highlight, gutters]) => emit('view', highlight, gutters), { immediate: true })
+
+function pick(node: Node) {
+  selected.value = node
+  if (navigate.value && !node.children) emit('open', fileOf(node.path))
+}
+
+watch(() => props.opened, file => {
+  const node = selectOpened.value && NODES.find(n => !n.children && fileOf(n.path) === file)
+  if (node) selected.value = node
+})
 
 const hints = computed(() => {
   const name = selected.value?.name
@@ -210,11 +243,12 @@ const hints = computed(() => {
         </IdeHit>
       </g>
       <svg x="100%" overflow="visible">
-        <IdeHit :x="-163" :y="40" :width="64" :height="18" :hint="hints.cobertura" passive>
+        <!-- Moved by the width of coverage-xml and its gap, when that one is there. -->
+        <IdeHit v-if="reports.cobertura" :transform="reports.xml ? undefined : 'translate(90)'" :x="-163" :y="40" :width="64" :height="18" :hint="hints.cobertura" passive>
           <rect class="ide-badge" x="-162.5" y="40.5" width="63" height="17" rx="5" />
           <text class="ide-text-small ide-text-dim" x="-131" y="53" text-anchor="middle">cobertura</text>
         </IdeHit>
-        <IdeHit :x="-93" :y="40" :width="84" :height="18" :hint="hints.coverageXml" passive>
+        <IdeHit v-if="reports.xml" :x="-93" :y="40" :width="84" :height="18" :hint="hints.coverageXml" passive>
           <rect class="ide-badge" x="-92.5" y="40.5" width="83" height="17" rx="5" />
           <text class="ide-text-small ide-text-dim" x="-51" y="53" text-anchor="middle">coverage-xml</text>
         </IdeHit>
@@ -231,8 +265,8 @@ const hints = computed(() => {
         :height="ROW"
         :radius="0"
         :on="selected === node"
-        @press="selected = node"
-        @dblclick="node.children && toggle(node)"
+        @press="pick(node)"
+        @dblclick="node.children ? toggle(node) : emit('open', fileOf(node.path))"
         @keydown.right.prevent="setOpen(node, true)"
         @keydown.left.prevent="setOpen(node, false)"
       >

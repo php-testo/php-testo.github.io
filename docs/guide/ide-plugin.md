@@ -77,7 +77,7 @@ The arrow next to the button lets you open the report in a tab of the IDE or in 
 
 Testo can write coverage as Clover, Cobertura, and `coverage-xml`. These formats are described on the page of the <plugin>Codecov</plugin> plugin. After a run with coverage the plugin loads them by itself: it fills the [Coverage](#coverage) panel and marks the covered lines in the editor. If you have closed the coverage, bring it back with the <IdeButton icon="coverage" menu>Coverage</IdeButton> button.
 
-The arrow next to the button lists the reports. Uncheck one, and the coverage table is rebuilt without it at once. For example, it loses the **Branches** column without **Cobertura**, and the **Tests** column without **PHPUnit XML**.
+The arrow next to the button lists the reports. Uncheck one, and the coverage table is rebuilt without it at once. For example, it loses the **Branches** column without **Cobertura**, and the **Tests** column without **XML coverage**.
 
 ## Coverage
 

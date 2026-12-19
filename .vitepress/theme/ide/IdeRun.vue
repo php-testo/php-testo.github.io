@@ -8,59 +8,23 @@ import IdeHit from './IdeHit.vue'
 import IdeIcon from './IdeIcon.vue'
 import IdeMenu, { type IdeMenuEntry } from './IdeMenu.vue'
 import IdeSpinner from './IdeSpinner.vue'
-import { assertions, assertionsIn, banner, broken, CAP_FAILURE, held, nameOf, totalOf, type Card, type Line, type Message, type Status, type Timings } from './run'
+import { assertions, assertionsIn, banner, broken, CAP_FAILURE, held, nameOf, totalOf, type Card, type Line, type Message, type Status } from './run'
 import { playWhenVisible, useMenu } from './scene'
+import { CASES, KIND_ICON, RUNS, summedOf, TESTS, titleOf, type Kind, type Run } from './history'
 
 const { lang } = useData()
 const tr = (en: string, ru: string) => lang.value === 'ru' ? ru : en
-
-type Kind = 'run' | 'debug' | 'coverage' | 'mutation'
 
 const props = defineProps<{
   /** Starts a run of this kind as soon as the panel is there, instead of waiting for the reader to scroll to it. */
   launch?: Kind
   /** The tree scrolls when it does not fit; without a height the panel is as high as its tree. */
   height?: number
+  /** More messages of a test, by its place in the run, after its own. */
+  extra?: Record<number, Message[]>
 }>()
 
 const emit = defineEmits<{ start: [kind: Kind], finish: [kind: Kind, complete: boolean], countersEnd: [x: number] }>()
-
-// [case, test, duration the tree shows, time it takes in the picture]
-const TESTS = ([
-  ['CartTest', 'addsItem', 12, 350],
-  ['CartTest', 'sumsPrices', 4, 300],
-  ['CartTest', 'rejectsEmptyCart', 3, 300],
-  ['DiscountTest', 'appliesPercent', 2, 350],
-  ['DiscountTest', 'capsAtFullPrice', 5, 450],
-  ['RetryTest', 'retriesOnError', 310, 1200],
-  ['RetryTest', 'stopsAfterLimit', 205, 500],
-  ['RetryTest', 'logsEachAttempt', 101, 450],
-  ['RatesTest', 'loadsRates', 0, 250],
-] as [string, string, number, number][]).map(([testCase, name, ms, shown], index) => ({ index, testCase, name, ms, shown }))
-const CASES = [...new Set(TESTS.map(t => t.testCase))]
-
-interface Run {
-  kind: Kind
-  time: string
-  timings: Timings
-  cancelled?: boolean
-  /** In the order of TESTS; a cancelled run has fewer. */
-  statuses: Status[]
-}
-
-const summedOf = (statuses: Status[]) => statuses.reduce((ms, _, i) => ms + TESTS[i].ms, 0) / 1000
-const timed = (startup: number, tests: number, post: number, statuses: Status[]) => ({ timings: { startup, tests, summed: summedOf(statuses), post }, statuses })
-
-const fill = (changes: Record<number, Status>) => TESTS.map(t => changes[t.index] ?? 'passed')
-
-// Newest first, as the history lists them; the first is the run the panel plays.
-const RUNS: Run[] = [
-  { kind: 'run', time: '13:44', ...timed(.11, .75, .05, fill({ 5: 'flaky', 8: 'skipped' })) },
-  { kind: 'mutation', time: '13:38', ...timed(.24, .76, .36, fill({ 8: 'skipped' })) },
-  { kind: 'run', time: '13:31', ...timed(.11, .72, .05, fill({ 4: 'failed', 8: 'skipped' })) },
-  { kind: 'coverage', time: '13:29', cancelled: true, ...timed(.13, .03, .02, ['passed', 'passed', 'passed']) },
-  { kind: 'run', time: '13:26', cancelled: true, ...timed(.11, .04, .16, ['passed', 'passed', 'passed', 'passed', 'failed']) },
-]
 
 const STARTUP = 600
 let end = STARTUP
@@ -168,7 +132,12 @@ if (props.launch) {
 }
 onBeforeUnmount(() => clearInterval(timer))
 
-defineExpose({ start, stop })
+defineExpose({
+  start,
+  stop,
+  openMenu: (name: 'rerun' | 'history' | 'replay') => { menu.value = name },
+  replay: (entry: Run) => replay(entry),
+})
 
 // A counter in charge replaces the two toggles instead of narrowing them further, as in the plugin.
 const only = ref<Status | null>(null)
@@ -265,8 +234,10 @@ const messagesOf = (index: number) =>
     : index === 5 && run.value.statuses[index] === 'passed' ? [assertions(held(200))]
     : MESSAGES[index]
 
+const allMessagesOf = (index: number) => [...messagesOf(index), ...props.extra?.[index] ?? []]
+
 const messages = computed(() => scope.value.flatMap(({ index, testCase, name }) =>
-  messagesOf(index).map(message => ({ ...message, title: nameOf(`${testCase}::${name}`) }))))
+  allMessagesOf(index).map(message => ({ ...message, title: nameOf(`${testCase}::${name}`) }))))
 
 const assertionCount = computed(() => assertionsIn(run.value.statuses.map((_, i) => messagesOf(i))))
 
@@ -297,7 +268,6 @@ const MODES: { kind: Kind, icon: string, tint?: string, text: string }[] = [
   { kind: 'coverage', icon: 'run-coverage', text: 'Rerun with Coverage' },
   { kind: 'mutation', icon: 'mutation-run', text: 'Rerun with Mutation' },
 ]
-const KIND_ICON: Record<Kind, string> = { run: 'kind-run', debug: 'debug', coverage: 'kind-coverage', mutation: 'mutation' }
 
 const retention = ref(10)
 const keep = ref('Keep')
@@ -318,24 +288,20 @@ const menus = computed<Record<string, { x: number, y: number, width: number, ite
     x: 6,
     y: 62,
     width: 192,
-    items: MODES.map(({ kind, icon, tint, text }) => ({ icon, tint, text, press: () => start(kind) })),
+    items: MODES.map(({ kind, icon, tint, text }) => ({ icon, tint, text, tour: `mode-${kind}`, press: () => start(kind) })),
   },
   history: {
     x: 240,
     y: 62,
     width: 352,
     items: [
-      ...RUNS.map(entry => {
-        const total = entry.statuses.length
-        const broken = entry.statuses.filter(s => s === 'failed').length
-        return {
-          icon: KIND_ICON[entry.kind],
-          tint: historyColor(entry),
-          bold: entry === (tab.value === 'replay' ? replayed.value : RUNS[0]),
-          text: `testo.php — 16.12.2026 ${entry.time}   ${total} total, ${broken ? `${broken} failed` : 'all passed'}`,
-          press: () => replay(entry),
-        }
-      }),
+      ...RUNS.map(entry => ({
+        icon: KIND_ICON[entry.kind],
+        tint: historyColor(entry),
+        bold: entry === (tab.value === 'replay' ? replayed.value : RUNS[0]),
+        text: titleOf(entry),
+        press: () => replay(entry),
+      })),
       'separator',
       {
         text: 'Run History Retention',
@@ -554,7 +520,7 @@ const hints = computed(() => ({
           <IdeIcon name="history" :x="251" :y="49" />
           <path class="ide-dropdown" d="M260 53v4h-4z" />
         </IdeHit>
-        <IdeHit :x="264" :y="38" :width="22" :height="22" :hint="hints.replay" :on="menu === 'replay'" data-menu data-tour="history" @press="toggleMenu('replay')">
+        <IdeHit :x="264" :y="38" :width="22" :height="22" :hint="hints.replay" :on="menu === 'replay'" data-menu data-tour="replay" @press="toggleMenu('replay')">
           <IdeIcon :name="KIND_ICON[run.kind]" :x="275" :y="49" />
           <path class="ide-dropdown" d="M284 53v4h-4z" />
         </IdeHit>
