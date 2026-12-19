@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useData } from 'vitepress'
 import { data as runs, type Database, type Run, type ScenarioGroup } from './orm-benchmarks.data'
-import HistoryChart from './HistoryChart.vue'
+import HistoryChart, { type HistoryChartData } from './HistoryChart.vue'
 import ParrotIcon from './ParrotIcon.vue'
 
 const { lang } = useData()
@@ -48,9 +48,9 @@ const TEXT = {
     memoryHint: 'Peak memory of the process loading all 10 000 posts.',
     history: 'History',
     historyTime: 'Overall score',
-    historyTimeHint: 'The overall score of every published run. Higher is better. Click a point to open the run.',
+    historyTimeHint: 'The overall score of every published run. Higher is better. Hover the chart to see the values of a run, click to open it. Click an ORM in the legend to hide its line.',
     historyMemory: 'Memory',
-    historyMemoryHint: 'Peak memory of the process loading all 10 000 posts, for every published run.',
+    historyMemoryHint: 'Peak memory of the process loading all 10 000 posts, for every published run. Hover the chart to see the values of a run, click to open it. Click an ORM in the legend to hide its line.',
     baseline: 'PDO baseline',
     expand: 'Expand',
     collapse: 'Close',
@@ -110,9 +110,9 @@ const TEXT = {
     memoryHint: 'Пик памяти процесса, загружающего все 10 000 постов.',
     history: 'История',
     historyTime: 'Итоговые попугаи',
-    historyTimeHint: 'Итоговые попугаи каждого опубликованного прогона. Чем больше, тем лучше. Клик по точке открывает прогон.',
+    historyTimeHint: 'Итоговые попугаи каждого опубликованного прогона. Чем больше, тем лучше. Наведите на график, чтобы увидеть значения прогона, кликните, чтобы его открыть. Клик по ORM в легенде скрывает её линию.',
     historyMemory: 'Память',
-    historyMemoryHint: 'Пик памяти процесса, загружающего все 10 000 постов, для каждого опубликованного прогона.',
+    historyMemoryHint: 'Пик памяти процесса, загружающего все 10 000 постов, для каждого опубликованного прогона. Наведите на график, чтобы увидеть значения прогона, кликните, чтобы его открыть. Клик по ORM в легенде скрывает её линию.',
     baseline: 'Базовый PDO',
     expand: 'Развернуть',
     collapse: 'Свернуть',
@@ -358,9 +358,13 @@ const versionChanges = computed(() => {
   return contenders.value.map(c => ({ ...c, was: before.has(c.id) && before.get(c.id) !== c.version ? before.get(c.id) : null }))
 })
 
-// The history charts: oldest run on the left, one line per ORM, PDO dashed if given. Points of the open run are larger.
+// The history charts: oldest run on the left, one line per ORM, PDO dashed if given.
 type Value = (r: Run, db: string, contender: string) => number | null
-function historyChart(value: Value, baseline: ((r: Run, db: string) => number | null) | null, format: (v: number) => string) {
+function historyChart(
+  value: Value,
+  baseline: ((r: Run, db: string) => number | null) | null,
+  format: (v: number) => string,
+): HistoryChartData | null {
   if (!db.value) return null
   const key = db.value.id
   const points = runs.map((r, i) => ({ i, r })).filter(p => p.r.databases.some(d => d.id === key)).reverse()
@@ -370,23 +374,10 @@ function historyChart(value: Value, baseline: ((r: Run, db: string) => number | 
     ...(baseline ? [{ id: 'pdo', label: 'PDO', color: 'var(--vp-c-text-3)', dashed: true, of: (r: Run) => baseline(r, key) }] : []),
     ...ids.map(id => ({ id, label: label(id), color: color(id), dashed: false, of: (r: Run) => value(r, key, id) })),
   ]
-  const values = points.flatMap(p => series.map(s => s.of(p.r)).filter((v): v is number => v !== null))
-  const lo = Math.min(...values) * 0.95
-  const hi = Math.max(...values) * 1.05
-  const W = 720, H = 240, L = 64, R = 12, T = 12, B = 36
-  const x = (n: number) => L + (n / (points.length - 1)) * (W - L - R)
-  const y = (v: number) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B)
   return {
-    W, H, L, R, T, B,
-    ticks: Array.from({ length: 5 }, (_, k) => lo + ((hi - lo) * k) / 4).map(v => ({ y: y(v), label: format(v) })),
-    columns: points.map((p, n) => ({ x: x(n), index: p.i, label: formatShortDate(p.r.date), active: p.i === index.value })),
-    lines: series.map(s => ({
-      ...s,
-      points: points
-        .map((p, n) => ({ x: x(n), v: s.of(p.r), index: p.i }))
-        .filter((p): p is { x: number, v: number, index: number } => p.v !== null)
-        .map(p => ({ ...p, y: y(p.v), text: `${s.label} · ${formatDate(runs[p.index].date)}: ${format(p.v)}` })),
-    })),
+    columns: points.map(p => ({ index: p.i, label: formatShortDate(p.r.date), date: formatDate(p.r.date) })),
+    lines: series.map(({ of, ...s }) => ({ ...s, values: points.map(p => of(p.r)) })),
+    format,
   }
 }
 const history = computed(() => ({
