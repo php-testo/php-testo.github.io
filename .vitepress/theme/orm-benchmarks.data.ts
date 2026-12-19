@@ -42,6 +42,20 @@ export interface Run {
   scenarios: { id: string, group: ScenarioGroup, label: string, revs: number, iterations: number }[]
   contenders: { id: string, label: string, short?: string, package: string, version: string }[]
   databases: Database[]
+  /** One call of each scenario on SQLite in memory under a CPU simulation. Absent from runs counted without it. */
+  tally?: {
+    version: string
+    machine: Database['machine']
+    baseline: Record<string, TallyCounts>
+    results: Record<string, Record<string, TallyCounts & { ratio: number }>>
+  }
+}
+
+/** Cycles are the instructions plus the estimated cost of the simulated cache misses; memory is in bytes. */
+export interface TallyCounts {
+  instructions: number
+  cycles: number
+  memory: number
 }
 
 declare const data: Run[]

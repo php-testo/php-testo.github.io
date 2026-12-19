@@ -51,6 +51,13 @@ const TEXT = {
     historyTimeHint: 'The overall score of every published run. Higher is better. Hover the chart to see the values of a run, click to open it. Click an ORM in the legend to hide its line.',
     historyMemory: 'Memory',
     historyMemoryHint: 'Peak memory of the process loading all 10 000 posts, for every published run. Hover the chart to see the values of a run, click to open it. Click an ORM in the legend to hide its line.',
+    tally: 'CPU work',
+    tallyHint: 'Every scenario counted once on SQLite in memory under a CPU simulation (Tally): the CPU cycles of the ORM relative to PDO, lower is better. The counts are the same on any machine, so they show how the work of an ORM changes from release to release. They are no score: the simulation leaves out branch prediction and counts ORM code several times cheaper against PDO than a real processor runs it.',
+    tallyRatio: '× PDO',
+    cycles: 'Cycles',
+    instructions: 'Instructions',
+    historyTally: 'CPU work',
+    historyTallyHint: 'Cycles relative to PDO, geometric mean across all scenarios, for every run counted with Tally. Lower is better. Hover the chart to see the values of a run, click to open it. Click an ORM in the legend to hide its line.',
     baseline: 'PDO baseline',
     expand: 'Expand',
     collapse: 'Close',
@@ -113,6 +120,13 @@ const TEXT = {
     historyTimeHint: 'Итоговые попугаи каждого опубликованного прогона. Чем больше, тем лучше. Наведите на график, чтобы увидеть значения прогона, кликните, чтобы его открыть. Клик по ORM в легенде скрывает её линию.',
     historyMemory: 'Память',
     historyMemoryHint: 'Пик памяти процесса, загружающего все 10 000 постов, для каждого опубликованного прогона. Наведите на график, чтобы увидеть значения прогона, кликните, чтобы его открыть. Клик по ORM в легенде скрывает её линию.',
+    tally: 'Работа процессора',
+    tallyHint: 'Каждый сценарий посчитан один раз на SQLite в памяти под симуляцией процессора (Tally): такты процессора у ORM относительно PDO, чем меньше, тем лучше. Числа одинаковы на любой машине, поэтому по ним видно, как меняется работа ORM от релиза к релизу. Попугаями они не служат: симуляция не учитывает предсказание переходов и считает код ORM относительно PDO в несколько раз дешевле, чем его выполняет настоящий процессор.',
+    tallyRatio: '× PDO',
+    cycles: 'Такты',
+    instructions: 'Инструкции',
+    historyTally: 'Работа процессора',
+    historyTallyHint: 'Такты относительно PDO, среднее геометрическое по всем сценариям, для каждого прогона, посчитанного в Tally. Чем меньше, тем лучше. Наведите на график, чтобы увидеть значения прогона, кликните, чтобы его открыть. Клик по ORM в легенде скрывает её линию.',
     baseline: 'Базовый PDO',
     expand: 'Развернуть',
     collapse: 'Свернуть',
@@ -304,6 +318,41 @@ watch(contenders, list => {
   list.some(c => c.id === across.value) || (across.value = list[0]?.id ?? '')
 }, { immediate: true })
 
+// Tally counts one call of each scenario on SQLite in memory, the same for every database tab.
+const tallyMode = ref<'ratio' | 'cycles'>('ratio')
+function tallyCell(scenario: string, contender: string) {
+  const tally = run.value!.tally!
+  const m = tally.results[contender][scenario]
+  const ratios = contenders.value.map(c => tally.results[c.id][scenario].ratio)
+  const best = Math.min(...ratios)
+  const worst = Math.max(...ratios)
+  const k = worst === best ? 0 : Math.log(m.ratio / best) / Math.log(worst / best)
+  return {
+    ...m,
+    best: m.ratio === best,
+    style: { background: `hsla(${Math.round(130 - 130 * k)}, 65%, 50%, 0.16)` },
+    lines: [
+      `${t.value.cycles}: ${formatCount(m.cycles)} · ${m.ratio.toFixed(2)}× PDO`,
+      `${t.value.instructions}: ${formatCount(m.instructions)}`,
+      `${t.value.peak}: ${formatBytes(m.memory)}`,
+    ],
+  }
+}
+function tallyOverall(r: Run, contender: string): number | null {
+  const results = r.tally?.results[contender]
+  return results ? geomean(r.scenarios.map(s => results[s.id].ratio)) : null
+}
+const tallyHistory = computed<HistoryChartData | null>(() => {
+  const points = runs.map((r, i) => ({ i, r })).filter(p => p.r.tally).reverse()
+  if (points.length < 2) return null
+  const ids = [...new Set(points.flatMap(p => p.r.contenders.map(c => c.id)))]
+  return {
+    columns: points.map(p => ({ index: p.i, label: formatShortDate(p.r.date), date: formatDate(p.r.date) })),
+    lines: ids.map(id => ({ id, label: label(id), color: color(id), dashed: false, values: points.map(p => tallyOverall(p.r, id)) })),
+    format: v => `${v.toFixed(1)}×`,
+  }
+})
+
 // A table opens over the whole screen when the page column is too narrow for it; Esc closes it.
 const expanded = ref<string | null>(null)
 const ICON_EXPAND = 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'
@@ -408,6 +457,11 @@ function formatOverhead(us: number): string {
 }
 function formatScore(score: number): string {
   return score.toFixed(0)
+}
+function formatCount(n: number): string {
+  if (n >= 1e9) return `${(n / 1e9).toFixed(2)}G`
+  if (n >= 1e6) return `${(n / 1e6).toFixed(2)}M`
+  return `${(n / 1e3).toFixed(0)}K`
 }
 function formatBytes(bytes: number): string {
   return `${(bytes / 1048576).toFixed(1)} MiB`
@@ -682,6 +736,75 @@ function formatDate(iso: string): string {
                 <td v-for="d in run.databases" :key="d.id" class="num" @mouseenter="showTip($event, `${label(across)} · ${d.label}`, `${formatTime(d.results[across][s.id].time)} ± ${d.results[across][s.id].rstdev.toFixed(1)}% · PDO ${formatTime(d.baseline[s.id].time)}`, `${t.score}: ${formatScore(scenarioScore(run, d, across, s.id))} · ${d.results[across][s.id].ratio.toFixed(2)}× PDO`)" @mouseleave="hideTip">
                   {{ acrossMode === 'relative' ? formatScore(scenarioScore(run, d, across, s.id)) : formatOverhead(d.results[across][s.id].time - d.baseline[s.id].time) }}
                 </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
+
+      <template v-if="run.tally">
+        <div class="section-head">
+          <h3 class="section">{{ t.tally }}</h3>
+          <button v-if="tallyHistory" class="history-toggle" @click="toggle('history-tally')">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 15l4-4 3 3 5-6" /></svg>
+            {{ t.history }}
+          </button>
+        </div>
+        <p class="hint">{{ t.tallyHint }}</p>
+        <div v-if="expanded === 'history-tally' && tallyHistory" class="overlay">
+          <button class="expand close" @click="toggle('history-tally')">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ICON_CLOSE" /></svg>
+            {{ t.collapse }}
+          </button>
+          <h3 class="overlay-title">{{ t.historyTally }}</h3>
+          <HistoryChart :chart="tallyHistory" :title="t.historyTally" :hint="t.historyTallyHint" :active="index" @select="index = $event" />
+        </div>
+        <div class="toolbar" :class="{ expanded: expanded === 'tally' }">
+          <div class="toggle">
+            <button :class="{ active: tallyMode === 'ratio' }" @click="tallyMode = 'ratio'">{{ t.tallyRatio }}</button>
+            <button :class="{ active: tallyMode === 'cycles' }" @click="tallyMode = 'cycles'">{{ t.cycles }}</button>
+          </div>
+          <button class="expand" @click="toggle('tally')">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="expanded === 'tally' ? ICON_CLOSE : ICON_EXPAND" /></svg>
+            {{ expanded === 'tally' ? t.collapse : t.expand }}
+          </button>
+        </div>
+        <div class="table-wrap" :class="{ expanded: expanded === 'tally' }">
+          <table class="matrix">
+            <thead>
+              <tr>
+                <th>{{ t.scenario }}</th>
+                <th>PDO</th>
+                <th v-for="c in contenders" :key="c.id" :title="c.label">
+                  <span class="dot" :style="{ background: color(c.id) }" /> {{ c.short ?? c.label }}
+                </th>
+              </tr>
+            </thead>
+            <tbody v-for="g in groups" :key="g.group">
+              <tr class="group-row">
+                <th :colspan="contenders.length + 2">{{ t.groups[g.group] }}</th>
+              </tr>
+              <tr v-for="s in g.scenarios" :key="s.id">
+                <td class="scenario has-tip" tabindex="0" @mouseenter="showTip($event, scenarioLabel(s), ...scenarioHelp(s))" @focus="showTip($event, scenarioLabel(s), ...scenarioHelp(s))" @mouseleave="hideTip" @blur="hideTip">{{ scenarioLabel(s) }}</td>
+                <td class="num pdo">{{ formatCount(run.tally.baseline[s.id].cycles) }}</td>
+                <td
+                  v-for="c in contenders"
+                  :key="c.id"
+                  class="num"
+                  :class="{ best: tallyCell(s.id, c.id).best }"
+                  :style="tallyCell(s.id, c.id).style"
+                  @mouseenter="showTip($event, `${label(c.id)} · ${scenarioLabel(s)}`, ...tallyCell(s.id, c.id).lines)"
+                  @mouseleave="hideTip"
+                >
+                  {{ tallyMode === 'ratio' ? `${tallyCell(s.id, c.id).ratio.toFixed(1)}×` : formatCount(tallyCell(s.id, c.id).cycles) }}
+                </td>
+              </tr>
+            </tbody>
+            <tbody>
+              <tr class="total-row">
+                <th>{{ t.overall }}</th>
+                <td class="num pdo">1.0×</td>
+                <td v-for="c in contenders" :key="c.id" class="num">{{ tallyOverall(run, c.id)!.toFixed(1) }}×</td>
               </tr>
             </tbody>
           </table>
@@ -1148,6 +1271,17 @@ button.active {
 
 .matrix .best {
   font-weight: 650;
+}
+
+.matrix .total-row th,
+.matrix .total-row td {
+  text-align: left;
+  font-weight: 650;
+  border-top: 2px solid var(--vp-c-divider);
+}
+
+.matrix .total-row td {
+  text-align: right;
 }
 
 .duel {
