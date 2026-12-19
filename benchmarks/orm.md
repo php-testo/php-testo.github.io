@@ -53,7 +53,7 @@ The overhead itself is still on the page: switch the tables to Overhead.
 - **Isolated processes.** Each ORM has its own Composer project, and [PHPBench](https://github.com/phpbench/phpbench) runs every iteration in a fresh process with OPcache on. The time shown is the mode of the iterations.
 - **Fair baseline.** PDO runs next to every ORM on the same runner; the baseline is the median of those runs, so one noisy run can't skew the results.
 - **Writes leave no trace.** Inserts, updates and deletes run in a transaction that is rolled back.
-- **GitHub-hosted runners.** Absolute times move between runner machines; compare parrots rather than microseconds across runs. Even parrots move by up to about 15% when a run lands on another processor model, because the PHP code of an ORM and the C code of PDO speed up differently on different processors. A smaller difference between two runs says more about the machine than about the ORM.
+- **GitHub-hosted runners.** Absolute times move between runner machines; compare parrots rather than microseconds across runs. Even parrots move by up to a quarter when a run lands on another processor model, because the PHP code of an ORM and the C code of PDO speed up differently on different processors. A smaller difference between two runs says more about the machine than about the ORM.
 
 The scenarios, the entity mappings and the exact settings are in the [repository](https://github.com/php-testo/benchmarks-orm#how-it-works). Spotted something unfair to one of the ORMs? [Open an issue](https://github.com/php-testo/benchmarks-orm/issues).
 :::
