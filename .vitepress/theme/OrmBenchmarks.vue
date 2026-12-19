@@ -23,6 +23,7 @@ const TEXT = {
     versions: 'Versions under test',
     was: 'was',
     machine: 'Machine',
+    stack: 'Stack',
     summary: 'Overall',
     summaryHint: 'Geometric mean of the scores across all scenarios. Higher is better.',
     matrix: 'Scenarios',
@@ -84,6 +85,7 @@ const TEXT = {
     versions: 'Версии библиотек',
     was: 'было',
     machine: 'Машина',
+    stack: 'Стек',
     summary: 'Итог',
     summaryHint: 'Среднее геометрическое попугаев по всем сценариям. Чем больше, тем лучше.',
     matrix: 'Сценарии',
@@ -481,8 +483,9 @@ function formatDate(iso: string): string {
 
       <template v-if="db">
         <p class="machine">
-          {{ t.machine }}: {{ db.server }} · {{ db.machine.cpu }}<template v-if="db.machine.cores">, {{ db.machine.cores }} cores</template>
-          · {{ db.machine.runner ?? db.machine.os }} · PHP {{ db.machine.php }}
+          {{ t.machine }}: {{ db.machine.cpu }}<template v-if="db.machine.cores">, {{ db.machine.cores }} cores</template>
+          · {{ db.machine.runner ?? db.machine.os }}<br>
+          {{ t.stack }}: PHP {{ db.machine.php }} · {{ db.server }}
         </p>
 
         <div class="section-head">
