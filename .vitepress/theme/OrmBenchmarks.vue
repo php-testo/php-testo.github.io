@@ -483,13 +483,13 @@ function formatDate(iso: string): string {
     <p v-if="!run" class="empty">{{ t.empty }}</p>
     <template v-else>
       <div class="run-bar">
-        <button :disabled="index >= runs.length - 1" @click="index++">← {{ t.older }}</button>
+        <button :disabled="index >= runs.length - 1" :title="t.older" :aria-label="t.older" @click="index++">←</button>
         <select v-model="index" :aria-label="t.run">
           <option v-for="(r, i) in runs" :key="r.release" :value="i">
             {{ formatDate(r.date) }}{{ i === 0 ? ` · ${t.latest}` : '' }}
           </option>
         </select>
-        <button :disabled="index === 0" @click="index--">{{ t.newer }} →</button>
+        <button :disabled="index === 0" :title="t.newer" :aria-label="t.newer" @click="index--">→</button>
       </div>
 
       <dl class="meta">
@@ -957,30 +957,58 @@ button.active {
   margin-right: 4px;
 }
 
-/* Stuck under the bar VitePress keeps on screen: its 48px "Menu" bar on a narrow screen, the nav from 960px on. */
+/*
+ * Stuck under the bar VitePress keeps on screen: its 48px "Menu" bar on a narrow screen, the nav from 960px on.
+ * The database tabs stick while the sections of one database are on screen, the run picker while any part of the
+ * run is: both at the same height, the tabs on the left, the picker on the right, with one line under them.
+ */
+.orm-bench {
+  --stick-top: calc(var(--vp-layout-top-height, 0px) + 48px);
+  --stick-height: 42px;
+}
+
+@media (min-width: 960px) {
+  .orm-bench {
+    --stick-top: calc(var(--vp-layout-top-height, 0px) + var(--vp-nav-height));
+  }
+}
+
 .db-tabs {
   position: sticky;
-  z-index: calc(var(--vp-z-index-local-nav) - 1);
-  top: calc(var(--vp-layout-top-height, 0px) + 48px);
+  z-index: calc(var(--vp-z-index-local-nav) - 2);
+  top: var(--stick-top);
   display: flex;
   gap: 4px;
+  box-sizing: border-box;
+  height: var(--stick-height);
   margin-top: 40px;
   border-bottom: 1px solid var(--vp-c-divider);
   background: var(--vp-local-nav-bg-color);
 }
 
-@media (min-width: 960px) {
-  .db-tabs {
-    top: calc(var(--vp-layout-top-height, 0px) + var(--vp-nav-height));
+@media (min-width: 768px) {
+  .orm-bench .run-bar {
+    position: sticky;
+    z-index: calc(var(--vp-z-index-local-nav) - 1);
+    top: var(--stick-top);
+    flex-wrap: nowrap;
+    box-sizing: border-box;
+    width: fit-content;
+    height: var(--stick-height);
+    margin-left: auto;
+    padding-left: 12px;
+    border-bottom: 1px solid var(--vp-c-divider);
+    background: var(--vp-local-nav-bg-color);
   }
 }
 
 .db-tabs button {
+  height: 100%;
   border: none;
   border-bottom: 2px solid transparent;
   border-radius: 0;
   background: none;
-  padding: 8px 16px;
+  padding: 0 16px;
   font-size: 15px;
 }
 
