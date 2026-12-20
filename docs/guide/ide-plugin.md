@@ -135,7 +135,7 @@ The fields of the dialog become arguments of the Testo command line, and the not
 
 - **Filter** picks the tests by their types, by suites, and by the groups of the <attr>\Testo\Filter\Group</attr> attributes. The **+** next to the groups lists the ones found in the project, and **Exclude groups** leaves groups out.
 - **Reports** turns the HTML and JUnit reports on. They are kept in the run history along with the run.
-- **Coverage** picks the engine (Xdebug or PCOV), the level, and the coverage reports. The **auto** level leaves the choice to `testo.php`, or collects branches when Xdebug and Cobertura or Clover are on. The additional options go to coverage runs only, and by default they keep the benchmarks out.
+- **Coverage** picks the engine (Xdebug, PCOV, or Turbocov), the level, and the coverage reports. The **auto** level leaves the choice to `testo.php`, or collects branches when Xdebug and Cobertura or Clover are on. The additional options go to coverage runs only, and by default they keep the benchmarks out.
 - **Mutation Testing** sets up Infection: what to mutate, the git base to compare with, the threads, the flags, the mutators, and the static analysis. Its additional options go last and take precedence over the fields above.
 
 The button at the bottom starts the configuration in the mode of the run you are editing: **Run**, **Cover**, or **Mutate**.

@@ -242,7 +242,7 @@ watch(() => props.at, async at => {
 
       <fieldset data-tour="config-coverage">
         <legend>Coverage</legend>
-        <label class="ide-config-field"><span>Preferred engine:</span><select class="is-short"><option>Xdebug</option><option>PCOV</option></select></label>
+        <label class="ide-config-field"><span>Preferred engine:</span><select class="is-short"><option>Xdebug</option><option>PCOV</option><option>Turbocov</option></select></label>
         <label class="ide-config-field"><span>Level:</span><select class="is-short"><option>auto</option><option>line</option><option>branch</option><option>path</option></select></label>
         <p class="ide-config-help">--coverage-level=; auto leaves it to testo.php, or collects branches when Xdebug and Cobertura or Clover are on</p>
         <div class="ide-config-row">
