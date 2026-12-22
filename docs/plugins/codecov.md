@@ -1,5 +1,6 @@
 ---
 outline: [2, 4]
+faqLevel: 2
 llms: true
 llms_description: "Code coverage collection during tests. CodecovPlugin configuration with CoverageLevel (Line/Branch/Path), CoverageMode (IfAvailable/Always/Never), CLI flags --coverage/--no-coverage. Clover, Cobertura, and PHPUnit Coverage XML reports (the latter consumed by Infection for mutation testing). #[Covers] and #[CoversNothing] attributes for per-test coverage control. Source filtering via FinderConfig. @codeCoverageIgnore annotations leave code out of the reports."
 ---
@@ -14,13 +15,74 @@ The plugin collects code coverage data during test execution and generates repor
 
 One of the following PHP extensions is required:
 
+- **[turbocov](https://github.com/shipmonk-rnd/turbocov)** — the fastest. Collects line coverage, and in branch mode also branches, counted as blocks of code. Runs on PHP 8.2+ on Linux and macOS.
 - **[PCOV](https://github.com/krakjoe/pcov)** — lightweight, fast, line coverage only.
 - **[XDebug](https://xdebug.org/)** ≥ 3.1 in `coverage` mode. You can enable the mode any standard way — `xdebug.mode=coverage` in the ini file, the `-d xdebug.mode=coverage` flag, or the `XDEBUG_MODE=coverage` environment variable: Testo detects the active mode via `xdebug_info('mode')`, so the env override (used by `composer infect` and IDEs) is honored correctly.
 
-When both extensions are available, Testo prefers PCOV due to its lower overhead. If neither extension is installed, behavior depends on the plugin's activation mode (<enum>\Testo\Codecov\Config\CoverageMode</enum>).
+Testo picks the first available extension in that order: turbocov, then PCOV, then XDebug. If none is installed, behavior depends on the plugin's activation mode (<enum>\Testo\Codecov\Config\CoverageMode</enum>).
 
-::: question Which extension is better — PCOV or XDebug?
-PCOV is faster and easier to set up, but only supports line coverage. XDebug is required for branch and path analysis. If <enum>\Testo\Codecov\Config\CoverageLevel::Line</enum> is sufficient for your needs — use PCOV.
+| | turbocov | PCOV | XDebug |
+|---|---|---|---|
+| Line coverage | ✅ | ✅ | ✅ |
+| Branch coverage | ✅ as blocks, with `turbocov.branches=1` | ❌ | ✅ as edges |
+| Path coverage | ❌ | ❌ | ✅ |
+| Runs on Windows | ❌ | ✅ | ✅ |
+| Overhead | minimal | low | high |
+
+::: question Which extension is better?
+For <enum>\Testo\Codecov\Config\CoverageLevel::Line</enum>, use turbocov, and fall back to PCOV where turbocov doesn't run (Windows). turbocov collects branches too, but as blocks, which is more lenient than XDebug. When you need an exact view of branches, or path analysis, use XDebug.
+:::
+
+::: question Why is `count` in a Clover report always 0 or 1?
+None of the extensions counts how many times a line ran: all three only record that it did.
+:::
+
+### turbocov
+
+PCOV and XDebug do work on every PHP instruction. turbocov puts a marker on the first instruction of each line and removes it once the line runs, so it only pays for the first time a line executes in a test. On Testo's own suite it adds 2–3 times less to the run than PCOV and about 8 times less than XDebug.
+
+::: question Does turbocov count a line in more than one test?
+Yes. Testo collects coverage for each test separately, and turbocov puts its markers back before every test. A line that five tests ran is credited to all five, so the list of covering tests that [Infection](/docs/bridge/infection.md) needs comes out the same as with PCOV or XDebug.
+:::
+
+The markers go in when PHP compiles a file, so turbocov has to know up front which files to measure. That is the `turbocov.collect_paths` setting: set it in `php.ini` or with `-d`; `ini_set()` has no effect. The `src` paths of your Testo config can only narrow that set, never widen it.
+
+```bash
+php -d turbocov.collect_paths=src vendor/bin/testo --coverage
+```
+
+`collect_paths` may be narrower than `src`. For coverage of just the files your branch changed, pass their list: `-d turbocov.collect_paths=@changed.txt`. If `collect_paths` shares no path with `src` at all, the report would come out empty, so Testo doesn't use turbocov in that case.
+
+::: question What if turbocov is loaded but cannot collect?
+That happens when `collect_paths` is not set, XDebug is loaded next to it, or the OPcache settings don't fit. Testo then moves on to PCOV or XDebug. If neither is there and coverage is mandatory, <class>\Testo\Codecov\Exception\CoverageDriverNotAvailable</class> tells you why, for example `turbocov.collect_paths is not set`.
+:::
+
+#### Branch coverage
+
+turbocov also collects <enum>\Testo\Codecov\Config\CoverageLevel::Branch</enum> when PHP starts with `turbocov.branches=1`. Like `collect_paths`, the setting is only read at startup. Without it, turbocov collects lines alone at any level.
+
+```bash
+php -d turbocov.collect_paths=src -d turbocov.branches=1 vendor/bin/testo --coverage --coverage-level=branch
+```
+
+A turbocov branch is a block of code: it counts once and is covered when it ran. XDebug counts every way out of a condition instead. That makes turbocov the more lenient one: an `if` without `else` whose condition was never false is fully covered by blocks, while XDebug shows the branch that was never taken. Blocks go into the branch totals (`conditionals` metrics in Clover, `branch-rate` in Cobertura), but get no per-line condition marks. turbocov has no notion of paths, so <enum>\Testo\Codecov\Config\CoverageLevel::Path</enum> works as `Branch` with it.
+
+::: question How do blocks differ from edges?
+A block is a piece of code that always runs as a whole, with no branching inside. An edge is a jump from one block to another, the decision of where to go next.
+
+```php
+function magnitude(int $a): int
+{
+    if ($a < 0) {   // block A
+        $a = -$a;   // block B
+    }
+    return $a;      // block C
+}
+```
+
+There are three blocks and three edges here: A→B, B→C and A→C. The last edge is the "condition is false, skip the `if` body" case. A test that only calls `magnitude(-1)` goes A→B→C. By blocks that is 3 of 3, or 100%. By edges it is 2 of 3: nobody took A→C, and only this metric shows that a positive number was never tested.
+
+turbocov only knows whether a block ran, not where execution came from, so edges can't be rebuilt from its data. XDebug reports both blocks and edges, and Testo counts edges for it.
 :::
 
 ## Setup
@@ -79,7 +141,7 @@ At the application level, coverage is collected across all test suites. At the t
 <signature h="3" name="enum \Testo\Codecov\Config\CoverageLevel">
 <short>Defines the depth of coverage analysis. Each successive level includes all data from the previous one.</short>
 <description>
-Each successive level increases analysis overhead. PCOV only supports `Line` — when a deeper level is requested, it silently falls back to `Line`.
+Each successive level increases analysis overhead. PCOV only supports `Line`; turbocov also supports `Branch` when its branch mode is on. When a deeper level is requested, the extension silently falls back to the deepest one it supports.
 
 **Example.** Consider the following code:
 
@@ -97,15 +159,15 @@ A test calling `greet(true, true)`:
 - **Branch** — 50%: 2 of 4 branches taken.
 - **Path** — 25%: 1 of 4 paths followed (true+true, true+false, false+true, false+false).
 </description>
-<case name="Line">Which source lines were executed. Supported by both PCOV and XDebug.</case>
-<case name="Branch">Line + which branches (`if/else`, `switch`, `?:`, `??`) were taken. XDebug only.</case>
+<case name="Line">Which source lines were executed. Supported by every extension.</case>
+<case name="Branch">Line + which branches (`if/else`, `switch`, `?:`, `??`) were taken. XDebug, and turbocov in branch mode (as blocks of code).</case>
 <case name="Path">Branch + which complete execution paths through each function were followed. XDebug only.</case>
 </signature>
 
 <signature h="3" name="enum \Testo\Codecov\Config\CoverageMode">
 <short>Controls whether coverage is collected.</short>
 <description>
-The default behavior is set by the `collect` parameter of the <class>\Testo\Codecov\CodecovPlugin</class> constructor, and CLI flags can override it at runtime. This means the plugin can safely remain in `testo.php` across all environments — on CI without PCOV/XDebug, tests will run normally, just without reports.
+The default behavior is set by the `collect` parameter of the <class>\Testo\Codecov\CodecovPlugin</class> constructor, and CLI flags can override it at runtime. This means the plugin can safely remain in `testo.php` across all environments — on CI without a coverage extension, tests will run normally, just without reports.
 </description>
 <case name="IfAvailable">**Default.** Coverage is collected if an extension is available and configured, otherwise silently skipped.</case>
 <case name="Always">Coverage is mandatory. If no extension is installed, tests will fail with a <class>\Testo\Codecov\Exception\CoverageDriverNotAvailable</class> exception. Set by the `--coverage` CLI flag.</case>
@@ -123,7 +185,7 @@ All built-in report generators implement the <class>\Testo\Codecov\Report\Covera
 <signature h="4" name="new \Testo\Codecov\Report\CloverReport(string $outputPath, string $projectName = '')">
 <short>Generates a Clover XML report.</short>
 <description>
-The format contains `<file>`, `<line>`, and `<metrics>` elements — line-level statement coverage only. Branch and path data is not included, as the format does not support it.
+The format contains `<file>`, `<line>`, and `<metrics>` elements. With branch data, the `conditionals` and `coveredconditionals` metrics count branches, and lines with branch points get `type="cond"` with `truecount` and `falsecount`. The format has no place for paths.
 
 Compatible with: Codecov.io, SonarQube, Atlassian Clover.
 </description>
@@ -208,7 +270,7 @@ vendor/bin/testo run \
 
 ### Soft activation
 
-Specifying a report path (`--coverage-clover`, `--coverage-cobertura`, `--coverage-xml`) by itself enables coverage in <enum>\Testo\Codecov\Config\CoverageMode::IfAvailable</enum> mode: if a driver (PCOV/XDebug) is present, the report is written; if not, the run silently proceeds without it. `--no-coverage` always wins and disables coverage, ignoring any report paths.
+Specifying a report path (`--coverage-clover`, `--coverage-cobertura`, `--coverage-xml`) by itself enables coverage in <enum>\Testo\Codecov\Config\CoverageMode::IfAvailable</enum> mode: if a driver (turbocov, PCOV or XDebug) is present, the report is written; if not, the run silently proceeds without it. `--no-coverage` always wins and disables coverage, ignoring any report paths.
 
 ### Working alongside a plugin from `testo.php`
 
