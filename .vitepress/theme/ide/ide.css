@@ -1,0 +1,403 @@
+/* Colours of the IDE's own themes: expUI_light.theme.json and expUI_dark.theme.json. */
+.ide,
+.ide-button,
+.tour {
+  --ide-bg: #f7f8fa;
+  --ide-border: #ebecf0;
+  --ide-text: #000000;
+  --ide-text-dim: #818594;
+  --ide-error: #db3b4b;
+  --ide-accent: #3574f0;
+  --ide-icon-accent: #3574f0;
+  --ide-separator: #dfe1e5;
+  --ide-hover: #00000012;
+  --ide-pressed: #0000001d;
+  --ide-row-hover: #edf3ff;
+  --ide-row-selected: #d4e2ff;
+  --ide-popup-bg: #ffffff;
+  --ide-popup-border: #b9bdc9;
+  --ide-tip-bg: #27282e;
+  --ide-tip-border: #27282e;
+  --ide-tip-text: #ffffff;
+  --ide-tip-text-dim: #a8adbd;
+  --ide-frame: #d3d5db;
+  --ide-passed: #59a869;
+  --ide-failed: #db5860;
+  --ide-partial: #d9a343;
+  --ide-run: #208a3c;
+  --ide-progress: #3574f0;
+  --ide-console-bg: #ffffff;
+  --ide-console-text: #080808;
+  --ide-console-key: #007e8a;
+  --ide-link: #2470b3;
+  --ide-code-keyword: #0033b3;
+  --ide-code-string: #067d17;
+  --ide-code-number: #1750eb;
+  --ide-code-function: #00627a;
+  --ide-code-comment: #8c8c8c;
+  --ide-code-constant: #871094;
+  --ide-code-inserted: #bee6be;
+  --ide-code-modified: #c2d8f2;
+  --ide-code-deleted: #d6d6d6;
+}
+
+.ide {
+  position: relative;
+  container-type: inline-size;
+  margin: 24px 0;
+  font-family: Inter, sans-serif;
+}
+
+.dark .ide,
+.dark .ide-button,
+.dark .tour {
+  --ide-bg: #2b2d30;
+  --ide-border: #1e1f22;
+  --ide-text: #dfe1e5;
+  --ide-text-dim: #6f737a;
+  --ide-error: #db5c5c;
+  --ide-accent: #3574f0;
+  --ide-icon-accent: #548af7;
+  --ide-separator: #43454a;
+  --ide-hover: #ffffff16;
+  --ide-pressed: #ffffff26;
+  --ide-row-hover: #393b40;
+  --ide-row-selected: #2e436e;
+  --ide-popup-bg: #2b2d30;
+  --ide-popup-border: #43454a;
+  --ide-tip-bg: #393b40;
+  --ide-tip-border: #43454a;
+  --ide-tip-text: #f0f1f2;
+  --ide-tip-text-dim: #9da0a8;
+  --ide-frame: #43454a;
+  --ide-passed: #499c54;
+  --ide-failed: #c75450;
+  --ide-partial: #ba9752;
+  --ide-run: #57965c;
+  --ide-progress: #467ff2;
+  --ide-console-bg: #1e1f22;
+  --ide-console-text: #bcbec4;
+  --ide-console-key: #2aacb8;
+  --ide-link: #548af7;
+  --ide-code-keyword: #cf8e6d;
+  --ide-code-string: #6aab73;
+  --ide-code-number: #2aacb8;
+  --ide-code-function: #56a8f5;
+  --ide-code-comment: #7a7e85;
+  --ide-code-constant: #c77dbb;
+  --ide-code-inserted: #294436;
+  --ide-code-modified: #385570;
+  --ide-code-deleted: #484a4a;
+}
+
+.ide-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 22px;
+  padding: 0 5px;
+  border: 1px solid var(--ide-frame);
+  border-radius: 5px;
+  background: var(--ide-bg);
+  color: var(--ide-text);
+  position: relative;
+  top: -1px;
+  font: 13px/1 Inter, sans-serif;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.ide-button.is-plain {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.ide-dark,
+.dark .ide-light {
+  display: none;
+}
+
+.dark .ide-dark {
+  display: inline;
+}
+
+.ide-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--ide-frame);
+  border-radius: 8px;
+  background: var(--ide-bg);
+}
+
+/* A scrolling box clips at its padding, so for an open menu the padding grows, and the margin hides it from the page. */
+.ide.is-strip {
+  border: 1px solid var(--ide-frame);
+  border-radius: 8px;
+  background: var(--ide-bg);
+}
+
+.is-strip > .ide-scroll { border: 0; background: none; }
+.is-strip .ide-scene { overflow: visible; }
+.is-strip .ide-panel { fill: none; }
+.ide.is-open { z-index: 10; }
+.is-open > .ide-scroll { margin-bottom: -430px; padding-bottom: 430px; }
+
+/* No viewBox: the scene stretches with the page at its natural scale, and a phone scrolls it. */
+.ide-scene {
+  display: block;
+  width: 100%;
+  font-size: 13px;
+  user-select: none;
+}
+
+.ide-scene text {
+  fill: var(--ide-text);
+  white-space: pre;
+}
+
+.ide-scene .ide-text-dim { fill: var(--ide-text-dim); }
+.ide-scene .ide-row.is-on .ide-text-dim { fill: var(--ide-text); }
+.ide-scene .ide-text-error { fill: var(--ide-error); }
+.ide-scene .ide-text-bold { font-weight: 600; }
+.ide-scene .ide-text-italic { font-style: italic; }
+
+.ide-scene .ide-text-small { font-size: 11px; }
+
+.ide-badge { fill: none; stroke: var(--ide-separator); }
+
+/* The columns give way to the one that appears after them. */
+.ide-columns { transition: transform .35s ease; }
+.ide-cells { pointer-events: none; }
+.ide-fade { animation: ide-fade .5s .2s both; }
+
+@keyframes ide-fade {
+  from { opacity: 0; }
+}
+
+.ide-mnemonic { text-decoration: underline; }
+
+.ide-panel { fill: var(--ide-bg); }
+.ide-line { stroke: var(--ide-border); }
+.ide-separator { stroke: var(--ide-separator); }
+.ide-underline { fill: var(--ide-accent); }
+.ide-underline-muted { fill: var(--ide-text-dim); }
+.ide-line-fill { fill: var(--ide-border); }
+.ide-scrollbar { fill: var(--ide-text-dim); opacity: .5; pointer-events: none; }
+.ide-ring { fill: none; stroke: var(--ide-separator); stroke-width: 2; }
+.ide-ring.is-progress { stroke: var(--ide-progress); }
+
+.ide-console {
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 6px 10px;
+  background: var(--ide-console-bg);
+  color: var(--ide-console-text);
+  font: 12px/1.5 var(--vp-font-family-mono);
+  font-variant-ligatures: none;
+  white-space: pre;
+  user-select: text;
+}
+
+.ide-console.is-wrapped { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ide-console .is-bold { font-weight: 700; }
+.ide-console .is-key { color: var(--ide-console-key); font-weight: 600; }
+.ide-console .is-error { color: var(--ide-error); }
+.ide-console .is-link { color: var(--ide-link); }
+.ide-console .is-dim { color: var(--ide-text-dim); }
+
+.ide-console .is-keyword { color: var(--ide-code-keyword); }
+.ide-console .is-string { color: var(--ide-code-string); }
+.ide-console .is-number { color: var(--ide-code-number); }
+.ide-console .is-function { color: var(--ide-code-function); }
+.ide-console .is-comment { color: var(--ide-code-comment); }
+.ide-console .is-constant { color: var(--ide-code-constant); }
+/* The IDE gives the levels of a log the colours of a diff. */
+.ide-console .is-info { background: var(--ide-code-inserted); }
+.ide-console .is-debug { background: var(--ide-code-modified); }
+.ide-console .is-warning { background: var(--ide-code-deleted); }
+
+/* The numbers are generated, so copying the code leaves them out. */
+.ide-card.is-code { counter-reset: line; }
+
+.ide-card.is-code > :not(.ide-card-title) {
+  position: relative;
+  padding-left: 32px;
+  counter-increment: line;
+}
+
+.ide-card.is-code > :not(.ide-card-title)::before {
+  position: absolute;
+  left: 0;
+  width: 18px;
+  color: var(--ide-text-dim);
+  content: counter(line);
+  text-align: right;
+}
+
+.ide-card + .ide-card { margin-top: 10px; }
+
+.ide-card-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 -10px 4px;
+  padding: 2px 10px;
+  background: var(--ide-bg);
+  color: var(--ide-text-dim);
+  font: 12px/1.5 Inter, sans-serif;
+}
+
+.ide-console button { font: inherit; text-align: left; }
+.ide-console button:hover { text-decoration: underline; }
+
+.ide-card + .ide-card > .ide-output-title { margin-top: 28px; }
+.ide-output-title { margin-bottom: 18px; }
+.ide-output-title button { text-decoration: underline; }
+
+.ide-output-title svg {
+  display: inline-block;
+  margin-right: 4px;
+  vertical-align: -3px;
+}
+
+.ide-dropdown { fill: var(--ide-text-dim); }
+
+.ide-popup {
+  fill: var(--ide-popup-bg);
+  stroke: var(--ide-popup-border);
+  filter: drop-shadow(0 4px 10px #00000040);
+}
+
+.ide-popup-check {
+  fill: none;
+  stroke: var(--ide-text);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ide-hit { cursor: pointer; outline: none; }
+.ide-hit.is-passive,
+.ide-hit.is-disabled { cursor: default; }
+
+.ide-hit-area { fill: transparent; }
+.ide-hit.is-on > .ide-hit-area { fill: var(--ide-pressed); }
+.ide-hit:not(.is-disabled, .is-passive):hover > .ide-hit-area { fill: var(--ide-hover); }
+.ide-hit.is-on:hover > .ide-hit-area,
+.ide-hit:not(.is-disabled, .is-passive):active > .ide-hit-area { fill: var(--ide-pressed); }
+.ide-hit:focus-visible > .ide-hit-area { stroke: var(--ide-accent); stroke-width: 1.5; }
+.ide-hit.is-disabled > :not(.ide-hit-area) { opacity: .4; filter: grayscale(1); }
+
+.ide-row.ide-hit:not(.is-passive):hover > .ide-hit-area { fill: var(--ide-row-hover); }
+.ide-row.ide-hit.is-on > .ide-hit-area,
+.ide-row.ide-hit.is-on:hover > .ide-hit-area { fill: var(--ide-row-selected); }
+
+/* With room for it, the counters of the run panel stand in one row with its buttons, as in the IDE. */
+@container (min-width: 742px) {
+  .ide-run .ide-scene { height: calc(var(--ide-run-height) - 25px); }
+  .ide-run-counters { transform: translate(320px, -25px); }
+  .ide-run-body { transform: translateY(-25px); }
+}
+
+.ide-tree-selected { fill: var(--ide-row-selected); }
+
+.ide-toolbar-edge { display: none; }
+
+/* Narrower than this, the counters and the report button take the whole row. */
+@container (min-width: 648px) {
+  .ide-toolbar-edge { display: inline; }
+  .ide-statuses-counters { transform: translate(34px); }
+}
+
+[data-menu] .ide-row.ide-hit:not(.is-disabled):hover > .ide-hit-area { fill: var(--ide-row-selected); }
+
+.ide-spinner line {
+  stroke: var(--ide-text-dim);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+/* A step per spoke, as the IDE's spinner jumps rather than turns. */
+.ide-spinner {
+  animation: ide-spin 1s steps(8) infinite;
+}
+
+@keyframes ide-spin {
+  to { transform: rotate(360deg); }
+}
+
+.ide-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ide-pop .3s ease-out;
+}
+
+@keyframes ide-pop {
+  from { transform: scale(.2); opacity: 0; }
+  60% { transform: scale(1.25); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ide-spinner,
+  .ide-pop,
+  .ide-fade { animation: none; }
+  .ide-columns { transition: none; }
+}
+
+.ide-tip {
+  position: absolute;
+  z-index: 10;
+  max-width: 340px;
+  padding: 7px 10px;
+  border: 1px solid var(--ide-tip-border);
+  border-radius: 6px;
+  background: var(--ide-tip-bg);
+  box-shadow: 0 4px 12px #00000033;
+  color: var(--ide-tip-text);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  animation: ide-tip .1s .35s both;
+}
+
+@keyframes ide-tip {
+  from { opacity: 0; }
+}
+
+/* The theme styles every table of a page: its borders, stripes and padding have no place in a hint. */
+:is(.vp-doc, .tour) .ide-tip-table {
+  display: table;
+  margin: 0;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+:is(.vp-doc, .tour) .ide-tip-table tr {
+  border: 0;
+  background: none;
+}
+
+:is(.vp-doc, .tour) .ide-tip-table td {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font-size: inherit;
+  white-space: nowrap;
+}
+
+:is(.vp-doc, .tour) .ide-tip-table td:first-child {
+  padding-right: 18px;
+  color: var(--ide-tip-text-dim);
+}
+
+:is(.vp-doc, .tour) .ide-tip-table td:last-child { text-align: right; }
+:is(.vp-doc, .tour) .ide-tip-table .is-bold td { font-weight: 600; }
+:is(.vp-doc, .tour) .ide-tip-table tr:first-child td { color: inherit; }
+.ide-tip-table + .ide-tip-text { margin-top: 6px; }
+
+.ide-tip-text {
+  margin-top: 2px;
+  color: var(--ide-tip-text-dim);
+}

@@ -721,37 +721,6 @@ body {
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
 }
 
-/* Background image with gradient fade */
-.home-feature-bg-image {
-  flex: 3;
-  min-width: 0;
-  position: relative;
-  min-height: 300px;
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.home-feature-bg-image::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: var(--bg-image-light);
-  background-size: cover;
-  background-position: left top;
-  mask-image: linear-gradient(to right, black 60%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to right, black 60%, transparent 100%);
-}
-
-.dark .home-feature-bg-image::before {
-  background-image: var(--bg-image-dark);
-}
-
-/* Reverse: gradient goes left */
-.home-feature-row-reverse .home-feature-bg-image::before {
-  mask-image: linear-gradient(to left, black 60%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to left, black 60%, transparent 100%);
-}
-
 .home-feature-code .code-tabs-ide {
   margin: 0;
   width: 100%;
@@ -765,15 +734,9 @@ body {
 
   .home-feature-text,
   .home-feature-code,
-  .home-feature-image,
-  .home-feature-bg-image {
+  .home-feature-image {
     flex: none;
     width: 100%;
-  }
-
-  .home-feature-bg-image::before {
-    mask-image: none;
-    -webkit-mask-image: none;
   }
 }
 
@@ -1369,4 +1332,78 @@ a.featured-post-card:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+
+/* The IDE block of the home page: a Markdown preview in the editor of an IDE window, the Run panel under it. */
+.home-ide {
+  display: flex;
+  gap: 40px;
+  align-items: center;
+}
+
+.home-ide-text {
+  flex: 3;
+  min-width: 0;
+}
+
+.home-ide-text p,
+.home-ide-text li {
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.home-ide-text ul {
+  margin: 12px 0;
+  padding-left: 20px;
+}
+
+.home-ide-actions {
+  flex: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (max-width: 960px) {
+  .home-ide {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+}
+
+.home-ide-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.home-ide-link {
+  display: inline-block;
+  border: 1px solid var(--vp-button-alt-border);
+  border-radius: 20px;
+  padding: 0 20px;
+  line-height: 38px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--vp-button-alt-text) !important;
+  background: var(--vp-button-alt-bg);
+  text-decoration: none !important;
+  transition: border-color .25s, background-color .25s;
+}
+
+.home-ide-link:hover {
+  border-color: var(--vp-button-alt-hover-border);
+  background: var(--vp-button-alt-hover-bg);
+}
+
+.home-ide-link.is-brand {
+  border-color: var(--vp-button-brand-border);
+  color: var(--vp-button-brand-text) !important;
+  background: var(--vp-button-brand-bg);
+}
+
+.home-ide-link.is-brand:hover {
+  border-color: var(--vp-button-brand-hover-border);
+  background: var(--vp-button-brand-hover-bg);
 }

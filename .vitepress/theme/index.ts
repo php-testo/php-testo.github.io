@@ -1,4 +1,4 @@
-import { computed, defineComponent, h, provide } from 'vue'
+import { computed, defineAsyncComponent, defineComponent, h, provide } from 'vue'
 import type { Theme } from 'vitepress'
 import { useRoute } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
@@ -12,6 +12,7 @@ import JetBrainsPluginButton from './JetBrainsPluginButton.vue'
 import JetBrainsPlugin from './JetBrainsPlugin.vue'
 import OpenIdePluginButton from './OpenIdePluginButton.vue'
 import OpenIdePlugin from './OpenIdePlugin.vue'
+import IdeTourCard from './IdeTourCard.vue'
 import BlogPosts from './BlogPosts.vue'
 import BlogPostHeader from './BlogPostHeader.vue'
 import Tweet from './Tweet.vue'
@@ -164,8 +165,22 @@ export default {
     app.component('JetBrainsPlugin', JetBrainsPlugin)
     app.component('OpenIdePluginButton', OpenIdePluginButton)
     app.component('OpenIdePlugin', OpenIdePlugin)
+    app.component('IdeTourCard', IdeTourCard)
     app.component('BlogPosts', BlogPosts)
     app.component('Tweet', Tweet)
+    // Async: the pictures of the IDE carry its icons, which only one page needs.
+    app.component('IdeMutations', defineAsyncComponent(() => import('./ide/IdeMutations.vue')))
+    app.component('IdeReports', defineAsyncComponent(() => import('./ide/IdeReports.vue')))
+    app.component('IdeHistory', defineAsyncComponent(() => import('./ide/IdeHistory.vue')))
+    app.component('HomeIde', defineAsyncComponent(() => import('./ide/HomeIde.vue')))
+    app.component('IdeHtmlReport', defineAsyncComponent(() => import('./ide/IdeHtmlReport.vue')))
+    app.component('IdeMutationReport', defineAsyncComponent(() => import('./ide/IdeMutationReport.vue')))
+    app.component('IdeButton', defineAsyncComponent(() => import('./ide/IdeButton.vue')))
+    app.component('IdeTour', defineAsyncComponent(() => import('./ide/IdeTour.vue')))
+    app.component('IdeRun', defineAsyncComponent(() => import('./ide/IdeRun.vue')))
+    app.component('IdeStatuses', defineAsyncComponent(() => import('./ide/IdeStatuses.vue')))
+    app.component('IdeCoverage', defineAsyncComponent(() => import('./ide/IdeCoverage.vue')))
+    app.component('IdeConfig', defineAsyncComponent(() => import('./ide/IdeConfig.vue')))
 
     if (typeof window !== 'undefined') {
       setupFuncRefTooltips()
