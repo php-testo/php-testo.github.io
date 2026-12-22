@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useData } from 'vitepress'
 import IdeFrame from './IdeFrame.vue'
 import IdeHit from './IdeHit.vue'
@@ -25,6 +25,8 @@ const props = defineProps<{
   uncovered?: boolean
   /** The tests are still running. */
   pending?: boolean
+  /** One half of the toolbar: the reports of the run, or the mutation testing started from them. Both by default. */
+  part?: 'reports' | 'mutation'
 }>()
 
 const emit = defineEmits<{
@@ -116,21 +118,40 @@ const REPORT_ITEMS: IdeMenuEntry[] = [
 
 const HEIGHT = 30
 
+const hasReports = computed(() => props.part !== 'mutation')
+const hasMutation = computed(() => props.part !== 'reports')
+/** The time of the run, which stands before the reports on a page. */
+const lead = computed(() => !props.embedded && hasReports.value ? 96 : 0)
+
+// On a page the buttons start at the left edge of the strip, as in the IDE, so they need its width.
+const stripWidth = ref(0)
+const room = computed(() => props.room ?? (stripWidth.value || undefined))
+let resizing: ResizeObserver | undefined
+onMounted(() => {
+  if (props.room) return
+  const svg = scene.value!.ownerSVGElement!
+  resizing = new ResizeObserver(() => { stripWidth.value = svg.clientWidth })
+  resizing.observe(svg)
+})
+onBeforeUnmount(() => resizing?.disconnect())
+
 /** 0 shows everything, 1 leaves the report buttons without labels, 2 leaves the progress without its time. */
 const compact = computed(() => {
-  if (!props.room) return 0
+  if (!room.value) return 0
   // The widest progress: else the labels would come and go in the course of a run.
-  const total = (level: number) => 9 + Object.values(widthsAt(level, 210)).reduce((a, b) => a + b)
-  return [0, 1].find(level => total(level) <= props.room!) ?? 2
+  const total = (level: number) => 9 + lead.value + Object.values(widthsAt(level, 210)).reduce((a, b) => a + b)
+  return [0, 1].find(level => total(level) <= room.value!) ?? 2
 })
 
 const widthsAt = (level: number, progress: number) => ({
-  html: level ? 50 : 122,
-  coverage: props.uncovered ? 0 : level ? 46 : 104,
-  label: 74,
-  run: 25,
-  options: 18,
-  ...started.value ? { history: 36, progress: level > 1 ? progress - 60 : progress, report: 24, more: 18 } : { history: 0, progress: 0, report: 0, more: 0 },
+  html: !hasReports.value ? 0 : level ? 50 : 122,
+  coverage: !hasReports.value || props.uncovered ? 0 : level ? 46 : 104,
+  label: hasMutation.value ? 74 : 0,
+  run: hasMutation.value ? 25 : 0,
+  options: hasMutation.value ? 18 : 0,
+  ...hasMutation.value && started.value
+    ? { history: 36, progress: level > 1 ? progress - 60 : progress, report: 24, more: 18 }
+    : { history: 0, progress: 0, report: 0, more: 0 },
 })
 
 const coverageWidth = computed(() => compact.value ? 26 : 84)
@@ -138,7 +159,7 @@ const coverageWidth = computed(() => compact.value ? 26 : 84)
 /** Left edges of the cells, from the right edge of the scene. */
 const cells = computed(() => {
   const widths = widthsAt(compact.value, running.value ? 180 + (escaped.value ? 30 : 0) : 178)
-  let x = props.room ? 9 - props.room : -4 - Object.values(widths).reduce((a, b) => a + b)
+  let x = room.value ? 9 + lead.value - room.value : -4 - Object.values(widths).reduce((a, b) => a + b)
   return Object.fromEntries(Object.entries(widths).map(([name, width]) => {
     const cell = [name, { x, width }]
     x += width
@@ -196,17 +217,19 @@ const hints = computed(() => ({
 </script>
 
 <template>
-  <IdeFrame strip :height="HEIGHT" :min-width="embedded ? 0 : 606" :quiet="menu !== null || reportMenu" :label="tr('The reports of a run in the Run tool window', 'Отчёты запуска на панели Run')">
+  <IdeFrame strip :height="HEIGHT" :min-width="embedded ? 0 : part === 'mutation' ? 420 : part === 'reports' ? 350 : 606" :quiet="menu !== null || reportMenu" :label="tr('The reports of a run in the Run tool window', 'Отчёты запуска на панели Run')">
     <g ref="scene">
       <svg x="100%" overflow="visible">
-        <!-- Shows on a page with room for it -->
-        <IdeHit v-if="!embedded" :x="cells.html.x - 92" :y="4" :width="82" :height="22" :hint="hints.time" passive>
-          <IdeIcon name="history" :x="cells.html.x - 79" :y="15" />
-          <text :x="cells.html.x - 67" y="19.5">0.91 sec</text>
-        </IdeHit>
-        <line class="ide-separator" :x1="cells.html.x - 4.5" y1="6" :x2="cells.html.x - 4.5" y2="24" />
+        <template v-if="hasReports">
+          <!-- Shows on a page with room for it -->
+          <IdeHit v-if="!embedded" :x="cells.html.x - 92" :y="4" :width="82" :height="22" :hint="hints.time" passive>
+            <IdeIcon name="history" :x="cells.html.x - 79" :y="15" />
+            <text :x="cells.html.x - 67" y="19.5">0.91 sec</text>
+          </IdeHit>
+          <line class="ide-separator" :x1="cells.html.x - 4.5" y1="6" :x2="cells.html.x - 4.5" y2="24" />
+        </template>
 
-        <template v-if="!uncovered">
+        <template v-if="hasReports && !uncovered">
           <IdeHit :x="cells.coverage.x" :y="4" :width="coverageWidth" :height="22" :hint="hints.coverage" :disabled="pending" data-tour="coverage-report" @press="emit('coverage')">
             <IdeIcon name="coverage" :x="cells.coverage.x + 13" :y="15" />
             <text v-if="!compact" :x="cells.coverage.x + 25" y="19.5">Coverage</text>
@@ -216,43 +239,45 @@ const hints = computed(() => ({
           </IdeHit>
         </template>
 
-        <line class="ide-separator" :x1="cells.label.x + 4.5" y1="6" :x2="cells.label.x + 4.5" y2="24" />
-        <text class="ide-text-bold" :x="cells.label.x + 13" y="19.5">Mutation</text>
-        <IdeHit :x="cells.run.x" :y="4" :width="cells.run.width" :height="22" :hint="hints.run" :disabled="!canMutate" data-tour="mutation" @press="mutate">
-          <IdeIcon name="mutation-run" :x="cells.run.x + 13" :y="15" />
-        </IdeHit>
-        <IdeHit :x="cells.options.x" :y="4" :width="18" :height="22" :hint="hints.options" :on="menu === 'options'" data-menu data-tour="mutation" @press="toggleMenu('options')">
-          <IdeIcon name="chevron-down" :x="cells.options.x + 9" :y="15" />
-        </IdeHit>
-        <template v-if="started">
-          <IdeHit :x="cells.history.x" :y="4" :width="36" :height="22" :hint="hints.history" :on="menu === 'history'" data-menu @press="toggleMenu('history')">
-            <IdeIcon name="history" :x="cells.history.x + 12" :y="15" />
-            <IdeIcon name="chevron-down" :x="cells.history.x + 27" :y="15" />
+        <template v-if="hasMutation">
+          <line v-if="hasReports" class="ide-separator" :x1="cells.label.x + 4.5" y1="6" :x2="cells.label.x + 4.5" y2="24" />
+          <text class="ide-text-bold" :x="cells.label.x + 13" y="19.5">Mutation</text>
+          <IdeHit :x="cells.run.x" :y="4" :width="cells.run.width" :height="22" :hint="hints.run" :disabled="!canMutate" data-tour="mutation" @press="mutate">
+            <IdeIcon name="mutation-run" :x="cells.run.x + 13" :y="15" />
           </IdeHit>
+          <IdeHit :x="cells.options.x" :y="4" :width="18" :height="22" :hint="hints.options" :on="menu === 'options'" data-menu data-tour="mutation" @press="toggleMenu('options')">
+            <IdeIcon name="chevron-down" :x="cells.options.x + 9" :y="15" />
+          </IdeHit>
+          <template v-if="started">
+            <IdeHit :x="cells.history.x" :y="4" :width="36" :height="22" :hint="hints.history" :on="menu === 'history'" data-menu @press="toggleMenu('history')">
+              <IdeIcon name="history" :x="cells.history.x + 12" :y="15" />
+              <IdeIcon name="chevron-down" :x="cells.history.x + 27" :y="15" />
+            </IdeHit>
 
-          <IdeHit :x="cells.progress.x" :y="4" :width="cells.progress.width" :height="22" :hint="hints.progress" :passive="!embedded" data-tour="mutation" @press="emit('mutations')">
-            <g v-if="running" :transform="`rotate(-90 ${cells.progress.x + 13} 15)`">
-              <circle class="ide-ring" :cx="cells.progress.x + 13" cy="15" r="7" />
-              <circle class="ide-ring is-progress" :cx="cells.progress.x + 13" cy="15" r="7" :stroke-dasharray="`${RING * finished.length / MUTANTS.length} ${RING}`" />
-            </g>
-            <IdeIcon v-else name="failure" :x="cells.progress.x + 13" :y="15" />
-            <text :x="cells.progress.x + 25" y="19.5">{{ label }}</text>
-            <template v-if="escaped">
-              <IdeIcon name="failed" :x="cells.progress.x + (running ? 127 : 91)" :y="15" />
-              <text :x="cells.progress.x + (running ? 138 : 102)" y="19.5">{{ escaped }}</text>
-            </template>
-            <text v-if="compact < 2" class="ide-text-dim" :x="cells.progress.x + cells.progress.width - 5" y="19.5" text-anchor="end">{{ seconds(elapsed) }}</text>
-          </IdeHit>
+            <IdeHit :x="cells.progress.x" :y="4" :width="cells.progress.width" :height="22" :hint="hints.progress" :passive="!embedded" data-tour="mutation" @press="emit('mutations')">
+              <g v-if="running" :transform="`rotate(-90 ${cells.progress.x + 13} 15)`">
+                <circle class="ide-ring" :cx="cells.progress.x + 13" cy="15" r="7" />
+                <circle class="ide-ring is-progress" :cx="cells.progress.x + 13" cy="15" r="7" :stroke-dasharray="`${RING * finished.length / MUTANTS.length} ${RING}`" />
+              </g>
+              <IdeIcon v-else name="failure" :x="cells.progress.x + 13" :y="15" />
+              <text :x="cells.progress.x + 25" y="19.5">{{ label }}</text>
+              <template v-if="escaped">
+                <IdeIcon name="failed" :x="cells.progress.x + (running ? 127 : 91)" :y="15" />
+                <text :x="cells.progress.x + (running ? 138 : 102)" y="19.5">{{ escaped }}</text>
+              </template>
+              <text v-if="compact < 2" class="ide-text-dim" :x="cells.progress.x + cells.progress.width - 5" y="19.5" text-anchor="end">{{ seconds(elapsed) }}</text>
+            </IdeHit>
 
-          <IdeHit :x="cells.report.x" :y="4" :width="24" :height="22" :hint="hints.report" :disabled="running" data-tour="mutation-report" @press="emit('mutationReport')">
-            <IdeIcon name="report" tint="var(--ide-icon-accent)" :x="cells.report.x + 12" :y="15" />
-          </IdeHit>
-          <IdeHit :x="cells.more.x" :y="4" :width="18" :height="22" :hint="running ? hints.report : hints.reportMore" :disabled="running" :on="menu === 'report'" data-menu @press="toggleMenu('report')">
-            <IdeIcon name="chevron-down" :x="cells.more.x + 9" :y="15" />
-          </IdeHit>
+            <IdeHit :x="cells.report.x" :y="4" :width="24" :height="22" :hint="hints.report" :disabled="running" data-tour="mutation-report" @press="emit('mutationReport')">
+              <IdeIcon name="report" tint="var(--ide-icon-accent)" :x="cells.report.x + 12" :y="15" />
+            </IdeHit>
+            <IdeHit :x="cells.more.x" :y="4" :width="18" :height="22" :hint="running ? hints.report : hints.reportMore" :disabled="running" :on="menu === 'report'" data-menu @press="toggleMenu('report')">
+              <IdeIcon name="chevron-down" :x="cells.more.x + 9" :y="15" />
+            </IdeHit>
+          </template>
         </template>
       </svg>
-      <IdeReport v-model:menu-open="reportMenu" :y="4" :right="-cells.coverage.x - 4" :compact="compact > 0" :pending="embedded ? pending : undefined" @open="emit('report')" />
+      <IdeReport v-if="hasReports" v-model:menu-open="reportMenu" :y="4" :right="-cells.coverage.x - 4" :compact="compact > 0" :pending="embedded ? pending : undefined" @open="emit('report')" />
       <IdeMenu v-if="popup" :key="menu!" :x="popupX" :y="popupY" :width="popup.width" :items="popup.items" :row="POPUP_ROW" @close="menu = null" />
     </g>
   </IdeFrame>

@@ -152,8 +152,8 @@ export const stepsOf = (tr: (en: string, ru: string) => string, link: DocLink): 
     id: 'html-button',
     title: tr('The HTML report', 'HTML-отчёт'),
     text: tr(
-      `By default every run comes with a ${link('full HTML report', 'guide/ide-plugin', 'the-html-report-of-testo')}. It gathers the whole run on one page. You may find it handier.`,
-      `По умолчанию при каждом запуске формируется ${link('полный HTML-отчёт', 'guide/ide-plugin', 'html-отчет-testo')}. В нём весь запуск собран на одной странице. Возможно, так вам будет удобнее.`,
+      `By default every run comes with a ${link('full HTML report', 'guide/ide-plugin', 'html-report')}. It gathers the whole run on one page. You may find it handier.`,
+      `По умолчанию при каждом запуске формируется ${link('полный HTML-отчёт', 'guide/ide-plugin', 'html-report')}. В нём весь запуск собран на одной странице. Возможно, так вам будет удобнее.`,
     ),
     task: tr("Let's open it and see what is inside: click <b>HTML report</b>.", 'Давайте откроем его и посмотрим, что внутри: нажмите <b>HTML report</b>.'),
     target: 'html-report',

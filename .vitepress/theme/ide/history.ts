@@ -41,6 +41,26 @@ export const RUNS: Run[] = [
 
 export const KIND_ICON: Record<Kind, string> = { run: 'kind-run', debug: 'debug', coverage: 'kind-coverage', mutation: 'mutation' }
 
+export const historyColor = (entry: Run) =>
+  entry.cancelled ? 'var(--ide-text-dim)' : entry.statuses.includes('failed') ? 'var(--ide-failed)' : 'var(--ide-passed)'
+
+/** What each choice of the Replay menu does with the run it is shown for. */
+export const KEEPING = [
+  { text: 'Keep', en: 'The run follows the common rules of the history: in time, its limit or the usual cleanup removes it.', ru: 'Запуск живёт по общим правилам истории: со временем его удалит лимит или обычная очистка.' },
+  { text: 'Do Not Keep', en: 'Takes the run out of the history at once: as soon as you switch to another run, its files are deleted from the disk.', ru: 'Сразу убирает запуск из истории: как только вы переключитесь на другой запуск, его файлы удалятся с диска.' },
+  { text: 'Lock (Never Delete)', en: 'Keeps the run for good: neither the limit of the history nor its usual cleanup removes it.', ru: 'Оставляет запуск навсегда: его не удалит ни лимит истории, ни обычная очистка.' },
+]
+
+export const HISTORY_HINT = {
+  en: 'The latest runs, each stored in full. Choose one, and the panel shows it as if it had just finished.',
+  ru: 'Последние запуски, каждый сохранён полностью. Выберите любой, и панель покажет его так, будто он только что завершился.',
+}
+
+export const REPLAY_HINT = {
+  en: 'This run: keep it in the history, export it as a file, or open a run someone sent you. The icon shows the mode of the run.',
+  ru: 'Текущий запуск: сохраните его в истории, выгрузите в файл или откройте запуск, который вам прислали. Иконка показывает режим запуска.',
+}
+
 /** How the history names a run. */
 export function titleOf(entry: Run) {
   const broken = entry.statuses.filter(s => s === 'failed').length

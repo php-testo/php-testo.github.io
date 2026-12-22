@@ -10,7 +10,7 @@ import IdeMenu, { type IdeMenuEntry } from './IdeMenu.vue'
 import IdeSpinner from './IdeSpinner.vue'
 import { assertions, assertionsIn, banner, broken, CAP_FAILURE, held, nameOf, totalOf, type Card, type Line, type Message, type Status } from './run'
 import { playWhenVisible, useMenu } from './scene'
-import { CASES, KIND_ICON, RUNS, summedOf, TESTS, titleOf, type Kind, type Run } from './history'
+import { CASES, HISTORY_HINT, historyColor, KEEPING, KIND_ICON, REPLAY_HINT, RUNS, summedOf, TESTS, titleOf, type Kind, type Run } from './history'
 
 const { lang } = useData()
 const tr = (en: string, ru: string) => lang.value === 'ru' ? ru : en
@@ -280,8 +280,6 @@ const settings = reactive<Record<string, boolean>>({
 })
 const setting = (text: string): IdeMenuEntry => ({ text, checked: settings[text], press: () => { settings[text] = !settings[text] } })
 const scrollTo = ref('Top')
-const historyColor = (entry: Run) =>
-  entry.cancelled ? 'var(--ide-text-dim)' : entry.statuses.includes('failed') ? 'var(--ide-failed)' : 'var(--ide-passed)'
 
 const menus = computed<Record<string, { x: number, y: number, width: number, items: IdeMenuEntry[] }>>(() => ({
   rerun: {
@@ -319,11 +317,7 @@ const menus = computed<Record<string, { x: number, y: number, width: number, ite
     width: 190,
     items: [
       { text: 'In history', title: true },
-      ...[
-        { text: 'Keep', hint: tr('The run follows the common rules of the history: in time, its limit or the usual cleanup removes it.', 'Запуск живёт по общим правилам истории: со временем его удалит лимит или обычная очистка.') },
-        { text: 'Do Not Keep', hint: tr('Takes the run out of the history at once: as soon as you switch to another run, its files are deleted from the disk.', 'Сразу убирает запуск из истории: как только вы переключитесь на другой запуск, его файлы удалятся с диска.') },
-        { text: 'Lock (Never Delete)', hint: tr('Keeps the run for good: neither the limit of the history nor its usual cleanup removes it.', 'Оставляет запуск навсегда: его не удалит ни лимит истории, ни обычная очистка.') },
-      ].map(({ text, hint }) => ({ text, hint, checked: keep.value === text, press: () => { keep.value = text } })),
+      ...KEEPING.map(({ text, en, ru }) => ({ text, hint: tr(en, ru), checked: keep.value === text, press: () => { keep.value = text } })),
       'separator',
       { icon: 'export', text: 'Export Replay…', disabled: isRunning.value },
       { icon: 'import', text: 'Import Replay…' },
@@ -403,8 +397,8 @@ const hints = computed(() => ({
   sort: { title: 'Sorting Options', text: tr('Sorts the tree by name, duration, or declaration order.', 'Сортирует дерево по имени, длительности или порядку объявления.') },
   expand: { title: 'Expand Selected or All' },
   collapse: { title: 'Collapse Selected or All' },
-  history: { title: 'Test History', text: tr('The latest runs, each stored in full. Choose one, and the panel shows it as if it had just finished.', 'Последние запуски, каждый сохранён полностью. Выберите любой, и панель покажет его так, будто он только что завершился.') },
-  replay: { title: 'Replay', text: tr('This run: keep it in the history, export it as a file, or open a run someone sent you. The icon shows the mode of the run.', 'Текущий запуск: сохраните его в истории, выгрузите в файл или откройте запуск, который вам прислали. Иконка показывает режим запуска.') },
+  history: { title: 'Test History', text: tr(HISTORY_HINT.en, HISTORY_HINT.ru) },
+  replay: { title: 'Replay', text: tr(REPLAY_HINT.en, REPLAY_HINT.ru) },
   more: { title: 'More' },
 }))
 </script>

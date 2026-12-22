@@ -108,6 +108,12 @@
   white-space: nowrap;
 }
 
+.ide-button.is-plain {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
 .ide-dark,
 .dark .ide-light {
   display: none;

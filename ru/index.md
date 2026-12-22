@@ -54,11 +54,6 @@ features:
 <script setup>
 import { data as jbPlugin } from '../.vitepress/theme/jetbrains-plugin.data'
 
-const ideScreenshot = {
-  light: '/images/ide-screenshot-light.jpg',
-  dark: '/images/ide-screenshot-dark.jpg'
-}
-
 const assertTabs = [
   { name: 'Assert.php', slot: 'assert', icon: 'testo' },
   { name: 'Expect.php', slot: 'expect', icon: 'testo' },
@@ -299,24 +294,33 @@ final class Calculator
 
 ## Полноценная интеграция с IDE
 
-<div class="home-feature-row">
-<div
-  class="home-feature-bg-image"
-  :style="{ '--bg-image-light': `url(${ideScreenshot.light})`, '--bg-image-dark': `url(${ideScreenshot.dark})` }"
-></div>
-<div class="home-feature-text">
+<HomeIde>
+<div class="home-ide">
+<div class="home-ide-text">
 
-Нативный плагин для PhpStorm, IntelliJ IDEA и OpenIDE.
+Плагин для PhpStorm, IntelliJ IDEA и OpenIDE показывает всё, что Testo знает о ваших тестах.
 
-Весь привычный функционал: запуск и перезапуск из gutter-иконок, навигация между тестами и кодом, отладка с брейкпоинтами, генерация тестов, дерево результатов.
+- Восемь статусов вместо привычных трёх.
+- Вывод по каналам: запросы, логи, повторы.
+- История запусков и полный HTML-отчёт.
+- Покрытие и мутационное тестирование с Infection.
 
+Панель Run ниже живая: нажимайте на счётчики, дерево и вкладки.
+
+</div>
+<div class="home-ide-actions">
 <div class="ide-plugin-buttons">
 <JetBrainsPluginButton :pluginId="jbPlugin.pluginId" :downloads="jbPlugin.downloads" :rating="jbPlugin.rating" />
 <OpenIdePluginButton url="https://marketplace.openide.ru/plugin/testo/461/" />
 </div>
 
+<div class="home-ide-links">
+<a class="home-ide-link is-brand" href="/ru/docs/guide/ide-tour">Интерактивный тур</a>
+<a class="home-ide-link" href="/ru/docs/guide/ide-plugin">Всё о плагине</a>
 </div>
 </div>
+</div>
+</HomeIde>
 </div>
 
 <div class="home-feature">

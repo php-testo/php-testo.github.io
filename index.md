@@ -55,11 +55,6 @@ features:
 <script setup>
 import { data as jbPlugin } from './.vitepress/theme/jetbrains-plugin.data'
 
-const ideScreenshot = {
-  light: '/images/ide-screenshot-light.jpg',
-  dark: '/images/ide-screenshot-dark.jpg'
-}
-
 const assertTabs = [
   { name: 'Assert.php', slot: 'assert', icon: 'testo' },
   { name: 'Expect.php', slot: 'expect', icon: 'testo' },
@@ -300,24 +295,33 @@ final class Calculator
 
 ## First-Class IDE Integration
 
-<div class="home-feature-row">
-<div
-  class="home-feature-bg-image"
-  :style="{ '--bg-image-light': `url(${ideScreenshot.light})`, '--bg-image-dark': `url(${ideScreenshot.dark})` }"
-></div>
-<div class="home-feature-text">
+<HomeIde>
+<div class="home-ide">
+<div class="home-ide-text">
 
-Native plugin for PhpStorm, IntelliJ IDEA, and OpenIDE.
+The plugin for PhpStorm, IntelliJ IDEA, and OpenIDE shows everything Testo knows about your tests.
 
-Full-featured workflow: run and re-run from gutter icons, navigation between tests and code, debugging with breakpoints, test generation, results tree.
+- Eight statuses instead of the usual three.
+- Output split into channels: queries, logs, retries.
+- Run history and a full HTML report.
+- Coverage and mutation testing with Infection.
 
+The Run panel below is live: click the counters, the tree, and the tabs.
+
+</div>
+<div class="home-ide-actions">
 <div class="ide-plugin-buttons">
 <JetBrainsPluginButton :pluginId="jbPlugin.pluginId" :downloads="jbPlugin.downloads" :rating="jbPlugin.rating" />
 <OpenIdePluginButton url="https://marketplace.openide.ru/plugin/testo/461/" />
 </div>
 
+<div class="home-ide-links">
+<a class="home-ide-link is-brand" href="/docs/guide/ide-tour">Interactive tour</a>
+<a class="home-ide-link" href="/docs/guide/ide-plugin">All about the plugin</a>
 </div>
 </div>
+</div>
+</HomeIde>
 </div>
 
 <div class="home-feature">
