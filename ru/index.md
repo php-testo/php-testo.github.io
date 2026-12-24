@@ -33,7 +33,7 @@ features:
     details: Забудь JS всяк сюда входящий.
 
   - title: Интеграция с IDE
-    details: Плагин для PhpStorm/IntelliJ IDEA с запуском, навигацией, отладкой и привычным workflow.
+    details: Плагины для PhpStorm, IntelliJ IDEA, OpenIDE и VS Code запускают тесты прямо из редактора.
 
   - title: "#[Атрибуты]"
     details: Вместо магических конвенций. Минимум бойлерплейта, максимум выразительности.
@@ -311,7 +311,10 @@ final class Calculator
 <div class="home-ide-actions">
 <div class="ide-plugin-buttons">
 <JetBrainsPluginButton :pluginId="jbPlugin.pluginId" :downloads="jbPlugin.downloads" :rating="jbPlugin.rating" />
+<div class="ide-plugin-stack">
 <OpenIdePluginButton url="https://marketplace.openide.ru/plugin/testo/461/" />
+<VsCodePluginButton url="https://marketplace.visualstudio.com/items?itemName=Testo.testo-vscode" />
+</div>
 </div>
 
 <div class="home-ide-links">

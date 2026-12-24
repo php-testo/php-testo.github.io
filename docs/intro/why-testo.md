@@ -71,7 +71,7 @@ Expect::exception(Failure::class)
     ->withMessage("foo bar");
 ```
 
-Testo comes with a [PhpStorm/IntelliJ IDEA plugin](https://plugins.jetbrains.com/plugin/28842-testo) that provides all the familiar functionality including test running, navigation, and debugging.
+Testo comes with a plugin for [PhpStorm/IntelliJ IDEA](https://plugins.jetbrains.com/plugin/28842-testo) and [OpenIDE](https://marketplace.openide.ru/plugin/testo/461/) that provides all the familiar functionality including test running, navigation, and debugging. VS Code users get a [separate extension](https://marketplace.visualstudio.com/items?itemName=Testo.testo-vscode).
 
 ## Who Is Testo For?
 

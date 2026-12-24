@@ -1334,6 +1334,20 @@ a.featured-post-card:hover {
   gap: 12px;
 }
 
+.ide-plugin-buttons a {
+  white-space: nowrap;
+}
+
+/* OpenIDE over VS Code in one width; the pair wraps under PhpStorm as a whole when the row is too narrow. */
+.ide-plugin-stack {
+  display: inline-grid;
+  gap: 12px;
+}
+
+.ide-plugin-stack > a {
+  justify-content: center;
+}
+
 /* The IDE block of the home page: a Markdown preview in the editor of an IDE window, the Run panel under it. */
 .home-ide {
   display: flex;

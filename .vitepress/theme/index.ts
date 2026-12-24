@@ -12,6 +12,8 @@ import JetBrainsPluginButton from './JetBrainsPluginButton.vue'
 import JetBrainsPlugin from './JetBrainsPlugin.vue'
 import OpenIdePluginButton from './OpenIdePluginButton.vue'
 import OpenIdePlugin from './OpenIdePlugin.vue'
+import VsCodePluginButton from './VsCodePluginButton.vue'
+import VsCodePlugin from './VsCodePlugin.vue'
 import IdeTourCard from './IdeTourCard.vue'
 import BlogPosts from './BlogPosts.vue'
 import BlogPostHeader from './BlogPostHeader.vue'
@@ -165,6 +167,8 @@ export default {
     app.component('JetBrainsPlugin', JetBrainsPlugin)
     app.component('OpenIdePluginButton', OpenIdePluginButton)
     app.component('OpenIdePlugin', OpenIdePlugin)
+    app.component('VsCodePluginButton', VsCodePluginButton)
+    app.component('VsCodePlugin', VsCodePlugin)
     app.component('IdeTourCard', IdeTourCard)
     app.component('BlogPosts', BlogPosts)
     app.component('Tweet', Tweet)

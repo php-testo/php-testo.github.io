@@ -1,6 +1,6 @@
 ---
 faqLevel: 2
-llms_description: "Getting started with Testo. Installation via Composer, testo.php configuration file, writing your first test class with #[Test], running tests from CLI, PhpStorm plugin setup."
+llms_description: "Getting started with Testo. Installation via Composer, testo.php configuration file, writing your first test class with #[Test], running tests from CLI, plugins for PhpStorm, OpenIDE and VS Code."
 ---
 
 # Getting Started
@@ -89,12 +89,13 @@ You should see output showing the test results with detailed information about p
 
 ## IDE Support
 
-Testo comes with an official IDEA plugin for PhpStorm, IntelliJ IDEA, and OpenIDE.
+Testo comes with an official plugin for PhpStorm, IntelliJ IDEA, and OpenIDE, and with an extension for VS Code.
 
 <JetBrainsPlugin />
 <OpenIdePlugin />
+<VsCodePlugin />
 
-The plugin provides:
+The plugin for PhpStorm, IntelliJ IDEA, and OpenIDE provides:
 - Running tests directly from the IDE
 - Navigation between test and implementation code
 - Test result visualization

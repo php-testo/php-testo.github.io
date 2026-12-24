@@ -6,10 +6,11 @@ llms: false
 
 # IDE Plugin
 
-Testo has an official plugin for PhpStorm, IntelliJ IDEA Ultimate, and OpenIDE. It runs your tests right from the editor and shows everything Testo knows about them: results, coverage, benchmarks, and mutants.
+Testo has an official plugin for PhpStorm, IntelliJ IDEA Ultimate, and OpenIDE. It runs your tests right from the editor and shows everything Testo knows about them: results, coverage, benchmarks, and mutants. VS Code has a separate extension; this page is about the plugin for PhpStorm, IntelliJ IDEA, and OpenIDE.
 
 <JetBrainsPlugin />
 <OpenIdePlugin />
+<VsCodePlugin />
 
 The pictures on this page are live: hover over a button to see what it does. If you would rather try the plugin in action, take the interactive tour. It opens a whole IDE window and leads you from the first run to mutation testing.
 

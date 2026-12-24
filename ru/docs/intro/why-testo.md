@@ -67,7 +67,7 @@ Expect::exception(Failure::class)
     ->withMessage("foo bar");
 ```
 
-Testo поставляется с [плагином для PhpStorm/IntelliJ IDEA](https://plugins.jetbrains.com/plugin/28842-testo), в котором есть весь привычный функционал с запуском тестов, навигацией и отладкой.
+Testo поставляется с плагином для [PhpStorm/IntelliJ IDEA](https://plugins.jetbrains.com/plugin/28842-testo) и [OpenIDE](https://marketplace.openide.ru/plugin/testo/461/), в котором есть весь привычный функционал с запуском тестов, навигацией и отладкой. Для VS Code есть [отдельное расширение](https://marketplace.visualstudio.com/items?itemName=Testo.testo-vscode).
 
 ## Для кого Testo?
 

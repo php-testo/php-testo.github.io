@@ -88,12 +88,13 @@ vendor/bin/testo
 
 ## Поддержка IDE
 
-Для PhpStorm, IntelliJ IDEA и OpenIDE существует официальный плагин IDEA.
+У Testo есть официальный плагин для PhpStorm, IntelliJ IDEA и OpenIDE, а для VS Code — расширение.
 
 <JetBrainsPlugin />
 <OpenIdePlugin />
+<VsCodePlugin />
 
-Плагин предоставляет:
+Плагин для PhpStorm, IntelliJ IDEA и OpenIDE предоставляет:
 - Запуск тестов прямо из IDE
 - Навигацию между тестом и реализацией
 - Визуализацию результатов тестов

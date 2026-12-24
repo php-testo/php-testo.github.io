@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useData } from 'vitepress'
 import JetBrainsPlugin from '../JetBrainsPlugin.vue'
 import OpenIdePlugin from '../OpenIdePlugin.vue'
+import VsCodePlugin from '../VsCodePlugin.vue'
 import IdeButton from './IdeButton.vue'
 import TourText from './TourText.vue'
 import type { TourStep } from './tour'
@@ -164,6 +165,7 @@ const frameOf = (box: Box) => ({ x: `${box.left}px`, y: `${box.top}px`, width: `
       <div v-if="step.plugins" class="tour-plugins">
         <JetBrainsPlugin />
         <OpenIdePlugin />
+        <VsCodePlugin />
       </div>
       <p v-if="step.task" class="tour-task"><TourText :html="step.task" /></p>
     </div>

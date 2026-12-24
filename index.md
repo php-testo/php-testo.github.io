@@ -34,7 +34,7 @@ features:
     details: Because it is a backend language, not <code>it()</code>.
 
   - title: IDE Integration
-    details: PhpStorm/IntelliJ IDEA plugin with test running, navigation, debugging, and all the workflow you expect.
+    details: Plugins for PhpStorm, IntelliJ IDEA, OpenIDE, and VS Code run your tests right from the editor.
 
   - title: "#[Attributes]"
     details: Instead of magic conventions. Minimum boilerplate, maximum expressiveness.
@@ -312,7 +312,10 @@ The Run panel below is live: click the counters, the tree, and the tabs.
 <div class="home-ide-actions">
 <div class="ide-plugin-buttons">
 <JetBrainsPluginButton :pluginId="jbPlugin.pluginId" :downloads="jbPlugin.downloads" :rating="jbPlugin.rating" />
+<div class="ide-plugin-stack">
 <OpenIdePluginButton url="https://marketplace.openide.ru/plugin/testo/461/" />
+<VsCodePluginButton url="https://marketplace.visualstudio.com/items?itemName=Testo.testo-vscode" />
+</div>
 </div>
 
 <div class="home-ide-links">

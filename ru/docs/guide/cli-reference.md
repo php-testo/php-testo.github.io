@@ -52,7 +52,7 @@ testo run --suite=Integration --config=./ci-testo.php
 
 Включить формат служебных сообщений TeamCity для интеграции с JetBrains IDE.
 
-Используется [плагином Testo](https://plugins.jetbrains.com/plugin/28842-testo) для PHPStorm/IntelliJ IDEA и CI-сервера TeamCity.
+Используется [плагином Testo](https://plugins.jetbrains.com/plugin/28842-testo) для PhpStorm, IntelliJ IDEA и OpenIDE, а также CI-сервером TeamCity.
 
 **Примеры:**
 ```bash

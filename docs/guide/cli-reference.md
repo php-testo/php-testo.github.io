@@ -56,7 +56,7 @@ testo run --suite=Integration --config=./ci-testo.php
 
 Enable TeamCity service message format for JetBrains IDE integration.
 
-Used by the [Testo plugin](https://plugins.jetbrains.com/plugin/28842-testo) for PHPStorm/IntelliJ IDEA and TeamCity CI server.
+Used by the [Testo plugin](https://plugins.jetbrains.com/plugin/28842-testo) for PhpStorm, IntelliJ IDEA, and OpenIDE, and by the TeamCity CI server.
 
 **Examples:**
 ```bash
