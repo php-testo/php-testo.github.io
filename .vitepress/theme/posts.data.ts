@@ -9,6 +9,7 @@ export interface Post {
   image?: string
   thumb?: string
   author?: string
+  pinned: boolean
 }
 
 function getThumbUrl(imageUrl: string | undefined): string | undefined {
@@ -33,6 +34,7 @@ export default createContentLoader(getBlogGlobPatterns(), {
         image: page.frontmatter.image,
         thumb: getThumbUrl(page.frontmatter.image),
         author: page.frontmatter.author,
+        pinned: page.frontmatter.pinned === true,
       }))
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
   },

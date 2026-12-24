@@ -1070,7 +1070,7 @@ a.func-ref:hover .func-ref-tooltip-short {
   color: var(--vp-c-text-1);
 }
 
-/* Featured blog post card on homepage */
+/* Featured blog posts on homepage: <FeaturedPosts>, pinned + latest */
 .featured-post {
   max-width: 700px;
   margin: 48px auto 0;
@@ -1118,11 +1118,30 @@ a.func-ref:hover .func-ref-tooltip-short {
   color: var(--vp-c-text-1);
 }
 
+.featured-post-pin {
+  display: inline-block;
+  width: 0.85em;
+  height: 0.85em;
+  margin-right: 0.35em;
+  vertical-align: -0.05em;
+  transform: rotate(35deg);
+  fill: none;
+  stroke: var(--vp-c-brand-1);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .featured-post-description {
   margin: 0;
   color: var(--vp-c-text-2);
   font-size: 0.95rem;
   line-height: 1.5;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
 }
 
 a.featured-post-card,

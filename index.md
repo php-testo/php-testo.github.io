@@ -75,26 +75,7 @@ const declareTabs = [
 
 ## Featured
 
-<div class="featured-post">
-<a href="/blog/what-is-faster" class="featured-post-card">
-  <div class="featured-post-image">
-    <img src="/blog/what-is-faster/preview.png" alt="What's Faster" />
-  </div>
-  <div class="featured-post-body">
-    <span class="featured-post-title">What's Faster</span>
-    <p class="featured-post-description">Tempest Testing, PHPUnit and Testo on the same codebase: the test plumbing sets the pace, not the runner.</p>
-  </div>
-</a>
-<a href="/blog/beta-testo" class="featured-post-card">
-  <div class="featured-post-image">
-    <img src="/blog/beta-testo/img-0.jpg" alt="Beta Testing is Open!" />
-  </div>
-  <div class="featured-post-body">
-    <span class="featured-post-title">Beta Testing is Open!</span>
-    <p class="featured-post-description">Start testing with Testo today and help make it better before the release!</p>
-  </div>
-</a>
-</div>
+<FeaturedPosts folder="/blog/" />
 
 </div>
 

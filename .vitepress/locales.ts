@@ -21,6 +21,7 @@ export interface LocaleConfig {
   tweetHint: string               // Default sub-label under the button title
   tweetFailedLabel: string        // Shown when the embed can't be rendered
   tweetOpenLabel: string          // Fallback link to x.com
+  pinnedLabel: string             // Tooltip of the pin on a pinned home page post
 }
 
 export const locales: LocaleConfig[] = [
@@ -38,6 +39,7 @@ export const locales: LocaleConfig[] = [
     tweetHint: 'Fetching the embedded post from x.com',
     tweetFailedLabel: "Couldn't load it — x.com may be blocked. Click to retry.",
     tweetOpenLabel: 'Open on X',
+    pinnedLabel: 'Pinned',
   },
   {
     code: 'ru',
@@ -53,6 +55,7 @@ export const locales: LocaleConfig[] = [
     tweetHint: 'Подгружаем встроенный пост с x.com',
     tweetFailedLabel: 'Не удалось загрузить — возможно, x.com заблокирован. Нажмите, чтобы повторить.',
     tweetOpenLabel: 'Открыть в X',
+    pinnedLabel: 'Закреплено',
   },
 ]
 

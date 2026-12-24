@@ -5,6 +5,7 @@ date: 2026-04-01
 description: "Начните тестировать с Testo уже сегодня и помогите сделать его лучше к релизу!"
 image: /blog/beta-testo/img-0.jpg
 author: Алексей Гагарин
+pinned: true
 faqLevel: false
 ---
 

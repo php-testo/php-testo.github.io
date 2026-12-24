@@ -16,6 +16,7 @@ import VsCodePluginButton from './VsCodePluginButton.vue'
 import VsCodePlugin from './VsCodePlugin.vue'
 import IdeTourCard from './IdeTourCard.vue'
 import BlogPosts from './BlogPosts.vue'
+import FeaturedPosts from './FeaturedPosts.vue'
 import BlogPostHeader from './BlogPostHeader.vue'
 import Tweet from './Tweet.vue'
 import { isBlogPath, getBlogBackLink, localNavBackKey } from '../locales'
@@ -171,6 +172,7 @@ export default {
     app.component('VsCodePlugin', VsCodePlugin)
     app.component('IdeTourCard', IdeTourCard)
     app.component('BlogPosts', BlogPosts)
+    app.component('FeaturedPosts', FeaturedPosts)
     app.component('Tweet', Tweet)
     // Async: the pictures of the IDE carry its icons, which only one page needs.
     app.component('IdeMutations', defineAsyncComponent(() => import('./ide/IdeMutations.vue')))

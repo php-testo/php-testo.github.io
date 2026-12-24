@@ -110,6 +110,7 @@ author: Author Name
   - `outline: 'deep'` — show all levels (h2-h6)
   - `outline: false` — hide outline completely
   - `outline: 2` — show only h2
+- `pinned: true` — pins the post to the home page news block (`<FeaturedPosts>`, `.vitepress/theme/FeaturedPosts.vue`). The block always shows at least two posts: two or more pinned posts are shown alone, a single pinned post sits above the latest unpinned one, and with none pinned the two latest posts appear. Set it in both locales.
 
 ## llms.txt
 
