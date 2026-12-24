@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { VPImage } from 'vitepress/theme'
+import './ide/ide.css'
 
 interface Tab {
   name: string
@@ -45,7 +46,7 @@ const getIcon = (tab: Tab) => {
 </script>
 
 <template>
-  <div class="code-tabs-ide">
+  <div class="ide code-tabs-ide">
     <!-- Tabs Bar -->
     <div class="ide-tabs">
       <button
@@ -74,58 +75,48 @@ const getIcon = (tab: Tab) => {
 </template>
 
 <style scoped>
+/* Drawn like the editor of the IDE window further down the home page (HomeIde.vue), with the same colours from ide.css. */
 .code-tabs-ide {
-  border-radius: 12px;
+  border: 1px solid var(--ide-frame);
+  border-radius: 10px;
   overflow: hidden;
-  background: var(--vp-code-block-bg);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
-  margin: 24px 0;
+  background: var(--ide-bg);
+  color: var(--ide-text);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .12);
 }
 
-/* Tabs */
 .ide-tabs {
   display: flex;
-  background: var(--vp-c-bg-soft);
-  border-bottom: 1px solid var(--vp-c-divider);
+  height: 36px;
+  border-bottom: 1px solid var(--ide-border);
   overflow-x: auto;
-  border-radius: 12px 12px 0 0;
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* IE/Edge */
+  scrollbar-width: none;
 }
 
 .ide-tabs::-webkit-scrollbar {
-  display: none; /* Chrome/Safari */
-}
-
-.ide-tab:first-child {
-  border-radius: 12px 0 0 0;
+  display: none;
 }
 
 .ide-tab {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 10px;
+  gap: 6px;
+  padding: 0 14px;
   background: transparent;
   border: none;
-  border-right: 1px solid var(--vp-c-divider);
-  color: var(--vp-c-text-3);
+  color: var(--ide-text);
   font-size: 13px;
-  font-family: var(--vp-font-family-base);
+  font-family: inherit;
   cursor: pointer;
-  transition: all 0.2s ease;
   white-space: nowrap;
 }
 
 .ide-tab:hover {
-  background: var(--vp-c-bg-alt);
-  color: var(--vp-c-text-2);
+  background: var(--ide-hover);
 }
 
 .ide-tab.active {
-  background: var(--vp-code-block-bg);
-  color: var(--vp-c-text-1);
-  box-shadow: inset 0 -2px 0 var(--vp-c-brand-1);
+  box-shadow: inset 0 -2px var(--ide-accent);
 }
 
 .tab-icon {
@@ -145,20 +136,21 @@ const getIcon = (tab: Tab) => {
   object-fit: contain;
 }
 
-/* Content - reset VitePress code block styles */
 .ide-content {
   position: relative;
+  background: var(--ide-console-bg);
 }
 
 .code-slot {
   width: 100%;
 }
 
-/* Override VitePress code block styles inside our component */
+/* The code block is the editor of the window, not a card of its own. */
 .code-slot :deep(div[class*="language-"]) {
   margin: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
+  background: var(--ide-console-bg) !important;
 }
 
 .code-slot :deep(.vp-code-group) {
@@ -171,21 +163,18 @@ const getIcon = (tab: Tab) => {
   box-shadow: none !important;
 }
 
-/* Hide the language label */
 .code-slot :deep(span.lang) {
   display: none;
 }
 
-/* Hide copy button or style it */
 .code-slot :deep(button.copy) {
   top: 8px;
   right: 8px;
 }
 
-/* Responsive */
 @media (max-width: 640px) {
   .ide-tab {
-    padding: 8px 12px;
+    padding: 0 10px;
     font-size: 12px;
   }
 }
