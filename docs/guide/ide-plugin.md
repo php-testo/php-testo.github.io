@@ -10,7 +10,6 @@ Testo has an official plugin for PhpStorm, IntelliJ IDEA Ultimate, and OpenIDE. 
 
 <JetBrainsPlugin />
 <OpenIdePlugin />
-<VsCodePlugin />
 
 The pictures on this page are live: hover over a button to see what it does. If you would rather try the plugin in action, take the interactive tour. It opens a whole IDE window and leads you from the first run to mutation testing.
 

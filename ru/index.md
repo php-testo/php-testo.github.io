@@ -279,28 +279,36 @@ final class Calculator
 <div class="home-ide">
 <div class="home-ide-text">
 
-Плагин для PhpStorm, IntelliJ IDEA и OpenIDE показывает всё, что Testo знает о ваших тестах.
+У Testo есть плагин для PhpStorm, IntelliJ IDEA и OpenIDE, а также расширение для VS Code. Оба показывают всё, что Testo знает о ваших тестах.
 
 - Восемь статусов вместо привычных трёх.
 - Вывод по каналам: запросы, логи, повторы.
 - История запусков и полный HTML-отчёт.
 - Покрытие и мутационное тестирование с Infection.
 
-Панель Run ниже живая: нажимайте на счётчики, дерево и вкладки.
+Панель Run плагина для IDEA ниже живая: нажимайте на счётчики, дерево и вкладки.
 
 </div>
 <div class="home-ide-actions">
+<div class="home-ide-plugin">
+<div class="home-ide-plugin-name">PhpStorm · IntelliJ IDEA · OpenIDE</div>
 <div class="ide-plugin-buttons">
 <JetBrainsPluginButton :pluginId="jbPlugin.pluginId" :downloads="jbPlugin.downloads" :rating="jbPlugin.rating" />
-<div class="ide-plugin-stack">
 <OpenIdePluginButton url="https://marketplace.openide.ru/plugin/testo/461/" />
-<VsCodePluginButton url="https://marketplace.visualstudio.com/items?itemName=Testo.testo-vscode" />
 </div>
-</div>
-
 <div class="home-ide-links">
 <a class="home-ide-link is-brand" href="/ru/docs/guide/ide-tour">Интерактивный тур</a>
 <a class="home-ide-link" href="/ru/docs/guide/ide-plugin">Всё о плагине</a>
+</div>
+</div>
+<div class="home-ide-plugin">
+<div class="home-ide-plugin-name">VS Code</div>
+<div class="ide-plugin-buttons">
+<VsCodePluginButton url="https://marketplace.visualstudio.com/items?itemName=Testo.testo-vscode" />
+</div>
+<div class="home-ide-links">
+<a class="home-ide-link is-brand" href="/ru/docs/guide/vscode-plugin">Всё о расширении</a>
+</div>
 </div>
 </div>
 </div>
