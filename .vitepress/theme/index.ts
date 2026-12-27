@@ -187,6 +187,13 @@ export default {
     app.component('IdeStatuses', defineAsyncComponent(() => import('./ide/IdeStatuses.vue')))
     app.component('IdeCoverage', defineAsyncComponent(() => import('./ide/IdeCoverage.vue')))
     app.component('IdeConfig', defineAsyncComponent(() => import('./ide/IdeConfig.vue')))
+    // The VS Code demos of the extension's panels, for its blog post and its guide.
+    app.component('VsTests', defineAsyncComponent(() => import('./vscode/VsTests.vue')))
+    app.component('VsMutationSetup', defineAsyncComponent(() => import('./vscode/VsMutationSetup.vue')))
+    app.component('VsMutations', defineAsyncComponent(() => import('./vscode/VsMutations.vue')))
+    app.component('VsCoverage', defineAsyncComponent(() => import('./vscode/VsCoverage.vue')))
+    app.component('VsHistory', defineAsyncComponent(() => import('./vscode/VsHistory.vue')))
+    app.component('VsSettings', defineAsyncComponent(() => import('./vscode/VsSettings.vue')))
 
     if (typeof window !== 'undefined') {
       setupFuncRefTooltips()

@@ -1,0 +1,323 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, watch } from 'vue'
+import VsCodeLine from './VsCodeLine.vue'
+import VsIcon from './VsIcon.vue'
+import VsMutantDiff from './VsMutantDiff.vue'
+import VsMutantTree from './VsMutantTree.vue'
+import VsWindow from './VsWindow.vue'
+import { useDemo, useTr } from './demo'
+import { ESCAPED, ESCAPED_KEY, MSI, MUTANT_COUNT } from './mutants'
+
+/**
+ * «Mutation testing setup» of the Mutations view: the five checks, a fix on each failed one, and what the fix does.
+ * The texts of the view are the extension's own, so they stay in English in every locale.
+ */
+const tr = useTr()
+const { events, say, sleep, play, reset: resetDemo } = useDemo()
+
+const CWD = '/app'
+const INSTALL_COMMANDS = [
+  'composer config --no-plugins allow-plugins.infection/extension-installer true',
+  'composer require --dev infection/infection testo/bridge-infection',
+]
+const COMPOSER_OUTPUT = [
+  './composer.json has been updated',
+  'Running composer update infection/infection testo/bridge-infection',
+  'Loading composer repositories with package information',
+  'Updating dependencies',
+  'Writing lock file',
+  'Installing dependencies from lock file (including require-dev)',
+  '  - Installing infection/extension-installer',
+  '  - Installing infection/infection',
+  '  - Installing testo/bridge-infection',
+  'Generating autoload files',
+]
+const CONFIG = [
+  '{',
+  '    "$schema": "vendor/infection/infection/resources/schema.json",',
+  '    "source": {',
+  '        "directories": [',
+  '            "src"',
+  '        ]',
+  '    },',
+  '    "testFramework": "testo"',
+  '}',
+]
+
+type Fix = 'installInfection' | 'createConfig' | 'runAllWithMutation'
+type Busy = Fix | 'mutating' | null
+
+const installed = ref(false)
+const config = ref(false)
+const ready = ref(false)
+const done = ref(false)
+const busy = ref<Busy>(null)
+const dialog = ref(false)
+const terminal = ref<string[] | null>(null)
+const progress = ref('')
+const selected = ref<string | null>(null)
+const terminalEl = ref<HTMLElement | null>(null)
+watch(() => terminal.value?.length, () => nextTick(() => terminalEl.value?.scrollTo({ top: terminalEl.value.scrollHeight })))
+
+interface Check {
+  id: string
+  passed: boolean
+  text: string
+  fix?: { id: Fix, icon: string, label: string }
+  /** The fix that is running changes this check. */
+  busyOn?: Busy[]
+}
+
+const INSTALL = { id: 'installInfection', icon: 'package', label: 'Install Infection' } as const
+
+const checks = computed<Check[]>(() => [
+  { id: 'driver', passed: true, text: 'Coverage driver: Xdebug is loaded in php' },
+  installed.value
+    ? { id: 'infection', passed: true, text: `Infection: ${CWD}/vendor/bin/infection` }
+    : { id: 'infection', passed: false, text: 'Infection: not found', fix: INSTALL, busyOn: ['installInfection'] },
+  installed.value
+    ? { id: 'adapter', passed: true, text: `Testo adapter: ${CWD}/vendor/testo/bridge-infection` }
+    : { id: 'adapter', passed: false, text: 'Testo adapter testo/bridge-infection: not installed', fix: INSTALL, busyOn: ['installInfection'] },
+  config.value
+    ? { id: 'config', passed: true, text: 'Infection config: infection.json5' }
+    : { id: 'config', passed: false, text: `Infection config: none in ${CWD}`, fix: { id: 'createConfig', icon: 'new-file', label: 'Create infection.json5' }, busyOn: ['createConfig'] },
+  ready.value
+    ? { id: 'run', passed: true, text: 'Ready run: All tests' }
+    : { id: 'run', passed: false, text: 'Ready run: none. Run the tests with Coverage or with Mutation', fix: { id: 'runAllWithMutation', icon: 'play', label: 'Run All Tests with Mutation' }, busyOn: ['runAllWithMutation'] },
+])
+
+const startable = computed(() => installed.value && config.value)
+/** The next thing to click, so the reader is never lost: the first fix still open, then the start. */
+const suggested = computed<string | null>(() => {
+  if (busy.value || done.value) return null
+  if (!installed.value) return 'infection'
+  if (!config.value) return 'config'
+  return 'start'
+})
+
+function fix(id: Fix) {
+  if (busy.value) return
+  if (id === 'installInfection') dialog.value = true
+  if (id === 'createConfig') play(createConfig)
+  if (id === 'runAllWithMutation') play(runWithMutation)
+}
+
+function confirmInstall(yes: boolean) {
+  dialog.value = false
+  if (yes) play(install)
+}
+
+async function install() {
+  busy.value = 'installInfection'
+  terminal.value = []
+  for (const command of INSTALL_COMMANDS) {
+    terminal.value.push(`${CWD}$ ${command}`)
+    await sleep(500)
+  }
+  for (const line of COMPOSER_OUTPUT) {
+    await sleep(line.startsWith('  -') ? 450 : 300)
+    terminal.value.push(line)
+  }
+  terminal.value.push(`${CWD}$ `)
+  await sleep(400)
+  installed.value = true
+  busy.value = null
+  say(tr('infection/infection and testo/bridge-infection are installed', 'infection/infection и testo/bridge-infection установлены'))
+  await sleep(900)
+  say(tr('The checks ran again: Infection and its Testo adapter are found', 'Проверки перезапущены: Infection и адаптер Testo найдены'))
+}
+
+async function createConfig() {
+  busy.value = 'createConfig'
+  await sleep(500)
+  config.value = true
+  busy.value = null
+  say(tr('infection.json5 is created and opened: its sources come from composer.json', 'infection.json5 создан и открыт: папки исходников взяты из composer.json'))
+}
+
+async function runWithMutation() {
+  busy.value = 'runAllWithMutation'
+  progress.value = 'Testo: running all tests with Coverage…'
+  await sleep(1600)
+  ready.value = true
+  say(tr('The tests passed with Coverage: the run is ready for Infection', 'Тесты прошли с покрытием: прогон готов для Infection'))
+  if (!startable.value) {
+    busy.value = null
+    progress.value = ''
+    await sleep(700)
+    say(tr('Infection is not set up yet, so no mutants were made', 'Infection ещё не настроен, поэтому мутантов нет'), 'error')
+    return
+  }
+  busy.value = 'mutating'
+  for (let n = 0; n <= MUTANT_COUNT; n += 2) {
+    progress.value = `Infection: ${n} of ${MUTANT_COUNT} mutants`
+    await sleep(110)
+  }
+  progress.value = ''
+  busy.value = null
+  done.value = true
+  terminal.value = null
+  selected.value = ESCAPED_KEY
+  say(tr(`Mutation testing finished: MSI ${MSI}%, ${ESCAPED} mutant escaped`, `Мутационное тестирование завершено: MSI ${MSI}%, выжил ${ESCAPED} мутант`))
+}
+
+function reset() {
+  resetDemo()
+  installed.value = config.value = ready.value = done.value = dialog.value = false
+  busy.value = null
+  terminal.value = null
+  progress.value = ''
+  selected.value = null
+}
+
+const iconOf = (check: Check) => check.busyOn?.includes(busy.value) ? 'loading' : check.passed ? 'pass-circle' : 'error-circle'
+</script>
+
+<template>
+  <div>
+    <VsWindow active="mutations" :label="tr('The Mutations view of the Testo extension, before mutation testing is set up', 'Панель Mutations расширения Testo, пока мутационное тестирование не настроено')" :events="events" :height="400" :side-width="330">
+      <template #side>
+        <div class="vsc-view-title">Mutations<span class="vsc-tools"><span class="vsc-tool"><VsIcon name="more" /></span></span></div>
+        <div class="vsc-section">
+          <span class="vsc-section-name"><span class="vsc-twisty"><VsIcon name="chevron-down" /></span>Mutations</span>
+          <span class="vsc-tools">
+            <span class="vsc-tool"><VsIcon name="history" /></span>
+            <span class="vsc-tool"><VsIcon name="filter" /></span>
+            <span class="vsc-tool"><VsIcon name="list-tree" /></span>
+            <span class="vsc-tool"><VsIcon name="eye" /></span>
+            <span class="vsc-tool"><VsIcon name="collapse-all" /></span>
+          </span>
+        </div>
+
+        <div v-if="!done" class="vsc-scroll" role="tree">
+          <div class="vsc-row" style="padding-left: 8px" role="treeitem" aria-expanded="true">
+            <span class="vsc-twisty"><VsIcon name="chevron-down" /></span>
+            <VsIcon name="tools" />
+            <span class="vsc-row-label">Mutation testing setup</span>
+          </div>
+          <div
+            v-for="check in checks"
+            :key="check.id"
+            class="vsc-row"
+            :class="{ 'is-selected': selected === check.id }"
+            style="padding-left: 30px"
+            role="treeitem"
+            :title="check.text"
+            @click="selected = check.id"
+          >
+            <VsIcon :name="iconOf(check)" :class="[check.passed ? 'vsc-pass' : 'vsc-fail', { 'vsc-spin': iconOf(check) === 'loading' }]" />
+            <span class="vsc-row-label">{{ check.text }}</span>
+            <button
+              v-if="check.fix"
+              class="vsc-action"
+              :class="{ 'vsc-pulse': suggested === check.id }"
+              :data-tip="check.fix.label"
+              :aria-label="check.fix.label"
+              :disabled="!!busy"
+              style="margin-left: auto"
+              @click.stop="fix(check.fix.id)"
+            >
+              <VsIcon :name="check.fix.icon" />
+            </button>
+          </div>
+          <div
+            v-if="startable"
+            class="vsc-row"
+            :class="{ 'is-selected': selected === 'start' }"
+            style="padding-left: 30px"
+            role="treeitem"
+            @click="selected = 'start'; fix('runAllWithMutation')"
+          >
+            <VsIcon :name="busy ? 'loading' : 'play'" :class="busy ? 'vsc-spin' : 'vsc-pass'" />
+            <span class="vsc-row-label" :class="{ 'vsc-start': suggested === 'start' }">Start: Run All Tests with Mutation</span>
+          </div>
+        </div>
+
+        <VsMutantTree v-else v-model="selected" group-by="file" />
+      </template>
+
+      <VsMutantDiff v-if="done" :mutant="selected" />
+      <template v-else-if="config">
+        <div class="vsc-tabs">
+          <span class="vsc-tab is-active"><span class="vsc-json">{ }</span>infection.json5</span>
+        </div>
+        <div class="vsc-code">
+          <VsCodeLine v-for="(line, i) in CONFIG" :key="i" :no="i + 1" :text="line" json />
+        </div>
+      </template>
+      <div v-else class="vsc-watermark">
+        <div>
+          <strong>{{ tr('Mutation testing is not set up yet', 'Мутационное тестирование ещё не настроено') }}</strong>
+          {{ tr('Press the buttons next to the red checks in the Mutations view: the extension fixes what is missing.', 'Нажимайте кнопки у красных проверок в панели Mutations: расширение доустановит то, чего не хватает.') }}
+        </div>
+      </div>
+
+      <div v-if="terminal" class="vsc-panel" style="height: 150px">
+        <div class="vsc-panel-tabs">
+          <span class="vsc-panel-tab">Problems</span>
+          <span class="vsc-panel-tab">Output</span>
+          <span class="vsc-panel-tab is-active">Terminal</span>
+          <span class="vsc-terminal-name"><VsIcon name="terminal" />Testo: install Infection</span>
+        </div>
+        <div ref="terminalEl" class="vsc-terminal">
+          <div v-for="(line, i) in terminal" :key="i" :class="{ 'vsc-pass': line.startsWith('  -') }">{{ line }}</div>
+        </div>
+      </div>
+
+      <template #status>
+        <span v-if="progress" class="vsc-progress"><VsIcon name="loading" class="vsc-spin" :size="12" />{{ progress }}</span>
+      </template>
+
+      <template #overlay>
+        <div v-if="dialog" class="vsc-modal-back" @click.self="confirmInstall(false)">
+          <div class="vsc-modal" role="alertdialog" aria-modal="true">
+            <div class="vsc-modal-body">
+              <VsIcon name="warning" :size="32" class="vsc-warn" />
+              <span>Run <code>{{ INSTALL_COMMANDS[0] }}</code> and then <code>{{ INSTALL_COMMANDS[1] }}</code> in {{ CWD }}?</span>
+            </div>
+            <div class="vsc-modal-buttons">
+              <button class="vsc-button vsc-pulse" @click="confirmInstall(true)">Yes</button>
+              <button class="vsc-button is-secondary" @click="confirmInstall(false)">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </template>
+    </VsWindow>
+    <div class="vsc-caption">
+      <span>{{ done
+        ? tr('Done: the Mutations view now lists the mutants of the run.', 'Готово: теперь в панели Mutations мутанты этого прогона.')
+        : tr('The picture is live: fix the setup the way you would in VS Code.', 'Картинка живая: настройте всё так же, как в VS Code.') }}</span>
+      <button @click="reset">{{ tr('Start over', 'Сначала') }}</button>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.vsc-start {
+  color: var(--vsc-link);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.vsc-terminal-name {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: none;
+  font-size: 12px;
+}
+
+.vsc-progress {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vsc-json {
+  color: var(--vsc-json);
+  font-weight: 700;
+  font-size: 11px;
+}
+
+</style>
