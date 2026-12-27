@@ -87,8 +87,6 @@ Mutation testing needs a few things besides Testo. As long as no mutation run is
 - **Infection config.** **Create infection.json5** writes the config with the source folders taken from the `autoload` section of `composer.json`.
 - **A run ready to mutate.** Infection takes the coverage and the test results from a finished run where all tests passed. **Run All Tests with Mutation** makes one.
 
-Try it: click the fixes and watch the checks turn green.
-
 <VsMutationSetup />
 
 The list checks itself again whenever a fix finishes, the files change, or a run ends.

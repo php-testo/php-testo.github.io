@@ -16,7 +16,7 @@ Install it, open a project with `testo/testo`, and your tests are already in the
 
 ## Every status, not just four
 
-The **Testing** view of VS Code knows only passed, failed, errored, and skipped. Testo tells apart more: a broken assertion from an unexpected exception, a test that checked nothing, a test that passed on its second attempt. So the extension brings a sidebar of its own, laid out like the one in PhpStorm. Each status gets a counter, and a counter is a filter. Try clicking them, then pick a test to see its output.
+The **Testing** view of VS Code knows only passed, failed, errored, and skipped. Testo tells apart more: a broken assertion from an unexpected exception, a test that checked nothing, a test that passed on its second attempt. So the extension brings a sidebar of its own, laid out like the one in PhpStorm. Each status gets a counter, and a counter is a filter.
 
 <VsTests />
 
@@ -26,7 +26,7 @@ From the arrow next to **Run All Tests** or **Rerun**, the same run starts under
 
 Mutation testing shows which changes to your code the tests miss. Getting it running used to take a few steps: install Infection and the Testo adapter, write a config, and make a run with coverage. Miss one, and Infection fails with a message that doesn't say what is wrong.
 
-Now the **Mutations** view checks all of it for you. Each missing piece gets a button that fixes it: one installs Infection with Composer, another writes `infection.json5` with your source folders, the last one runs the tests with mutation. Click through the list below until everything is green.
+Now the **Mutations** view checks all of it for you. Each missing piece gets a button that fixes it: one installs Infection with Composer, another writes `infection.json5` with your source folders, the last one runs the tests with mutation.
 
 <VsMutationSetup />
 
