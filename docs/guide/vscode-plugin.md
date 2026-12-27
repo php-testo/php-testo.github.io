@@ -31,12 +31,12 @@ There are several ways to run the tests:
 - **From the editor.** Each test, class, and data set gets a run icon in the gutter.
 - **From the Testing view.** Run everything, a file, a class, a method, a function, or one data set. Rerun the failed tests or stop the run at any moment.
 - **From the Explorer.** **Run Testo Tests** in the context menu of a file or folder runs the tests inside it.
-- **From the code lenses.** **Run group** stands above each `#[Group]`, **Run suite** above each `SuiteConfig`, and **Run all** above the `ApplicationConfig` of the config file.
+- **From the code lenses.** **Run group** stands above each <attr>\Testo\Filter\Group</attr>, **Run suite** above each <class>\Testo\Application\Config\SuiteConfig</class>, and **Run all** above the <class>\Testo\Application\Config\ApplicationConfig</class> of the config file.
 - **From the Run and Debug view.** Launch configurations of type `testo` run all tests, the current file, or the test under the cursor. F5 debugs them.
 
-The test tree follows your edits as you type. It knows the rules of Testo: `#[Test]`, test classes, `#[TestInline]`, `#[Bench]`, naming conventions, inherited tests, and data providers.
+The test tree follows your edits as you type. It knows the rules of Testo: <attr>\Testo\Test</attr>, test classes, <attr>\Testo\Inline\TestInline</attr>, <attr>\Testo\Bench</attr>, naming conventions, inherited tests, and data providers.
 
-When a test fails, the editor shows the message of Testo, the diff of the expected and actual values, and the line of the failed assertion.
+When a test fails, the editor shows Testo's message, the diff of the expected and actual values, and the line of the failed assertion.
 
 ## The Testo Sidebar {#testo-sidebar}
 
