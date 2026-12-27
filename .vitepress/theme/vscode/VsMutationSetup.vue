@@ -5,7 +5,7 @@ import VsIcon from './VsIcon.vue'
 import VsMutantDiff from './VsMutantDiff.vue'
 import VsMutantTree from './VsMutantTree.vue'
 import VsWindow from './VsWindow.vue'
-import { useDemo, useTr } from './demo'
+import { provideMenu, useDemo, useTr } from './demo'
 import { ESCAPED, ESCAPED_KEY, MSI, MUTANT_COUNT } from './mutants'
 
 /**
@@ -14,6 +14,7 @@ import { ESCAPED, ESCAPED_KEY, MSI, MUTANT_COUNT } from './mutants'
  */
 const tr = useTr()
 const { events, say, sleep, play, reset: resetDemo } = useDemo()
+const menu = provideMenu()
 
 const CWD = '/app'
 const INSTALL_COMMANDS = [
@@ -68,7 +69,7 @@ interface Check {
   busyOn?: Busy[]
 }
 
-const INSTALL = { id: 'installInfection', icon: 'package', label: 'Install Infection' } as const
+const INSTALL = { id: 'installInfection', icon: 'cloud-download', label: 'Install Infection' } as const
 
 const checks = computed<Check[]>(() => [
   { id: 'driver', passed: true, text: 'Coverage driver: Xdebug is loaded in php' },
@@ -168,6 +169,7 @@ async function runWithMutation() {
 
 function reset() {
   resetDemo()
+  menu.close()
   installed.value = config.value = ready.value = done.value = dialog.value = false
   busy.value = null
   terminal.value = null
@@ -175,30 +177,46 @@ function reset() {
   selected.value = null
 }
 
-const iconOf = (check: Check) => check.busyOn?.includes(busy.value) ? 'loading' : check.passed ? 'pass-circle' : 'error-circle'
+/** A failed check's menu holds its fixes, the same commands as the button on its row. */
+function fixMenu(event: MouseEvent, check: Check) {
+  if (!check.fix || busy.value) return
+  const { id, label } = check.fix
+  menu.open(event, [[{ label, run: () => fix(id) }]])
+}
+
+function recheck() {
+  const failed = checks.value.filter(c => !c.passed).length
+  say(failed
+    ? tr(`The setup is checked again: ${failed} of 5 checks fail`, `Настройка проверена заново, проверок не пройдено: ${failed} из 5`)
+    : tr('The setup is checked again: all five checks pass', 'Настройка проверена заново: все пять проверок пройдены'), failed ? 'error' : 'ok')
+}
+
+const iconOf = (check: Check) => check.busyOn?.includes(busy.value) ? 'loading' : check.passed ? 'pass' : 'error'
 </script>
 
 <template>
   <div>
     <VsWindow active="mutations" :label="tr('The Mutations view of the Testo extension, before mutation testing is set up', 'Панель Mutations расширения Testo, пока мутационное тестирование не настроено')" :events="events" :height="400" :side-width="330">
       <template #side>
-        <div class="vsc-view-title">Mutations<span class="vsc-tools"><span class="vsc-tool"><VsIcon name="more" /></span></span></div>
+        <div class="vsc-view-title">Mutations<span class="vsc-tools"><span class="vsc-tool"><VsIcon name="ellipsis" /></span></span></div>
         <div class="vsc-section">
           <span class="vsc-section-name"><span class="vsc-twisty"><VsIcon name="chevron-down" /></span>Mutations</span>
           <span class="vsc-tools">
-            <span class="vsc-tool"><VsIcon name="history" /></span>
-            <span class="vsc-tool"><VsIcon name="filter" /></span>
-            <span class="vsc-tool"><VsIcon name="list-tree" /></span>
-            <span class="vsc-tool"><VsIcon name="eye" /></span>
+            <span class="vsc-tool" data-tip="Select Mutation Run…"><VsIcon name="history" /></span>
+            <span class="vsc-tool" data-tip="Show Only Escaped"><VsIcon name="filter" /></span>
+            <span class="vsc-tool" data-tip="Group By"><VsIcon name="list-tree" /></span>
+            <span class="vsc-tool" data-tip="Show Mutants in Editor"><VsIcon name="eye-closed" /></span>
             <span class="vsc-tool"><VsIcon name="collapse-all" /></span>
+            <button class="vsc-tool" data-tip="More Actions…" aria-label="More Actions…" @click="menu.open($event, [[{ label: 'Mutant Statuses in Editor…' }], [{ label: 'Mutation Options…' }]])"><VsIcon name="ellipsis" /></button>
           </span>
         </div>
 
         <div v-if="!done" class="vsc-scroll" role="tree">
-          <div class="vsc-row" style="padding-left: 8px" role="treeitem" aria-expanded="true">
+          <div class="vsc-row vsc-setup-root" style="padding-left: 8px" role="treeitem" aria-expanded="true">
             <span class="vsc-twisty"><VsIcon name="chevron-down" /></span>
             <VsIcon name="tools" />
             <span class="vsc-row-label">Mutation testing setup</span>
+            <button class="vsc-action vsc-setup-check" data-tip="Check Mutation Testing Setup" aria-label="Check Mutation Testing Setup" :disabled="!!busy" @click.stop="recheck"><VsIcon name="checklist" /></button>
           </div>
           <div
             v-for="check in checks"
@@ -209,6 +227,7 @@ const iconOf = (check: Check) => check.busyOn?.includes(busy.value) ? 'loading' 
             role="treeitem"
             :title="check.fix ? `${check.text}\n\n${check.fix.label}` : check.text"
             @click="pick(check)"
+            @contextmenu="fixMenu($event, check)"
           >
             <VsIcon :name="iconOf(check)" :class="[check.passed ? 'vsc-pass' : 'vsc-fail', { 'vsc-spin': iconOf(check) === 'loading' }]" />
             <span class="vsc-row-label">{{ check.text }}</span>
@@ -244,7 +263,7 @@ const iconOf = (check: Check) => check.busyOn?.includes(busy.value) ? 'loading' 
       <VsMutantDiff v-if="done" :mutant="selected" />
       <template v-else-if="config">
         <div class="vsc-tabs">
-          <span class="vsc-tab is-active"><span class="vsc-json">{ }</span>infection.json5</span>
+          <span class="vsc-tab is-active"><VsIcon name="file:json" />infection.json5</span>
         </div>
         <div class="vsc-code">
           <VsCodeLine v-for="(line, i) in CONFIG" :key="i" :no="i + 1" :text="line" json />
@@ -361,10 +380,13 @@ const iconOf = (check: Check) => check.busyOn?.includes(busy.value) ? 'loading' 
   to { background-position: 140% 0; }
 }
 
-.vsc-json {
-  color: var(--vsc-json);
-  font-weight: 700;
-  font-size: 11px;
+.vsc-setup-check {
+  display: none;
+  margin-left: auto;
+}
+
+.vsc-setup-root:hover .vsc-setup-check {
+  display: flex;
 }
 
 </style>

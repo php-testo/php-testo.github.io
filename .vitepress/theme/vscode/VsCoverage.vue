@@ -38,7 +38,7 @@ const coverageOf = (no: number) => !inline.value || !lines.value.run.includes(no
   <div>
     <VsWindow active="testing" :label="tr('The Test Coverage view after a run with Coverage, and the covered lines in the editor', 'Панель Test Coverage после прогона с покрытием и покрытые строки в редакторе')" :height="420" :side-width="300">
       <template #side>
-        <div class="vsc-view-title">Testing<span class="vsc-tools"><span class="vsc-tool"><VsIcon name="more" /></span></span></div>
+        <div class="vsc-view-title">Testing<span class="vsc-tools"><span class="vsc-tool"><VsIcon name="ellipsis" /></span></span></div>
         <div class="vsc-section"><span class="vsc-section-name"><span class="vsc-twisty"><VsIcon name="chevron-right" /></span>Test Explorer</span></div>
         <div class="vsc-section"><span class="vsc-section-name"><span class="vsc-twisty"><VsIcon name="chevron-down" /></span>Test Coverage</span></div>
         <div class="vsc-scroll" role="tree">
@@ -57,10 +57,11 @@ const coverageOf = (no: number) => !inline.value || !lines.value.run.includes(no
             :key="f.path"
             class="vsc-row"
             :class="{ 'is-selected': open === f.path, 'vsc-pulse-row': open === 'src/Grader.php' && f.path === 'src/Pricing.php' }"
-            style="padding-left: 58px"
+            style="padding-left: 40px"
             role="treeitem"
             @click="open = f.path"
           >
+            <VsIcon name="file:php" />
             <span class="vsc-row-label">{{ f.path.replace('src/', '') }}</span>
             <span class="vsc-row-end">{{ fileOf(f.path).toFixed(2) }}%</span><span class="vsc-bar" :class="{ 'is-full': fileOf(f.path) === 100 }"><span :style="{ width: `${fileOf(f.path)}%` }" /></span>
           </div>
@@ -68,7 +69,7 @@ const coverageOf = (no: number) => !inline.value || !lines.value.run.includes(no
       </template>
 
       <div class="vsc-tabs">
-        <span class="vsc-tab is-active"><span class="vsc-php-dot" />{{ file.path.replace('src/', '') }}<span class="vsc-tab-path">src/</span></span>
+        <span class="vsc-tab is-active"><VsIcon name="file:php" />{{ file.path.replace('src/', '') }}<span class="vsc-tab-path">src/</span></span>
         <span class="vsc-tools vsc-editor-tools">
           <button class="vsc-tool" :class="{ 'is-on': inline }" data-tip="Toggle Inline Coverage" aria-label="Toggle Inline Coverage" @click="inline = !inline"><VsIcon name="coverage" /></button>
         </span>
@@ -111,13 +112,6 @@ const coverageOf = (no: number) => !inline.value || !lines.value.run.includes(no
   background: var(--vsc-pass);
 }
 
-.vsc-php-dot {
-  flex: none;
-  width: 14px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--vsc-php);
-}
 
 .vsc-editor-tools {
   align-self: center;

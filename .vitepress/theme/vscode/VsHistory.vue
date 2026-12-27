@@ -3,12 +3,13 @@ import { computed, ref } from 'vue'
 import VsIcon from './VsIcon.vue'
 import VsTestsView from './VsTestsView.vue'
 import VsWindow from './VsWindow.vue'
-import { useDemo, useTr } from './demo'
+import { provideMenu, useDemo, useTr, type MenuItem } from './demo'
 import { CASES, leaves, type Case, type Status } from './tests'
 
 /** The History view: past runs to replay in the Tests view, repeat or lock. */
 const tr = useTr()
 const { events, say, sleep, play } = useDemo()
+const menu = provideMenu()
 
 interface Run {
   id: string
@@ -27,7 +28,8 @@ const RUNS: Run[] = [
 ]
 
 const picked = ref('calc')
-const locked = ref<Record<string, boolean>>({ calc: true })
+/** How long the history keeps a run, as the extension stores it; a run not listed is `auto`. */
+const retention = ref<Record<string, 'auto' | 'discard' | 'locked'>>({ calc: 'locked' })
 const pending = ref<string[]>([])
 const selected = ref<string | null>(null)
 const filter = ref<Status | null>(null)
@@ -46,10 +48,10 @@ function replay(r: Run) {
   filter.value = null
 }
 
-function repeat(r: Run) {
+function repeat(r: Run, ids?: string[]) {
   replay(r)
   play(async () => {
-    pending.value = leaves(r.cases).map(t => t.id)
+    pending.value = ids ?? leaves(r.cases).map(t => t.id)
     await sleep(400)
     while (pending.value.length) {
       pending.value = pending.value.slice(1)
@@ -59,11 +61,32 @@ function repeat(r: Run) {
   })
 }
 
-function lock(r: Run) {
-  locked.value[r.id] = !locked.value[r.id]
-  say(locked.value[r.id]
-    ? tr('Locked: the History view keeps this run', 'Закреплён: History не удалит этот прогон')
-    : tr('Unlocked: the run can leave the history with older ones', 'Откреплён: прогон удалится из истории вместе с более старыми'))
+const RETAIN = {
+  locked: ['Locked: the History view keeps this run', 'Закреплён: History не удалит этот прогон'],
+  auto: ['Keep: the run leaves the history once newer runs push it out', 'Keep: прогон удалится из истории, когда его вытеснят более новые'],
+  discard: ['Do Not Keep: the run is deleted at the next cleanup', 'Do Not Keep: прогон удалится при следующей очистке'],
+} as const
+
+function retain(r: Run, how: keyof typeof RETAIN) {
+  retention.value[r.id] = how
+  say(tr(...RETAIN[how]))
+}
+
+function rowMenu(event: MouseEvent, r: Run) {
+  const again = (label: string): MenuItem => ({ label, run: () => repeat(r) })
+  menu.open(event, [
+    [
+      { label: 'Replay', run: () => replay(r) },
+      { label: 'Rerun', items: [['Rerun', 'Rerun with Debugger', 'Rerun with Coverage', 'Rerun with Mutation'].map(again)] },
+    ],
+    [{ label: 'Mutate' }, { label: 'Mutation Runs…' }],
+    [
+      { label: 'Keep', run: () => retain(r, 'auto') },
+      { label: 'Do Not Keep', run: () => retain(r, 'discard') },
+      { label: 'Lock', run: () => retain(r, 'locked') },
+    ],
+    [{ label: 'Export Run…' }, { label: 'Reveal in File Explorer' }],
+  ])
 }
 </script>
 
@@ -71,17 +94,23 @@ function lock(r: Run) {
   <div>
     <VsWindow active="testo" :label="tr('The History view of the Testo sidebar, with a past run replayed in the Tests view', 'Вкладка History боковой панели Testo и прошлый прогон во вкладке Tests')" :events="events" :height="430" :side-width="440" :narrow-side="430">
       <template #side>
-        <div class="vsc-view-title">Testo<span class="vsc-tools"><span class="vsc-tool"><VsIcon name="more" /></span></span></div>
-        <VsTestsView v-model:selected="selected" v-model:only="filter" :cases="run.cases" :pending="pending" :note="picked === 'all' ? undefined : `${run.label} (replay)`" @run="repeat(run)" />
-        <div class="vsc-section"><span class="vsc-section-name"><span class="vsc-twisty"><VsIcon name="chevron-down" /></span>History</span></div>
+        <div class="vsc-view-title">Testo<span class="vsc-tools"><span class="vsc-tool"><VsIcon name="ellipsis" /></span></span></div>
+        <VsTestsView v-model:selected="selected" v-model:only="filter" :cases="run.cases" :pending="pending" :note="picked === 'all' ? undefined : `${run.label} (replay)`" recorded @run="ids => repeat(run, ids)" />
+        <div class="vsc-section">
+          <span class="vsc-section-name"><span class="vsc-twisty"><VsIcon name="chevron-down" /></span>History</span>
+          <span class="vsc-tools">
+            <span class="vsc-tool"><VsIcon name="desktop-download" /></span>
+            <span class="vsc-tool"><VsIcon name="clear-all" /></span>
+          </span>
+        </div>
         <div class="vsc-history" role="list">
-          <div v-for="r in RUNS" :key="r.id" class="vsc-row" :class="{ 'is-selected': picked === r.id }" style="padding-left: 12px" role="listitem" @click="replay(r)">
+          <div v-for="r in RUNS" :key="r.id" class="vsc-row" :class="{ 'is-selected': picked === r.id }" style="padding-left: 12px" role="listitem" @click="replay(r)" @contextmenu="rowMenu($event, r)">
             <VsIcon :name="r.kind === 'coverage' ? 'coverage' : 'play'" :class="passed(r) ? 'vsc-pass' : 'vsc-fail'" />
             <span class="vsc-row-label">{{ r.label }}</span>
-            <span class="vsc-row-note">{{ r.at }} · {{ summary(r) }}{{ locked[r.id] ? ' · locked' : '' }}</span>
+            <span class="vsc-row-note">{{ r.at }} · {{ summary(r) }}{{ retention[r.id] === 'locked' ? ' · locked' : '' }}</span>
             <span class="vsc-history-actions">
-              <button class="vsc-action" data-tip="Repeat Run" aria-label="Repeat Run" @click.stop="repeat(r)"><VsIcon name="rerun" /></button>
-              <button class="vsc-action" :data-tip="locked[r.id] ? 'Unlock' : 'Lock'" :aria-label="locked[r.id] ? 'Unlock' : 'Lock'" @click.stop="lock(r)"><VsIcon :name="locked[r.id] ? 'unlock' : 'lock'" /></button>
+              <button class="vsc-action" data-tip="Replay" aria-label="Replay" @click.stop="replay(r)"><VsIcon name="history" /></button>
+              <button class="vsc-action" data-tip="Repeat Run" aria-label="Repeat Run" @click.stop="repeat(r)"><VsIcon name="debug-rerun" /></button>
             </span>
           </div>
         </div>
@@ -90,12 +119,12 @@ function lock(r: Run) {
       <div class="vsc-watermark">
         <div>
           <strong>{{ run.label }}</strong>
-          {{ tr('A click on a run replays it in the Tests view, with the statuses and output it had. Repeat Run and Lock wait on the right of each row.', 'Клик по прогону открывает его во вкладке Tests с теми же статусами и выводом, что были тогда. Кнопки Repeat Run и Lock находятся справа в каждой строке.') }}
+          {{ tr('A click on a run replays it in the Tests view, with the statuses and output it had. Replay and Repeat Run wait on the right of each row; Lock is in the row\'s right-click menu.', 'Клик по прогону открывает его во вкладке Tests с теми же статусами и выводом, что были тогда. Кнопки Replay и Repeat Run находятся справа в каждой строке, а Lock — в меню по правому клику.') }}
         </div>
       </div>
     </VsWindow>
     <div class="vsc-caption">
-      <span>{{ tr('Pick a past run, repeat it or lock it, as in the History view.', 'Выберите прошлый прогон, повторите или закрепите его, как во вкладке History.') }}</span>
+      <span>{{ tr('Pick a past run and repeat it; a right click on a run locks it, as in the History view.', 'Выберите прошлый прогон и повторите его. Правый клик по прогону позволяет закрепить его, как во вкладке History.') }}</span>
     </div>
   </div>
 </template>

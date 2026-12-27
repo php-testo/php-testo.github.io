@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import VsIcon from './VsIcon.vue'
+import { useMenu, type MenuItem } from './demo'
 import { leaves, STATUS_ICON, STATUS_ORDER, worst, type Case, type Leaf, type Status } from './tests'
 
 /** The Tests view of the Testo sidebar: its toolbar, the counters that filter, and the tree of the run. */
@@ -10,10 +11,14 @@ const props = defineProps<{
   note?: string
   /** Tests still running; empty when the run is over. */
   pending: string[]
+  /** The view shows a run of the History: its «…» menu then also holds the commands of a recorded run. */
+  recorded?: boolean
 }>()
 const selected = defineModel<string | null>('selected', { default: null })
 const only = defineModel<Status | null>('only', { default: null })
-const emit = defineEmits<{ run: [] }>()
+/** Runs the given tests, or all of them. */
+const emit = defineEmits<{ run: [ids?: string[]] }>()
+const menu = useMenu()
 
 const all = computed(() => leaves(props.cases))
 const finished = computed(() => all.value.filter(t => !props.pending.includes(t.id)))
@@ -30,6 +35,7 @@ interface Row {
   note?: string
   status: Status | 'running'
   ms: number
+  tests: Leaf[]
 }
 
 const shown = (t: Leaf) => !only.value || (t.status === only.value && !props.pending.includes(t.id))
@@ -38,19 +44,19 @@ const sum = (tests: Leaf[]) => tests.reduce((ms, t) => ms + t.ms, 0)
 
 const rows = computed<Row[]>(() => {
   const out: Row[] = [
-    { key: 'root', depth: 0, label: 'Test Results', status: statusOf(all.value), ms: sum(all.value) },
-    { key: 'suite', depth: 1, label: 'Unit', status: statusOf(all.value), ms: sum(all.value) },
+    { key: 'root', depth: 0, label: 'Test Results', status: statusOf(all.value), ms: sum(all.value), tests: all.value },
+    { key: 'suite', depth: 1, label: 'Unit', status: statusOf(all.value), ms: sum(all.value), tests: all.value },
   ]
   for (const c of props.cases) {
     const inCase = c.tests.flatMap(t => t.sets ?? [t])
     if (!inCase.some(shown)) continue
-    out.push({ key: `case:${c.name}`, depth: 2, label: c.name, note: '[test]', status: statusOf(inCase), ms: sum(inCase) })
+    out.push({ key: `case:${c.name}`, depth: 2, label: c.name, note: '[test]', status: statusOf(inCase), ms: sum(inCase), tests: inCase })
     for (const t of c.tests) {
       const mine = t.sets ?? [t]
       if (!mine.some(shown)) continue
-      out.push({ key: t.id, depth: 3, label: t.name, status: statusOf(mine), ms: sum(mine) })
+      out.push({ key: t.id, depth: 3, label: t.name, status: statusOf(mine), ms: sum(mine), tests: mine })
       for (const s of t.sets ?? []) {
-        if (shown(s)) out.push({ key: s.id, depth: 4, label: s.name, status: statusOf([s]), ms: s.ms })
+        if (shown(s)) out.push({ key: s.id, depth: 4, label: s.name, status: statusOf([s]), ms: s.ms, tests: [s] })
       }
     }
   }
@@ -62,7 +68,48 @@ function press(status: Status | null) {
   selected.value = null
 }
 
-const iconOf = (status: Row['status']) => status === 'running' ? { icon: 'loading', cls: 'vsc-spin' } : STATUS_ICON[status]
+const iconOf = (row: Row) => row.status !== 'running'
+  ? row.key === 'root' ? (row.status === 'failed' ? 'testo:failure' : 'testo:success') : STATUS_ICON[row.status]
+  : 'loading'
+
+/** A command the demo has nothing to show for: the menu only closes. */
+const idle = (label: string): MenuItem => ({ label })
+const runs = (label: string, ids?: string[]): MenuItem => ({ label, run: () => emit('run', ids) })
+
+function nodeMenu(event: MouseEvent, row: Row) {
+  const output: MenuItem = { label: 'Show Output', run: () => selected.value = row.key === 'root' ? null : row.key }
+  // The root holds the results, not a test: the extension gives it no run commands.
+  if (row.key === 'root') return menu.open(event, [[output]])
+  const ids = row.tests.map(t => t.id)
+  menu.open(event, [
+    [runs('Run', ids), runs('Debug', ids), runs('Run with Coverage', ids), runs('Run with Mutation', ids)],
+    [idle('Run with Configuration…')],
+    [idle('Jump to Source'), output],
+  ])
+}
+
+const RUN_ALL = ['Run All Tests', 'Debug All Tests', 'Run All Tests with Coverage', 'Run All Tests with Mutation']
+const RERUN = ['Rerun', 'Rerun with Debugger', 'Rerun with Coverage', 'Rerun with Mutation']
+
+function runAllMenu(event: MouseEvent, split: boolean) {
+  const items = RUN_ALL.map(label => runs(label))
+  const configure = idle('Run All Tests with Configuration…')
+  menu.open(event, split ? [[...items, configure]] : [items, [configure]])
+}
+
+const rerunAs = computed(() => [RERUN.map(label => runs(label, all.value.map(t => t.id)))])
+
+function moreMenu(event: MouseEvent) {
+  const groups: MenuItem[][] = [[{ label: 'Rerun', items: rerunAs.value }]]
+  if (props.recorded) {
+    groups.push(
+      [idle('Export Run…'), idle('Reveal in File Explorer')],
+      [idle('Mutate'), idle('Mutation Runs…'), idle('Open Mutation Report')],
+      [idle('Keep'), idle('Do Not Keep'), idle('Lock')],
+    )
+  }
+  menu.open(event, groups)
+}
 </script>
 
 <template>
@@ -72,29 +119,40 @@ const iconOf = (status: Row['status']) => status === 'running' ? { icon: 'loadin
     <span class="vsc-tools">
       <span class="vsc-tool"><VsIcon name="expand-all" /></span>
       <span class="vsc-tool"><VsIcon name="collapse-all" /></span>
-      <span class="vsc-tool"><VsIcon name="more" /></span>
+      <button v-if="!running" class="vsc-tool" data-tip="Repeat Run" aria-label="Repeat Run" @click="emit('run', all.map(t => t.id))"><VsIcon name="debug-rerun" /></button>
+      <button v-if="!running" class="vsc-tool" data-tip="More Actions…" aria-label="More Actions…" @click="moreMenu"><VsIcon name="ellipsis" /></button>
     </span>
   </div>
   <div class="vsc-toolbar">
-    <button class="vsc-tool" :class="{ 'vsc-pulse': !running && !only && selected === null }" :disabled="running" data-tip="Run All Tests" aria-label="Run All Tests" @click="emit('run')"><VsIcon name="run-all" /></button>
-    <span class="vsc-tool vsc-tool-arrow"><VsIcon name="chevron-down" :size="12" /></span>
-    <button class="vsc-tool" :disabled="running" data-tip="Rerun" aria-label="Rerun" @click="emit('run')"><VsIcon name="rerun" /></button>
-    <span class="vsc-tool vsc-tool-arrow"><VsIcon name="chevron-down" :size="12" /></span>
-    <span class="vsc-tool"><VsIcon name="debug" /></span>
-    <button class="vsc-tool" :disabled="!running" aria-label="Stop"><VsIcon name="stop" /></button>
+    <button
+      class="vsc-tool"
+      :class="{ 'vsc-pulse': !running && !only && selected === null }"
+      :disabled="running"
+      data-tip="Run All Tests"
+      aria-label="Run All Tests"
+      @click="emit('run')"
+      @contextmenu="runAllMenu($event, false)"
+    >
+      <VsIcon name="run-all" />
+    </button>
+    <button class="vsc-tool vsc-tool-arrow" :disabled="running" aria-label="More ways to run all tests" @click="runAllMenu($event, true)"><VsIcon name="chevron-down" :size="12" /></button>
+    <button class="vsc-tool" :disabled="running" data-tip="Rerun" aria-label="Rerun" @click="emit('run', all.map(t => t.id))"><VsIcon name="debug-restart" /></button>
+    <button class="vsc-tool vsc-tool-arrow" :disabled="running" aria-label="More ways to rerun" @click="menu.open($event, rerunAs)"><VsIcon name="chevron-down" :size="12" /></button>
+    <span class="vsc-tool"><VsIcon name="debug-rerun" /></span>
+    <button class="vsc-tool" :disabled="!running" aria-label="Stop"><VsIcon name="debug-stop" /></button>
     <span class="vsc-tool"><VsIcon name="refresh" /></span>
     <span class="vsc-tool"><VsIcon name="beaker" /></span>
   </div>
   <div class="vsc-counters">
     <button class="vsc-counter" :title="`${finished.length} of ${all.length} tests finished. Click to show the whole tree`" @click="press(null)">
-      <VsIcon :name="running ? 'loading' : STATUS_ICON[worst(all.map(t => t.status))].icon" :class="running ? 'vsc-spin' : STATUS_ICON[worst(all.map(t => t.status))].cls" />
+      <VsIcon :name="running ? 'loading' : STATUS_ICON[worst(all.map(t => t.status))]" :class="{ 'vsc-spin': running }" />
       {{ finished.length }}/{{ all.length }} total
     </button>
     <button v-for="c in counts" :key="c.status" class="vsc-counter" :class="{ 'is-on': only === c.status }" :aria-pressed="only === c.status" @click="press(c.status)">
-      <VsIcon :name="STATUS_ICON[c.status].icon" :class="STATUS_ICON[c.status].cls" />{{ c.n }} {{ c.status }}
+      <VsIcon :name="STATUS_ICON[c.status]" />{{ c.n }} {{ c.status }}
     </button>
     <span v-if="!running" class="vsc-counter is-plain">{{ seconds }} sec</span>
-    <span class="vsc-counter is-plain vsc-report"><VsIcon name="report" class="vsc-link" />HTML report<VsIcon name="chevron-down" :size="12" /></span>
+    <span class="vsc-counter is-plain vsc-report"><VsIcon name="indent" class="vsc-link" />HTML report<VsIcon name="chevron-down" :size="12" /></span>
   </div>
   <div class="vsc-scroll" role="tree">
     <div
@@ -105,9 +163,10 @@ const iconOf = (status: Row['status']) => status === 'running' ? { icon: 'loadin
       :style="{ paddingLeft: `${8 + row.depth * 14}px` }"
       role="treeitem"
       @click="selected = row.key === 'root' ? null : row.key"
+      @contextmenu="nodeMenu($event, row)"
     >
       <span class="vsc-twisty"><VsIcon v-if="row.depth < 3 || cases.some(c => c.tests.some(t => t.id === row.key && t.sets))" name="chevron-down" /></span>
-      <VsIcon :name="iconOf(row.status).icon" :class="iconOf(row.status).cls" />
+      <VsIcon :name="iconOf(row)" :class="{ 'vsc-spin': row.status === 'running' }" />
       <span class="vsc-row-label">{{ row.label }}</span>
       <span v-if="row.note" class="vsc-row-note">{{ row.note }}</span>
       <span v-if="row.status !== 'running'" class="vsc-row-end">{{ row.ms }} ms</span>

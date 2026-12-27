@@ -3,12 +3,13 @@ import { computed, ref, watch } from 'vue'
 import VsIcon from './VsIcon.vue'
 import VsTestsView from './VsTestsView.vue'
 import VsWindow from './VsWindow.vue'
-import { useDemo, useTr } from './demo'
+import { provideMenu, useDemo, useTr } from './demo'
 import { CASES, leaves, type Leaf, type Status } from './tests'
 
 /** The Testo sidebar after a run, and the Testo panel with the output of whatever is selected. */
 const tr = useTr()
 const { events, say, sleep, play, reset } = useDemo()
+const menu = provideMenu()
 
 const selected = ref<string | null>('failsOnPurpose')
 const only = ref<Status | null>(null)
@@ -42,22 +43,26 @@ const cards = computed<Card[]>(() => scope.value.flatMap(t => {
   return lines.length ? [{ title: single.value ? undefined : t.name, lines, error: t.status === 'failed' || t.status === 'flaky' }] : []
 }))
 
-function run() {
+function run(ids?: string[]) {
+  const total = leaves(CASES).length
   play(async () => {
     selected.value = null
     only.value = null
-    pending.value = leaves(CASES).map(t => t.id)
+    pending.value = ids ?? leaves(CASES).map(t => t.id)
     await sleep(500)
     while (pending.value.length) {
       pending.value = pending.value.slice(1)
       await sleep(160)
     }
-    say(tr('The run is over: 6 passed, 1 failed, 1 flaky, 1 skipped', 'Прогон завершён: прошли 6, упал 1, нестабилен 1, пропущен 1'))
+    say(!ids || ids.length === total
+      ? tr('The run is over: 6 passed, 1 failed, 1 flaky, 1 skipped', 'Прогон завершён: прошли 6, упал 1, нестабилен 1, пропущен 1')
+      : tr(`The run is over: ${ids.length} of ${total} tests ran`, `Прогон завершён, запущено тестов: ${ids.length} из ${total}`))
   })
 }
 
 function restart() {
   reset()
+  menu.close()
   pending.value = []
   only.value = null
   selected.value = 'failsOnPurpose'
@@ -68,7 +73,7 @@ function restart() {
   <div>
     <VsWindow active="testo" :label="tr('The Testo sidebar after a run, with the Testo panel below it', 'Боковая панель Testo после прогона и панель Testo под ней')" :events="events" :height="440" :side-width="320" :narrow-side="340">
       <template #side>
-        <div class="vsc-view-title">Testo<span class="vsc-tools"><span class="vsc-tool"><VsIcon name="more" /></span></span></div>
+        <div class="vsc-view-title">Testo<span class="vsc-tools"><span class="vsc-tool"><VsIcon name="ellipsis" /></span></span></div>
         <div class="vsc-section"><span class="vsc-section-name"><span class="vsc-twisty"><VsIcon name="chevron-right" /></span>Settings</span></div>
         <VsTestsView v-model:selected="selected" v-model:only="only" :cases="CASES" :pending="pending" @run="run" />
         <div class="vsc-section"><span class="vsc-section-name"><span class="vsc-twisty"><VsIcon name="chevron-right" /></span>History</span></div>
@@ -95,7 +100,7 @@ function restart() {
       </div>
     </VsWindow>
     <div class="vsc-caption">
-      <span>{{ tr('Click a counter to filter the tree, a test to see its output, ▷ to run everything again.', 'Счётчик фильтрует дерево, клик по тесту показывает его вывод, ▷ запускает всё заново.') }}</span>
+      <span>{{ tr('Click a counter to filter the tree, a test to see its output, ▷ to run everything again. A right click opens the menu of a test.', 'Счётчик фильтрует дерево, клик по тесту показывает его вывод, ▷ запускает всё заново. Правый клик открывает меню теста.') }}</span>
       <button @click="restart">{{ tr('Start over', 'Начать заново') }}</button>
     </div>
   </div>

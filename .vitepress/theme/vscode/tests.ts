@@ -77,11 +77,12 @@ export const CASES: Case[] = [
 
 export const STATUS_ORDER: Status[] = ['passed', 'failed', 'flaky', 'skipped']
 
-export const STATUS_ICON: Record<Status, { icon: string, cls: string }> = {
-  passed: { icon: 'check', cls: 'vsc-pass' },
-  failed: { icon: 'close', cls: 'vsc-fail' },
-  flaky: { icon: 'flaky', cls: 'vsc-warn' },
-  skipped: { icon: 'dash', cls: 'vsc-dim' },
+/** The extension's own status icons, coloured, in `icons/testo/`. */
+export const STATUS_ICON: Record<Status, string> = {
+  passed: 'testo:passed',
+  failed: 'testo:failed',
+  flaky: 'testo:flaky',
+  skipped: 'testo:skipped',
 }
 
 /** The worst status of a group, in Testo's order. */
