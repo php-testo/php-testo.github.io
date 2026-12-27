@@ -62,7 +62,7 @@ function repeat(r: Run, ids?: string[]) {
 }
 
 const RETAIN = {
-  locked: ['Locked: the History view keeps this run', 'Закреплён: History не удалит этот прогон'],
+  locked: ['Locked: the History view keeps this run', 'Закреплён: вкладка History не удалит этот прогон'],
   auto: ['Keep: the run leaves the history once newer runs push it out', 'Keep: прогон удалится из истории, когда его вытеснят более новые'],
   discard: ['Do Not Keep: the run is deleted at the next cleanup', 'Do Not Keep: прогон удалится при следующей очистке'],
 } as const
@@ -119,12 +119,12 @@ function rowMenu(event: MouseEvent, r: Run) {
       <div class="vsc-watermark">
         <div>
           <strong>{{ run.label }}</strong>
-          {{ tr('A click on a run replays it in the Tests view, with the statuses and output it had. Replay and Repeat Run wait on the right of each row; Lock is in the row\'s right-click menu.', 'Клик по прогону открывает его во вкладке Tests с теми же статусами и выводом, что были тогда. Кнопки Replay и Repeat Run находятся справа в каждой строке, а Lock — в меню по правому клику.') }}
+          {{ tr('A click on a run replays it in the Tests view, with the statuses and output it had. Replay and Repeat Run wait on the right of each row; Lock is in the row\'s right-click menu.', 'Клик по прогону открывает его во вкладке Tests с теми же статусами и выводом, что были тогда. Справа в каждой строке есть кнопки Replay и Repeat Run, а Lock находится в меню по правому клику.') }}
         </div>
       </div>
     </VsWindow>
     <div class="vsc-caption">
-      <span>{{ tr('Pick a past run and repeat it; a right click on a run locks it, as in the History view.', 'Выберите прошлый прогон и повторите его. Правый клик по прогону позволяет закрепить его, как во вкладке History.') }}</span>
+      <span>{{ tr('Pick a past run and repeat it; a right click on a run locks it, as in the History view.', 'Выберите прошлый прогон и повторите его, а правым кликом закрепите, как во вкладке History.') }}</span>
     </div>
   </div>
 </template>
