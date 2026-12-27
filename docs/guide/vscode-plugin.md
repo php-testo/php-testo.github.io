@@ -1,7 +1,7 @@
 ---
 outline: [2, 3]
 faqLevel: false
-llms_description: "How to run, debug and measure Testo tests in VS Code with the Testo PHP extension: installation, running tests from the gutter, the Testing view and code lenses, the Testo sidebar with status counters and test output, Xdebug debugging, coverage with Xdebug, PCOV or Turbocov, mutation testing with Infection and its setup checks, run history, settings, run presets and PHP in Docker"
+llms_description: "How to run, debug and measure Testo tests in VS Code with the Testo PHP extension: installation, running tests from the gutter, the Testing view and code lenses, the Testo sidebar with the eight Testo statuses, status counters as filters and test output split into channel tabs, the HTML reports of Testo and Infection, Xdebug debugging, coverage with Xdebug, PCOV or Turbocov, mutation testing with Infection and its setup checks, run history, settings, run presets and PHP in Docker"
 ---
 
 # VS Code Extension
@@ -44,9 +44,30 @@ The **Testing** view of VS Code knows only four outcomes of a test. Testo tells 
 
 <VsTests />
 
-A counter works as a filter: click it, and only the tests with that status stay in the tree. The statuses themselves are described on the [IDE plugin](./ide-plugin.md#statuses) page.
-
 **Run All Tests** and **Rerun** in the toolbar have an arrow that starts the same run in another mode: with the debugger, with coverage, or with mutation testing. A right click on a test in the tree does the same for that test alone.
+
+The first item of the tree is the result of the whole run. Hover over the total to see how many assertions the tests made, and over the time to see where it went: the preparation before the first test, the tests themselves, and the final work such as building reports. When tests run concurrently, the tooltip also shows the gain.
+
+### Statuses {#statuses}
+
+In old frameworks a test passes, fails, or is skipped. Testo tells apart more. For example, it tells a broken assertion from an unexpected exception, and it marks a test that checked nothing as risky.
+
+Each status the run has gets a counter above the tree. A counter works as a filter: click it, and only the tests with that status stay in the tree and in the output. Click it again to bring back the whole tree.
+
+::: question What statuses can a test have?
+The **Fails the run** column shows whether a status makes the run fail.
+
+| Status | Fails the run | Meaning |
+|---|:---:|---|
+| passed | no | Every assertion held. |
+| risky | no | The test finished but looks suspicious, for example it checked nothing. |
+| flaky | no | The test passed, but not on the first attempt. A test gets this status through the repeats of the <plugin>Retry</plugin> plugin. |
+| skipped | no | The test was not run. The <plugin>Skip</plugin> plugin skips tests. |
+| cancelled | no | The run was stopped before the test finished. |
+| failed | yes | An assertion or an expectation did not hold. |
+| error | yes | The test threw an exception it did not expect. |
+| aborted | yes | The run ended before the test did, for example on a fatal error of PHP or an `exit()` in the test. |
+:::
 
 ::: question How do the statuses of Testo map to the Testing view?
 | Testo | Testing view |
@@ -56,6 +77,24 @@ A counter works as a filter: click it, and only the tests with that status stay 
 | skipped, cancelled | skipped |
 | failed | failed |
 | error, aborted | errored |
+:::
+
+### Test Output {#test-output}
+
+The **Testo** panel lays the output out in tabs. The main one, **Output**, shows what matters most: the reason a test failed and the messages you should not miss. A stack trace there is folded, and a click on a `file.php:12` reference opens that line in the editor.
+
+The other tabs show [channels](./messages.md). A test, your code, and the plugins of Testo write to a channel the same way they write to a PSR-3 logger. A channel gets its tab once something is written to it. Text a test prints with `echo` or `print` gets a tab of its own, and the **All** tab gathers the messages of all tabs in the order they appeared.
+
+Select the whole run, a class, or a single test in the tree, and the tabs show only its output. Messages below the `info` level are hidden by default. The **info +** list on the right changes the level, and the extension keeps your choice in the `testo.console.minLogLevel` setting.
+
+## The HTML Report of Testo {#html-report}
+
+With Testo 0.10.41 or later, every run also writes the HTML report of Testo: one file with everything Testo knows about the run. It needs neither the IDE nor the project to open, so it is easy to send to a colleague or keep in CI. The report has an overview of the run, every test with its error and output, the channels, a timeline of concurrent tests, the benchmarks, and the environment of the run.
+
+The button at the end of the summary row in the **Tests** view opens it. Its arrow chooses between a tab of VS Code and the browser, and also reveals the file or copies its path. **Testo: Open Report** opens the report of the latest run from the Command Palette.
+
+::: question Can the report open by itself?
+Yes. Click the button while the tests are still running: it turns green, and the report opens as soon as the run finishes. To open it after every run, set `testo.reports.autoOpen` to `tab` or `browser`. Otherwise a notification tells you when the report is ready.
 :::
 
 ## Debugging {#debugging}
@@ -98,6 +137,8 @@ The list checks itself again whenever a fix finishes, the files change, or a run
 <VsMutations />
 
 **Show Only Escaped** leaves only the changes your tests did not notice. In the editor, each line with a mutant gets an icon in the gutter, and the escaped code is underlined.
+
+Infection also writes an HTML report of its own. **Open Mutation Report** on a coverage or mutation run in the **Tests** or **History** view opens it, in a tab or in the browser, as `testo.reports.openIn` says. The report loads its viewer from a CDN, so it stays empty without the internet.
 
 ::: question What can I do with a single mutant?
 - **Rerun Mutants** checks it again, for example once you have made a test stricter.
