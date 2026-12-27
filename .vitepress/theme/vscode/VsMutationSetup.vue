@@ -130,7 +130,7 @@ async function install() {
   busy.value = null
   say(tr('infection/infection and testo/bridge-infection are installed', 'infection/infection и testo/bridge-infection установлены'))
   await sleep(900)
-  say(tr('The checks ran again: Infection and its Testo adapter are found', 'Проверки перезапущены: Infection и адаптер Testo найдены'))
+  say(tr('The checks ran again: Infection and its Testo adapter are found', 'Повторная проверка: Infection и адаптер Testo найдены'))
 }
 
 async function createConfig() {
@@ -163,7 +163,7 @@ async function runWithMutation() {
   done.value = true
   terminal.value = null
   selected.value = ESCAPED_KEY
-  say(tr(`Mutation testing finished: MSI ${MSI}%, ${ESCAPED} mutant escaped`, `Мутационное тестирование завершено: MSI ${MSI}%, выжил ${ESCAPED} мутант`))
+  say(tr(`Mutation testing finished: MSI ${MSI}%, ${ESCAPED} escaped`, `Мутационное тестирование завершено: MSI ${MSI}%, выживших мутантов: ${ESCAPED}`))
 }
 
 function reset() {
@@ -296,7 +296,7 @@ const iconOf = (check: Check) => check.busyOn?.includes(busy.value) ? 'loading' 
       <span>{{ done
         ? tr('Done: the Mutations view now lists the mutants of the run.', 'Готово: панель Mutations показывает мутантов этого прогона.')
         : tr('The picture is live: fix the setup the way you would in VS Code.', 'Картинка живая: настройте всё так же, как в VS Code.') }}</span>
-      <button @click="reset">{{ tr('Start over', 'Сначала') }}</button>
+      <button @click="reset">{{ tr('Start over', 'Начать заново') }}</button>
     </div>
   </div>
 </template>

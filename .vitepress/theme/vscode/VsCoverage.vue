@@ -81,7 +81,7 @@ const coverageOf = (no: number) => !inline.value || !lines.value.run.includes(no
       </div>
     </VsWindow>
     <div class="vsc-caption">
-      <span>{{ tr('Open another file from the Test Coverage view; the button in the editor hides the marks.', 'Откройте другой файл из Test Coverage; кнопка в редакторе прячет отметки.') }}</span>
+      <span>{{ tr('Open another file from the Test Coverage view; the button in the editor hides the marks.', 'Откройте другой файл из панели Test Coverage, а кнопкой в редакторе можно скрыть отметки.') }}</span>
     </div>
   </div>
 </template>

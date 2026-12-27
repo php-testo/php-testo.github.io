@@ -50,7 +50,7 @@ function regroup() {
       <VsMutantDiff v-model:mode="mode" :mutant="selected" @step="step" />
     </VsWindow>
     <div class="vsc-caption">
-      <span>{{ tr('Pick a mutant to see its diff; switch to side by side, or group the mutants another way.', 'Выберите мутанта, чтобы увидеть его дифф; переключите вид на side by side или сгруппируйте мутантов иначе.') }}</span>
+      <span>{{ tr('Pick a mutant to see its diff; switch to side by side, or group the mutants another way.', 'Выберите мутанта, чтобы увидеть его дифф, покажите две версии рядом или сгруппируйте мутантов иначе.') }}</span>
     </div>
   </div>
 </template>

@@ -52,7 +52,7 @@ function run() {
       pending.value = pending.value.slice(1)
       await sleep(160)
     }
-    say(tr('The run is over: 6 passed, 1 failed, 1 flaky, 1 skipped', 'Прогон завершён: 6 прошли, 1 упал, 1 нестабильный, 1 пропущен'))
+    say(tr('The run is over: 6 passed, 1 failed, 1 flaky, 1 skipped', 'Прогон завершён: прошли 6, упал 1, нестабилен 1, пропущен 1'))
   })
 }
 
@@ -66,7 +66,7 @@ function restart() {
 
 <template>
   <div>
-    <VsWindow active="testo" :label="tr('The Testo sidebar after a run, with the Testo panel below it', 'Сайдбар Testo после прогона и панель Testo под ним')" :events="events" :height="440" :side-width="320" :narrow-side="340">
+    <VsWindow active="testo" :label="tr('The Testo sidebar after a run, with the Testo panel below it', 'Боковая панель Testo после прогона и панель Testo под ней')" :events="events" :height="440" :side-width="320" :narrow-side="340">
       <template #side>
         <div class="vsc-view-title">Testo<span class="vsc-tools"><span class="vsc-tool"><VsIcon name="more" /></span></span></div>
         <div class="vsc-section"><span class="vsc-section-name"><span class="vsc-twisty"><VsIcon name="chevron-right" /></span>Settings</span></div>
@@ -96,7 +96,7 @@ function restart() {
     </VsWindow>
     <div class="vsc-caption">
       <span>{{ tr('Click a counter to filter the tree, a test to see its output, ▷ to run everything again.', 'Счётчик фильтрует дерево, клик по тесту показывает его вывод, ▷ запускает всё заново.') }}</span>
-      <button @click="restart">{{ tr('Start over', 'Сначала') }}</button>
+      <button @click="restart">{{ tr('Start over', 'Начать заново') }}</button>
     </div>
   </div>
 </template>

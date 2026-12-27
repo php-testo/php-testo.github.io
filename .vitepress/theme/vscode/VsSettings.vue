@@ -31,7 +31,7 @@ watch(() => form.engine, engine => { if (engine !== 'Xdebug') form.level = 'Line
 
 function save() {
   PRESETS[preset.value] = { ...form, suites: [...form.suites] }
-  say(tr(`«${preset.value}» is saved to its .run.xml file: PhpStorm runs it too`, `«${preset.value}» сохранён в свой .run.xml: его запускает и PhpStorm`))
+  say(tr(`«${preset.value}» is saved to its .run.xml file: PhpStorm runs it too`, `«${preset.value}» сохранён в свой .run.xml: его можно запустить и из PhpStorm`))
 }
 
 function removeSuite(name: string) {
@@ -41,7 +41,7 @@ function removeSuite(name: string) {
 
 <template>
   <div>
-    <VsWindow active="testo" :label="tr('The Settings section of the Testo sidebar', 'Раздел Settings в сайдбаре Testo')" :events="events" :height="420" :side-width="460" :narrow-side="420" :narrow-main="0">
+    <VsWindow active="testo" :label="tr('The Settings section of the Testo sidebar', 'Раздел Settings боковой панели Testo')" :events="events" :height="420" :side-width="460" :narrow-side="420" :narrow-main="0">
       <template #side>
         <div class="vsc-view-title">Testo<span class="vsc-tools"><span class="vsc-tool"><VsIcon name="more" /></span></span></div>
         <div class="vsc-section"><span class="vsc-section-name"><span class="vsc-twisty"><VsIcon name="chevron-down" /></span>Settings</span></div>
@@ -86,7 +86,7 @@ function removeSuite(name: string) {
           <strong>{{ preset }}</strong>
           {{ dirty
             ? tr('The preset has changes: Save writes them.', 'В пресете есть изменения: Save их запишет.')
-            : tr('Pick another preset or change an option: no JSON to edit.', 'Выберите другой пресет или поменяйте опцию, JSON править не нужно.') }}
+            : tr('Pick another preset or change an option: no JSON to edit.', 'Выберите другой пресет или измените параметр: JSON править не нужно.') }}
         </div>
       </div>
     </VsWindow>
