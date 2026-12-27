@@ -280,28 +280,36 @@ final class Calculator
 <div class="home-ide">
 <div class="home-ide-text">
 
-The plugin for PhpStorm, IntelliJ IDEA, and OpenIDE shows everything Testo knows about your tests.
+Testo has a plugin for PhpStorm, IntelliJ IDEA, and OpenIDE, and an extension for VS Code. Both show everything Testo knows about your tests.
 
 - Eight statuses instead of the usual three.
 - Output split into channels: queries, logs, retries.
 - Run history and a full HTML report.
 - Coverage and mutation testing with Infection.
 
-The Run panel below is live: click the counters, the tree, and the tabs.
+The Run panel of the IDEA plugin below is live: click the counters, the tree, and the tabs.
 
 </div>
 <div class="home-ide-actions">
+<div class="home-ide-plugin">
+<div class="home-ide-plugin-name">PhpStorm · IntelliJ IDEA · OpenIDE</div>
 <div class="ide-plugin-buttons">
 <JetBrainsPluginButton :pluginId="jbPlugin.pluginId" :downloads="jbPlugin.downloads" :rating="jbPlugin.rating" />
-<div class="ide-plugin-stack">
 <OpenIdePluginButton url="https://marketplace.openide.ru/plugin/testo/461/" />
-<VsCodePluginButton url="https://marketplace.visualstudio.com/items?itemName=Testo.testo-vscode" />
 </div>
-</div>
-
 <div class="home-ide-links">
 <a class="home-ide-link is-brand" href="/docs/guide/ide-tour">Interactive tour</a>
 <a class="home-ide-link" href="/docs/guide/ide-plugin">All about the plugin</a>
+</div>
+</div>
+<div class="home-ide-plugin">
+<div class="home-ide-plugin-name">VS Code</div>
+<div class="ide-plugin-buttons">
+<VsCodePluginButton url="https://marketplace.visualstudio.com/items?itemName=Testo.testo-vscode" />
+</div>
+<div class="home-ide-links">
+<a class="home-ide-link is-brand" href="/docs/guide/vscode-plugin">All about the extension</a>
+</div>
 </div>
 </div>
 </div>

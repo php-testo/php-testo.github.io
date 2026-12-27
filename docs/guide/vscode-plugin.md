@@ -6,7 +6,7 @@ llms_description: "How to run, debug and measure Testo tests in VS Code with the
 
 # VS Code Extension
 
-Testo has an official extension for Visual Studio Code. It runs your tests right from the editor and shows what Testo knows about them: every status, the output of each test, the coverage in the gutter, and the mutants in your code.
+Testo has an official extension for Visual Studio Code. It runs your tests right from the editor and shows what Testo knows about them: every status, the output of each test, the coverage in the gutter, and the mutants in your code. PhpStorm, IntelliJ IDEA, and OpenIDE have a [separate plugin](./ide-plugin.md); this page is about the extension for VS Code.
 
 <VsCodePlugin />
 
