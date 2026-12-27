@@ -86,7 +86,7 @@ function removeSuite(name: string) {
           <strong>{{ preset }}</strong>
           {{ dirty
             ? tr('The preset has changes: Save writes them.', 'В пресете есть изменения: Save их запишет.')
-            : tr('Pick another preset or change an option: no JSON to edit.', 'Выберите другой пресет или поменяйте опцию — без правки JSON.') }}
+            : tr('Pick another preset or change an option: no JSON to edit.', 'Выберите другой пресет или поменяйте опцию, JSON править не нужно.') }}
         </div>
       </div>
     </VsWindow>

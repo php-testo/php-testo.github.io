@@ -90,12 +90,12 @@ function lock(r: Run) {
       <div class="vsc-watermark">
         <div>
           <strong>{{ run.label }}</strong>
-          {{ tr('A click on a run replays it in the Tests view, with the statuses and output it had. Repeat Run and Lock wait on the right of each row.', 'Клик по прогону показывает его в панели Tests со статусами и выводом, какими они были. Repeat Run и Lock — справа в каждой строке.') }}
+          {{ tr('A click on a run replays it in the Tests view, with the statuses and output it had. Repeat Run and Lock wait on the right of each row.', 'Клик по прогону показывает его в панели Tests со статусами и выводом, какими они были. Кнопки Repeat Run и Lock есть справа в каждой строке.') }}
         </div>
       </div>
     </VsWindow>
     <div class="vsc-caption">
-      <span>{{ tr('Pick a past run, repeat it or lock it, as in the History view of VS Code.', 'Выберите прошлый прогон, повторите или закрепите его — как в панели History.') }}</span>
+      <span>{{ tr('Pick a past run, repeat it or lock it, as in the History view.', 'Выберите прошлый прогон, повторите или закрепите его, как в панели History.') }}</span>
     </div>
   </div>
 </template>

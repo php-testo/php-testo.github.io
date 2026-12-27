@@ -102,6 +102,12 @@ function fix(id: Fix) {
   if (id === 'runAllWithMutation') play(runWithMutation)
 }
 
+/** A click on a failed check starts its fix, as in the extension; a test run starts only from its own button. */
+function pick(check: Check) {
+  selected.value = check.id
+  if (check.fix && check.fix.id !== 'runAllWithMutation') fix(check.fix.id)
+}
+
 function confirmInstall(yes: boolean) {
   dialog.value = false
   if (yes) play(install)
@@ -137,7 +143,6 @@ async function createConfig() {
 
 async function runWithMutation() {
   busy.value = 'runAllWithMutation'
-  progress.value = 'Testo: running all tests with Coverage…'
   await sleep(1600)
   ready.value = true
   say(tr('The tests passed with Coverage: the run is ready for Infection', 'Тесты прошли с покрытием: прогон готов для Infection'))
@@ -150,7 +155,7 @@ async function runWithMutation() {
   }
   busy.value = 'mutating'
   for (let n = 0; n <= MUTANT_COUNT; n += 2) {
-    progress.value = `Infection: ${n} of ${MUTANT_COUNT} mutants`
+    progress.value = `${n} of ${MUTANT_COUNT} mutants`
     await sleep(110)
   }
   progress.value = ''
@@ -202,8 +207,8 @@ const iconOf = (check: Check) => check.busyOn?.includes(busy.value) ? 'loading' 
             :class="{ 'is-selected': selected === check.id }"
             style="padding-left: 30px"
             role="treeitem"
-            :title="check.text"
-            @click="selected = check.id"
+            :title="check.fix ? `${check.text}\n\n${check.fix.label}` : check.text"
+            @click="pick(check)"
           >
             <VsIcon :name="iconOf(check)" :class="[check.passed ? 'vsc-pass' : 'vsc-fail', { 'vsc-spin': iconOf(check) === 'loading' }]" />
             <span class="vsc-row-label">{{ check.text }}</span>
@@ -248,7 +253,7 @@ const iconOf = (check: Check) => check.busyOn?.includes(busy.value) ? 'loading' 
       <div v-else class="vsc-watermark">
         <div>
           <strong>{{ tr('Mutation testing is not set up yet', 'Мутационное тестирование ещё не настроено') }}</strong>
-          {{ tr('Press the buttons next to the red checks in the Mutations view: the extension fixes what is missing.', 'Нажимайте кнопки у красных проверок в панели Mutations: расширение доустановит то, чего не хватает.') }}
+          {{ tr('Click the red checks in the Mutations view, or the buttons next to them: the extension fixes what is missing.', 'Нажимайте на красные проверки или кнопки рядом с ними в панели Mutations: расширение само исправит то, чего не хватает.') }}
         </div>
       </div>
 
@@ -265,15 +270,19 @@ const iconOf = (check: Check) => check.busyOn?.includes(busy.value) ? 'loading' 
       </div>
 
       <template #status>
-        <span v-if="progress" class="vsc-progress"><VsIcon name="loading" class="vsc-spin" :size="12" />{{ progress }}</span>
       </template>
 
       <template #overlay>
+        <div v-if="progress" class="vsc-notification" role="status">
+          <div class="vsc-notification-text"><VsIcon name="info" class="vsc-info" /><span>Mutation testing: All tests</span></div>
+          <div class="vsc-notification-text vsc-dim">{{ progress }}</div>
+          <div class="vsc-notification-bar" />
+        </div>
         <div v-if="dialog" class="vsc-modal-back" @click.self="confirmInstall(false)">
           <div class="vsc-modal" role="alertdialog" aria-modal="true">
             <div class="vsc-modal-body">
               <VsIcon name="warning" :size="32" class="vsc-warn" />
-              <span>Run <code>{{ INSTALL_COMMANDS[0] }}</code> and then <code>{{ INSTALL_COMMANDS[1] }}</code> in {{ CWD }}?</span>
+              <span>Run `{{ INSTALL_COMMANDS[0] }}` and then `{{ INSTALL_COMMANDS[1] }}` in {{ CWD }}?</span>
             </div>
             <div class="vsc-modal-buttons">
               <button class="vsc-button vsc-pulse" @click="confirmInstall(true)">Yes</button>
@@ -285,7 +294,7 @@ const iconOf = (check: Check) => check.busyOn?.includes(busy.value) ? 'loading' 
     </VsWindow>
     <div class="vsc-caption">
       <span>{{ done
-        ? tr('Done: the Mutations view now lists the mutants of the run.', 'Готово: теперь в панели Mutations мутанты этого прогона.')
+        ? tr('Done: the Mutations view now lists the mutants of the run.', 'Готово: панель Mutations показывает мутантов этого прогона.')
         : tr('The picture is live: fix the setup the way you would in VS Code.', 'Картинка живая: настройте всё так же, как в VS Code.') }}</span>
       <button @click="reset">{{ tr('Start over', 'Сначала') }}</button>
     </div>
@@ -308,10 +317,48 @@ const iconOf = (check: Check) => check.busyOn?.includes(busy.value) ? 'loading' 
   font-size: 12px;
 }
 
-.vsc-progress {
+.vsc-notification {
+  position: absolute;
+  z-index: 15;
+  right: 10px;
+  bottom: 32px;
+  width: min(330px, calc(100% - 20px));
+  padding: 8px 12px 10px;
+  border: 1px solid var(--vsc-border);
+  border-radius: 6px;
+  background: var(--vsc-widget);
+  box-shadow: 0 4px 16px var(--vsc-shadow);
+  overflow: hidden;
+}
+
+.vsc-notification-text {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  padding-left: 24px;
+}
+
+.vsc-notification-text:first-child {
+  padding-left: 0;
+}
+
+.vsc-info {
+  color: var(--vsc-link);
+}
+
+.vsc-notification-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--vsc-focus), transparent) 0 0 / 40% 100% no-repeat;
+  animation: vsc-bar 1.2s linear infinite;
+}
+
+@keyframes vsc-bar {
+  from { background-position: -40% 0; }
+  to { background-position: 140% 0; }
 }
 
 .vsc-json {

@@ -29,7 +29,7 @@ function regroup() {
 
 <template>
   <div>
-    <VsWindow active="mutations" :label="tr('The Mutations view after a run, with the diff of an escaped mutant', 'Панель Mutations после прогона и диф выжившего мутанта')" :height="440" :side-width="340">
+    <VsWindow active="mutations" :label="tr('The Mutations view after a run, with the diff of an escaped mutant', 'Панель Mutations после прогона и дифф выжившего мутанта')" :height="440" :side-width="340">
       <template #side>
         <div class="vsc-view-title">Mutations<span class="vsc-tools"><span class="vsc-tool"><VsIcon name="more" /></span></span></div>
         <div class="vsc-section">
@@ -50,7 +50,7 @@ function regroup() {
       <VsMutantDiff v-model:mode="mode" :mutant="selected" @step="step" />
     </VsWindow>
     <div class="vsc-caption">
-      <span>{{ tr('Pick a mutant to see its diff; switch to side by side, or group the mutants another way.', 'Выберите мутанта, чтобы увидеть его диф; переключите вид на side by side или сгруппируйте мутантов иначе.') }}</span>
+      <span>{{ tr('Pick a mutant to see its diff; switch to side by side, or group the mutants another way.', 'Выберите мутанта, чтобы увидеть его дифф; переключите вид на side by side или сгруппируйте мутантов иначе.') }}</span>
     </div>
   </div>
 </template>
