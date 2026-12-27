@@ -5,7 +5,7 @@ faqLevel: false
 
 # Плагин для IDE
 
-У Testo есть официальный плагин для PhpStorm, IntelliJ IDEA Ultimate и OpenIDE. Он запускает тесты прямо из редактора и показывает всё, что Testo о них знает: результаты, покрытие, бенчмарки и мутантов. Для VS Code есть отдельное расширение, а эта страница посвящена плагину для PhpStorm, IntelliJ IDEA и OpenIDE.
+У Testo есть официальный плагин для PhpStorm, IntelliJ IDEA Ultimate и OpenIDE. Он запускает тесты прямо из редактора и показывает всё, что Testo о них знает: результаты, покрытие, бенчмарки и мутантов. Для VS Code есть [отдельное расширение](./vscode-plugin.md), а эта страница посвящена плагину для PhpStorm, IntelliJ IDEA и OpenIDE.
 
 <JetBrainsPlugin />
 <OpenIdePlugin />
