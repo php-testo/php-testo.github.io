@@ -109,7 +109,7 @@ It needs Xdebug 3 in the PHP that runs the tests and the [PHP Debug](https://mar
 
 <VsCoverage />
 
-The engine is chosen in the settings: Xdebug, PCOV, or Turbocov. The level is set by `testo.coverage.level`: `line`, `branch`, or `path` (Testo 0.10.41 or later). Xdebug collects branches as edges, and Turbocov as blocks of code: at the `branch` level the extension turns its branch mode on by itself. PCOV collects lines only, and paths need Xdebug. The default `auto` level collects branches with Xdebug and a Cobertura or Clover report, and otherwise leaves the level to `testo.php`. How the engines and levels differ is explained on the <plugin>Codecov</plugin> page.
+The engine is chosen in the settings: Xdebug, PCOV, or Turbocov. The level is set by `testo.coverage.level`: `line`, `branch`, or `path` (Testo 0.10.41 or later). Xdebug collects branches as edges, and Turbocov as blocks of code: at the `branch` level the extension turns on the branch mode of Turbocov by itself. PCOV collects lines only, and paths need Xdebug. The default `auto` level collects branches with Xdebug and a Cobertura or Clover report, and otherwise leaves the level to `testo.php`. How the engines and levels differ is explained on the <plugin>Codecov</plugin> page.
 
 Before the run, the extension checks that the engine is loaded, and if a run produces no coverage, it explains why.
 
