@@ -6,7 +6,7 @@ llms_description: "How to run, debug and measure Testo tests in VS Code with the
 
 # VS Code Extension
 
-Testo has an official extension for Visual Studio Code. It runs your tests right from the editor and shows what Testo knows about them: every status, the output of each test, the coverage in the gutter, and the mutants in your code. The extension follows the [plugin for PhpStorm](./ide-plugin.md) as closely as VS Code allows, so if you know one, you will find your way around the other.
+Testo has an official extension for Visual Studio Code. It runs your tests right from the editor and shows what Testo knows about them: every status, the output of each test, the coverage in the gutter, and the mutants in your code.
 
 <VsCodePlugin />
 
@@ -40,7 +40,7 @@ When a test fails, the editor shows Testo's message, the diff of the expected an
 
 ## The Testo Sidebar {#testo-sidebar}
 
-The **Testing** view of VS Code knows only four outcomes of a test. Testo tells apart more, so the extension adds a sidebar of its own. Its **Tests** view shows the latest run the way PhpStorm does: a toolbar, a counter for each status, and the tree of tests with their durations. The **Testo** panel at the bottom shows the output of the test selected in the tree.
+The **Testing** view of VS Code knows only four outcomes of a test. Testo tells apart more, so the extension adds a sidebar of its own. Its **Tests** view shows the latest run: a toolbar, a counter for each status, and the tree of tests with their durations. The **Testo** panel at the bottom shows the output of the test selected in the tree.
 
 <VsTests />
 
@@ -124,15 +124,6 @@ The **Settings** section of the Testo sidebar edits the main options without tou
 
 <VsSettings />
 
-The **Preset** list picks a run preset of the folder. These are the run configurations PhpStorm keeps in `.run.xml` files, so a team that commits them shares the same runs in both IDEs. You can edit, save, and create presets right in VS Code. **Testo: Edit Run Configurations** opens a form with every option of a run.
+The **Preset** list picks a run preset of the folder. A preset is a `.run.xml` file in the project: commit it, and the whole team gets the same runs. You can edit, save, and create presets right in the sidebar. **Testo: Edit Run Configurations** opens a form with every option of a run.
 
-The settings you are most likely to touch:
-
-| Setting | What it is for |
-|---|---|
-| `testo.php` | The PHP interpreter, when the detected one is not the one you need. |
-| `testo.config` | A config file other than `testo.php`. |
-| `testo.commandPrefix`, `testo.pathMappings` | PHP in Docker: the command that reaches the container, and where the project is mounted in it. |
-| `testo.coverage.engine` | `xdebug`, `pcov`, `turbocov`, or `none`. |
-
-The full list is in the [settings reference](https://github.com/php-testo/vscode-plugin/blob/1.x/docs/settings.md) of the extension.
+If PHP runs in Docker, set `testo.commandPrefix` to the command that reaches the container and `testo.pathMappings` to where the project is mounted in it. Every setting is described in the [settings reference](https://github.com/php-testo/vscode-plugin/blob/1.x/docs/settings.md) of the extension.

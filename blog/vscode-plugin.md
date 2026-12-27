@@ -8,7 +8,7 @@ author: Aleksei Gagarin
 
 # Testo for VS Code
 
-Until now, the full Testo experience lived in PhpStorm. Now VS Code has it too: the **Testo PHP** extension is on the Visual Studio Marketplace and Open VSX.
+Testo now has an official extension for VS Code: **Testo PHP** is on the Visual Studio Marketplace and Open VSX.
 
 <VsCodePlugin />
 
@@ -16,7 +16,7 @@ Install it, open a project with `testo/testo`, and your tests are already in the
 
 ## Every status, not just four
 
-The **Testing** view of VS Code knows only passed, failed, errored, and skipped. Testo tells apart more: a broken assertion from an unexpected exception, a test that checked nothing, a test that passed on its second attempt. So the extension brings a sidebar of its own, laid out like the one in PhpStorm. Each status gets a counter, and a counter is a filter.
+The **Testing** view of VS Code knows only passed, failed, errored, and skipped. Testo tells apart more: a broken assertion from an unexpected exception, a test that checked nothing, a test that passed on its second attempt. So the extension brings a sidebar of its own. Each status gets a counter, and a counter is a filter.
 
 <VsTests />
 
@@ -34,4 +34,4 @@ Once the run is over, the escaped mutants are underlined right in your code, and
 
 ## Learn more
 
-The extension also keeps a history of your runs, picks up the run configurations PhpStorm stores in `.run.xml`, and runs PHP in Docker. The [VS Code extension](/docs/guide/vscode-plugin.md) page goes through all of it, with more live panels.
+The extension also keeps a history of your runs, runs presets from `.run.xml` files, and runs PHP in Docker. The [VS Code extension](/docs/guide/vscode-plugin.md) page goes through all of it, with more live panels.
