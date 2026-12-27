@@ -1,4 +1,11 @@
-/* Colours of VS Code's own themes: Light Modern and Dark Modern. */
+/* The file icons of Seti, VS Code's default file icon theme. */
+@font-face {
+  font-family: "vsc-seti";
+  src: url("./icons/seti.woff") format("woff");
+  font-display: block;
+}
+
+/* Colours of VS Code's own themes: Light Modern and Dark Modern; Seti's own for its file icons. */
 .vsc {
   --vsc-bg: #ffffff;
   --vsc-side: #f8f8f8;
@@ -37,8 +44,11 @@
   --vsc-code-variable: #001080;
   --vsc-code-key: #0451a5;
   --vsc-code-comment: #008000;
-  --vsc-php: #6e5fb8;
-  --vsc-json: #b89500;
+  --vsc-symbol-method: #652d90;
+  --vsc-menu: #ffffff;
+  --vsc-menu-border: #cecece;
+  --vsc-seti-php: #9068b0;
+  --vsc-seti-json: #b7b73b;
 
   position: relative;
   container-type: inline-size;
@@ -93,8 +103,11 @@
   --vsc-code-variable: #9cdcfe;
   --vsc-code-key: #9cdcfe;
   --vsc-code-comment: #6a9955;
-  --vsc-php: #a99ae6;
-  --vsc-json: #cbcb41;
+  --vsc-symbol-method: #b180d7;
+  --vsc-menu: #1f1f1f;
+  --vsc-menu-border: #454545;
+  --vsc-seti-php: #a074c4;
+  --vsc-seti-json: #cbcb41;
 
   box-shadow: 0 6px 24px #00000040;
 }
@@ -233,6 +246,12 @@
   display: flex;
   gap: 14px;
   align-items: center;
+}
+
+.vsc-status-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 /* Views of the sidebar */

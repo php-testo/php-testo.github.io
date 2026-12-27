@@ -27,11 +27,10 @@ const editor = reactive({ run: true, history: true, covering: true, badge: true 
 const dirty = computed(() => JSON.stringify(form) !== JSON.stringify(PRESETS[preset.value]))
 
 watch(preset, name => Object.assign(form, { ...PRESETS[name], suites: [...PRESETS[name].suites] }))
-watch(() => form.engine, engine => { if (engine !== 'Xdebug') form.level = 'Line' })
 
 function save() {
   PRESETS[preset.value] = { ...form, suites: [...form.suites] }
-  say(tr(`«${preset.value}» is saved to its .run.xml file: PhpStorm runs it too`, `«${preset.value}» сохранён в свой .run.xml: его можно запустить и из PhpStorm`))
+  say(tr(`«${preset.value}» is saved to its .run.xml file`, `«${preset.value}» сохранён в свой .run.xml`))
 }
 
 function removeSuite(name: string) {
@@ -43,10 +42,10 @@ function removeSuite(name: string) {
   <div>
     <VsWindow active="testo" :label="tr('The Settings section of the Testo sidebar', 'Раздел Settings боковой панели Testo')" :events="events" :height="420" :side-width="460" :narrow-side="420" :narrow-main="0">
       <template #side>
-        <div class="vsc-view-title">Testo<span class="vsc-tools"><span class="vsc-tool"><VsIcon name="more" /></span></span></div>
+        <div class="vsc-view-title">Testo<span class="vsc-tools"><span class="vsc-tool"><VsIcon name="ellipsis" /></span></span></div>
         <div class="vsc-section"><span class="vsc-section-name"><span class="vsc-twisty"><VsIcon name="chevron-down" /></span>Settings</span></div>
         <div class="vsc-scroll vsc-form">
-          <label class="vsc-field"><VsIcon name="sliders" /><span>Preset</span>
+          <label class="vsc-field"><VsIcon name="settings" /><span>Preset</span>
             <select v-model="preset" class="vsc-input vsc-pulse"><option v-for="(_, name) in PRESETS" :key="name">{{ name }}</option></select>
           </label>
           <div class="vsc-field-buttons">
@@ -58,16 +57,19 @@ function removeSuite(name: string) {
             <select v-model="form.php" class="vsc-input"><option>/usr/bin/php8.4</option><option>/usr/bin/php8.3</option></select>
           </label>
           <label class="vsc-field"><VsIcon name="gear" /><span>Configuration file</span>
-            <input v-model="form.config" class="vsc-input">
+            <span class="vsc-with-button">
+              <input v-model="form.config" class="vsc-input">
+              <span class="vsc-tool" aria-hidden="true"><VsIcon name="folder-opened" /></span>
+            </span>
           </label>
-          <label class="vsc-field"><VsIcon name="coverage" /><span>Coverage engine</span>
-            <select v-model="form.engine" class="vsc-input"><option>Xdebug</option><option>PCOV</option><option>turbocov</option><option>None</option></select>
+          <label class="vsc-field"><VsIcon name="dashboard" /><span>Coverage engine</span>
+            <select v-model="form.engine" class="vsc-input"><option>Xdebug</option><option>PCOV</option><option>Turbocov</option></select>
           </label>
-          <label class="vsc-field"><VsIcon name="list-tree" /><span>Coverage level</span>
-            <select v-model="form.level" class="vsc-input" :disabled="form.engine !== 'Xdebug'"><option>Line</option><option>Branch</option></select>
+          <label class="vsc-field"><VsIcon name="layers" /><span>Coverage level</span>
+            <select v-model="form.level" class="vsc-input"><option>Auto</option><option>Line</option><option>Branch</option><option>Path</option></select>
           </label>
           <div class="vsc-group">Filter</div>
-          <div class="vsc-field"><VsIcon name="beaker" /><span>Suites</span>
+          <div class="vsc-field"><VsIcon name="folder-library" /><span>Suites</span>
             <span class="vsc-input vsc-chips">
               <span v-for="s in form.suites" :key="s" class="vsc-chip">{{ s }}<button :aria-label="`Remove ${s}`" @click="removeSuite(s)"><VsIcon name="close" :size="12" /></button></span>
               <span class="vsc-dim">Add…</span>
@@ -76,8 +78,8 @@ function removeSuite(name: string) {
           <div class="vsc-group">Editor</div>
           <label class="vsc-field"><VsIcon name="play" /><span>Run lenses</span><input v-model="editor.run" type="checkbox"></label>
           <label class="vsc-field"><VsIcon name="history" /><span>Show history lens</span><input v-model="editor.history" type="checkbox"></label>
-          <label class="vsc-field"><VsIcon name="list-tree" /><span>Covering tests lens</span><input v-model="editor.covering" type="checkbox"></label>
-          <label class="vsc-field"><VsIcon name="edit" /><span>Test file badge</span><input v-model="editor.badge" type="checkbox"></label>
+          <label class="vsc-field"><VsIcon name="checklist" /><span>Covering tests lens</span><input v-model="editor.covering" type="checkbox"></label>
+          <label class="vsc-field"><VsIcon name="tag" /><span>Test file badge</span><input v-model="editor.badge" type="checkbox"></label>
         </div>
       </template>
 
@@ -149,6 +151,18 @@ select.vsc-input {
 
 .vsc-input:disabled {
   opacity: .6;
+}
+
+.vsc-with-button {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vsc-with-button .vsc-input {
+  flex: 1;
+  width: 0;
 }
 
 .vsc-chips {
