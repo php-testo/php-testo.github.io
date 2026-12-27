@@ -66,7 +66,7 @@ The **Fails the run** column shows whether a status makes the run fail.
 | cancelled | no | The run was stopped before the test finished. |
 | failed | yes | An assertion or an expectation did not hold. |
 | error | yes | The test threw an exception it did not expect. |
-| aborted | yes | The run ended before the test did, for example on a fatal error of PHP or an `exit()` in the test. |
+| aborted | yes | The test was broken not by its own code: an interceptor of Testo failed, or the run ended before the test did, for example on a fatal error of PHP or an `exit()`. |
 :::
 
 ::: question How do the statuses of Testo map to the Testing view?
