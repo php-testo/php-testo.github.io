@@ -14,7 +14,7 @@ defineProps<{
 </script>
 
 <template>
-  <span class="vsc-button" :class="{ 'is-plain': plain }">
+  <span class="vsc-inline-button" :class="{ 'is-plain': plain }">
     <VsIcon v-if="icon" :name="icon" />
     <span v-if="$slots.default"><slot /></span>
     <VsIcon v-if="menu" name="chevron-down" :size="12" />
@@ -22,7 +22,7 @@ defineProps<{
 </template>
 
 <style scoped>
-.vsc-button {
+.vsc-inline-button {
   --vsc-seti-php: #9068b0;
   --vsc-seti-json: #b7b73b;
   display: inline-flex;
@@ -42,13 +42,13 @@ defineProps<{
   white-space: nowrap;
 }
 
-:global(.dark) .vsc-button {
+:global(.dark) .vsc-inline-button {
   border-color: #2b2b2b;
   background: #181818;
   color: #cccccc;
 }
 
-.vsc-button.is-plain {
+.vsc-inline-button.is-plain {
   padding: 0;
   border: 0;
   background: none;

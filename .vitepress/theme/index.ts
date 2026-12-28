@@ -195,6 +195,7 @@ export default {
     app.component('VsCoverage', defineAsyncComponent(() => import('./vscode/VsCoverage.vue')))
     app.component('VsHistory', defineAsyncComponent(() => import('./vscode/VsHistory.vue')))
     app.component('VsSettings', defineAsyncComponent(() => import('./vscode/VsSettings.vue')))
+    app.component('VsInfectionOptions', defineAsyncComponent(() => import('./vscode/VsInfectionOptions.vue')))
 
     if (typeof window !== 'undefined') {
       setupFuncRefTooltips()
