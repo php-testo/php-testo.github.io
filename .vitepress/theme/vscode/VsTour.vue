@@ -173,6 +173,11 @@ function run(ids?: string[], mode: RunMode = 'run') {
     }
     if (mode === 'mutation') {
       infection.value = true
+      // Since 1.4.0 the Mutations view comes up as soon as Infection starts, with the run still going.
+      if (!views.value.includes('mutations')) views.value = [...views.value, 'mutations']
+      view.value = 'mutations'
+      const next = MUTATION_RUNS.find(r => r.id === (list.length === idsOf(CASES).length ? 'all' : 'greeter'))!
+      infectionTotal.value = next.files.reduce((n, f) => n + f.mutants.length, 0)
       say(tr('All tests passed: Infection starts on the run', 'Все тесты прошли: Infection запускается на этом прогоне'))
       await sleep(1600)
       infection.value = false
@@ -270,6 +275,8 @@ let observer: ResizeObserver | undefined
 // --- the Mutations view
 
 const shownRun = ref('greeter')
+/** The mutants of the run Infection is working on, for the Running row of the Mutations view. */
+const infectionTotal = ref(0)
 const mutationRun = computed(() => MUTATION_RUNS.find(r => r.id === shownRun.value)!)
 const groupBy = ref<'file' | 'mutator' | 'status'>('file')
 const mutant = ref<string | null>(null)
@@ -548,7 +555,9 @@ onBeforeUnmount(() => observer?.disconnect())
                 <span class="vsc-tool" data-tip="Hide Mutants in Editor"><VsIcon name="eye" /></span>
               </span>
             </div>
+            <div v-if="infection" class="vsc-row" style="padding-left: 12px"><VsIcon name="loading" class="vsc-spin" /><span class="vsc-row-label">Running</span><span class="vsc-row-note">0 of {{ infectionTotal }} mutants</span></div>
             <VsMutantTree
+              v-else
               ref="tree"
               :key="`${shownRun}:${groupBy}`"
               v-model="mutant"
@@ -639,7 +648,7 @@ onBeforeUnmount(() => observer?.disconnect())
           <span class="vsc-panel-tab">Output</span>
           <span class="vsc-panel-tab">Terminal</span>
           <span class="vsc-panel-tab">Test Results</span>
-          <span class="vsc-panel-tab is-active">Testo</span>
+          <span class="vsc-panel-tab is-active">Testo Channels</span>
         </div>
         <div class="vs-tour-out-tabs" role="tablist">
           <button v-for="name in panelTabs" :key="name" class="vs-tour-out-tab" :class="{ 'is-active': panelTab === name }" role="tab" :aria-selected="panelTab === name" @click="panelTab = name">{{ name }}</button>

@@ -6,7 +6,7 @@ export type TourView = 'explorer' | 'testo' | 'testing' | 'mutations'
 /** What the window of the tour shows around the card. */
 export interface VsTourScene {
   view?: TourView
-  /** The Testo panel at the bottom, with the output of the run. */
+  /** The Testo Channels panel at the bottom, with the output of the run. */
   panel?: boolean
   /** An editor tab the step brings to front: a file by its path, or the HTML report. */
   tab?: string
@@ -89,8 +89,8 @@ export const stepsOf = (tr: (en: string, ru: string) => string, link: DocLink): 
     id: 'output',
     title: tr('Test output', 'Вывод тестов'),
     text: tr(
-      `The <b>Testo</b> panel at the bottom shows the output of what is selected in the tree. <b>Output</b> holds the reason a test failed, and the other tabs are ${link('channels', 'guide/messages')}: a test and your code write to them as to a PSR-3 logger. <b>All</b> puts every tab together.`,
-      `Панель <b>Testo</b> внизу показывает вывод того, что выделено в дереве. Во вкладке <b>Output</b> видна причина падения теста, а остальные вкладки — это ${link('каналы', 'guide/messages')}: тест и ваш код пишут в них, как в логгер PSR-3. <b>All</b> собирает все вкладки вместе.`,
+      `The <b>Testo Channels</b> panel at the bottom shows the output of what is selected in the tree. <b>Output</b> holds the reason a test failed, and the other tabs are ${link('channels', 'guide/messages')}: a test and your code write to them as to a PSR-3 logger. <b>All</b> puts every tab together.`,
+      `Панель <b>Testo Channels</b> внизу показывает вывод того, что выделено в дереве. Во вкладке <b>Output</b> видна причина падения теста, а остальные вкладки — это ${link('каналы', 'guide/messages')}: тест и ваш код пишут в них, как в логгер PSR-3. <b>All</b> собирает все вкладки вместе.`,
     ),
     after: tr(
       'Messages below <code>info</code> are hidden, and the list on the right changes the level.',
@@ -172,8 +172,8 @@ export const stepsOf = (tr: (en: string, ru: string) => string, link: DocLink): 
     id: 'mutations',
     title: tr('The Mutations view', 'Панель Mutations'),
     text: tr(
-      'Once Infection is done, the <b>Mutations</b> view shows the run. It shows the MSI, the share of mutants the tests caught, and groups the mutants by file, mutator, or status. A killed mutant was noticed by the tests, an escaped one was not.',
-      'Когда Infection закончит, панель <b>Mutations</b> покажет этот прогон. На ней виден MSI, то есть доля мутантов, которых поймали тесты, а сами мутанты сгруппированы по файлам, мутаторам или статусам. Убитого мутанта (Killed) тесты заметили, выжившего (Escaped) нет.',
+      'As soon as Infection starts, the <b>Mutations</b> view comes up with the run. Once Infection is done, the view shows the MSI, the share of mutants the tests caught, and groups the mutants by file, mutator, or status. A killed mutant was noticed by the tests, an escaped one was not.',
+      'Как только Infection запустится, откроется панель <b>Mutations</b> с этим прогоном. Когда Infection закончит, на ней будет виден MSI, то есть доля мутантов, которых поймали тесты, а сами мутанты будут сгруппированы по файлам, мутаторам или статусам. Убитого мутанта (Killed) тесты заметили, выжившего (Escaped) нет.',
     ),
     after: tr(
       'Select a mutant, and the <b>Mutant Diff</b> below shows what it changed, as a unified diff or side by side.',
