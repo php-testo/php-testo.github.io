@@ -1,7 +1,7 @@
 ---
 outline: [2, 3]
 faqLevel: false
-llms_description: "How to run, debug and measure Testo tests in VS Code with the Testo PHP extension: installation, running tests from the gutter, the Testing view and code lenses, editor help while writing tests and the config (templates, group name completion, links for FinderConfig and SuiteConfig paths), the Testo sidebar with the eight Testo statuses, status counters as filters and test output split into channel tabs, the HTML reports of Testo and Infection, Xdebug debugging, coverage with Xdebug, PCOV or Turbocov, mutation testing with Infection, its setup checks, the Mutations, Mutation Runs and Mutant Diff views and Infection Options, run history, settings, run presets and PHP in Docker"
+llms_description: "How to run, debug and measure Testo tests in VS Code with the Testo PHP extension: installation, running tests from the gutter, the Testing view and code lenses, editor help while writing tests and the config (templates, group name completion, links for FinderConfig, SuiteConfig and TestRectorFixtures paths, method completion and Go to Definition in #[Covers] and #[DataProvider]), the Testo sidebar with the eight Testo statuses, status counters as filters and test output split into channel tabs, the HTML reports of Testo and Infection, Xdebug debugging, coverage with Xdebug, PCOV or Turbocov, mutation testing with Infection, its setup checks, the Mutations, Mutation Runs and Mutant Diff views and Infection Options, run history, settings, run presets and PHP in Docker"
 ---
 
 # VS Code Extension
@@ -44,11 +44,12 @@ The extension also helps while you write tests and the config:
 
 - **Templates.** In a test class, completion offers `test`, `data`, and `bench`: a test method, a data provider, and a benchmark. **Testo: New Test…** in the context menu of a folder creates a test file, and **Testo: New Test for Class** creates a test for a class, with a test method for each public method you pick.
 - **Groups.** Inside the string of <attr>\Testo\Filter\Group</attr>, completion offers the group names your tests already use.
-- **Paths in the config.** The paths in <class>\Testo\Application\Config\FinderConfig</class> and in the locations of <class>\Testo\Application\Config\SuiteConfig</class> are links to their files and folders. Completion offers the folders, and a path that does not exist gets a warning.
+- **Paths in the config.** The paths in <class>\Testo\Application\Config\FinderConfig</class> and in the locations of <class>\Testo\Application\Config\SuiteConfig</class> are links to their files and folders. Completion offers the folders, and a path that does not exist gets a warning. The fixture paths of <attr>\Testo\Bridge\Rector\Testing\TestRectorFixtures</attr> work the same way.
+- **Methods in attributes.** Inside the method string of <attr>\Testo\Codecov\Covers</attr>, completion offers the methods of the named class. Inside <attr>\Testo\Data\DataProvider</attr>, including the one nested in <attr>\Testo\Data\DataCross</attr>, <attr>\Testo\Data\DataZip</attr>, or <attr>\Testo\Data\DataUnion</attr>, it offers the methods of the test class, or the public static methods of the class you name. Go to Definition on a method name opens the method.
 
 ## The Testo Sidebar {#testo-sidebar}
 
-The **Testing** view of VS Code knows only four outcomes of a test. Testo tells apart more, so the extension adds a sidebar of its own. Its **Tests** view shows the latest run: a toolbar, a counter for each status, and the tree of tests with their durations. The **Testo** panel at the bottom shows the output of the test selected in the tree.
+The **Testing** view of VS Code knows only four outcomes of a test. Testo tells apart more, so the extension adds a sidebar of its own <VsButton icon="testo:activity" plain />. Its **Tests** view shows the latest run: a toolbar, a counter for each status, and the tree of tests with their durations. The **Testo Channels** panel at the bottom shows the output of the test selected in the tree. When you start a run, both come forward without taking the keyboard focus.
 
 <VsTests />
 
@@ -89,7 +90,7 @@ The **Fails the run** column shows whether a status makes the run fail.
 
 ### Test Output {#test-output}
 
-The **Testo** panel lays the output out in tabs. The main one, **Output**, shows what matters most: the reason a test failed and the messages you should not miss. A stack trace there is folded, and a click on a `file.php:12` reference opens that line in the editor.
+The **Testo Channels** panel lays the output out in tabs. The main one, **Output**, shows what matters most: the reason a test failed and the messages you should not miss. A stack trace there is folded, and a click on a `file.php:12` reference opens that line in the editor.
 
 The other tabs show [channels](./messages.md). A test, your code, and the plugins of Testo write to a channel the same way they write to a PSR-3 logger. A channel gets its tab once something is written to it. Text a test prints with `echo` or `print` gets a tab of its own, and the **All** tab gathers the messages of all tabs in the order they appeared.
 
@@ -121,7 +122,7 @@ It needs Xdebug 3 in the PHP that runs the tests and the [PHP Debug](https://mar
 
 <VsCoverage />
 
-The engine is chosen in the settings: Xdebug, PCOV, or Turbocov. The level is set by `testo.coverage.level`: `line`, `branch`, or `path` (Testo 0.10.41 or later). Xdebug collects branches as edges, and Turbocov as blocks of code: at the `branch` level the extension turns on the branch mode of Turbocov by itself. PCOV collects lines only, and paths need Xdebug. The default `auto` level collects branches with Xdebug and a Cobertura or Clover report, and otherwise leaves the level to `testo.php`. How the engines and levels differ is explained on the <plugin>Codecov</plugin> page.
+The engine is chosen in the settings: Xdebug, PCOV, or Turbocov. The level is set by `testo.coverage.level`: `line`, `branch`, or `path` (Testo 0.10.41 or later). Xdebug collects branches as edges, and Turbocov as blocks of code: at the `branch` level the extension turns on the branch mode of Turbocov by itself. PCOV collects lines only, and paths need Xdebug. The default `auto` level collects branches with Xdebug or Turbocov and a Cobertura or Clover report, and otherwise leaves the level to `testo.php`. How the engines and levels differ is explained on the <plugin>Codecov</plugin> page.
 
 Before the run, the extension checks that the engine is loaded, and if a run produces no coverage, it explains why.
 
@@ -146,7 +147,7 @@ The list checks itself again whenever a fix finishes, the files change, or a run
 
 ### The Mutations View {#mutations-view}
 
-**Run with Mutation** runs the tests with coverage and starts Infection once all of them pass. The **Mutations** view groups the mutants by file, mutator, or status, and shows the MSI: the share of mutants your tests caught. Select a mutant, and the **Mutant Diff** view below shows what it changed in the code, as a unified diff or side by side.
+**Run with Mutation** <VsButton icon="beaker" /> runs the tests with coverage and starts Infection once all of them pass. The **Mutations** view <VsButton icon="testo:mutation" plain /> then comes forward with that run, without taking the keyboard focus. It groups the mutants by file, mutator, or status <VsButton icon="list-tree" menu />, and shows the MSI: the share of mutants your tests caught. Select a mutant, and the **Mutant Diff** view below shows what it changed in the code, as a unified diff <VsButton icon="list-flat" /> or side by side <VsButton icon="split-horizontal" />.
 
 <VsMutations />
 
@@ -193,6 +194,6 @@ The **Settings** section of the Testo sidebar edits the main options without tou
 
 The **Preset** list picks a run preset of the folder. A preset is a `.run.xml` file in the project: commit it, and the whole team gets the same runs. You can edit, save, and create presets right in the sidebar. **Testo: Edit Run Configurations** opens a form with every option of a run.
 
-The **Filter** fields pick the tests by suites, types, and included or excluded groups. Suites and types are suggested from the Testo config of the folder. On **Default**, they set the filter of the folder, which applies when the whole folder runs and no preset is active.
+The **Filter** fields pick the tests by suites, types, and included or excluded groups. The fields suggest the suites, types, and groups of your project, and a picked suggestion is added at once. On **Default**, they set the filter of the folder, which applies when the whole folder runs and no preset is active.
 
 If PHP runs in Docker, set `testo.commandPrefix` to the command that reaches the container and `testo.pathMappings` to where the project is mounted in it. Every setting is described in the [settings reference](https://github.com/php-testo/vscode-plugin/blob/1.x/docs/settings.md) of the extension.

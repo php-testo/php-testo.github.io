@@ -16,6 +16,9 @@ interface Preset {
   suites: string[]
 }
 
+/** The hint of the Coverage level row, as extension 1.4.0 writes it. */
+const LEVEL_HINT = '--coverage-level=<line|branch|path>; auto leaves it to testo.php, or collects branches when Xdebug or turbocov and Cobertura or Clover are on. Branch needs Xdebug, or turbocov, which then gets -dturbocov.branches=1; path needs Xdebug, and turbocov collects branches for it'
+
 const PRESETS: Record<string, Preset> = {
   'Unit suite': { php: '/usr/bin/php8.4', config: 'testo.php', engine: 'Xdebug', level: 'Line', suites: ['Unit'] },
   'Feature suite': { php: '/usr/bin/php8.4', config: 'testo.php', engine: 'PCOV', level: 'Line', suites: ['Feature'] },
@@ -65,7 +68,7 @@ function removeSuite(name: string) {
           <label class="vsc-field"><VsIcon name="dashboard" /><span>Coverage engine</span>
             <select v-model="form.engine" class="vsc-input"><option>Xdebug</option><option>PCOV</option><option>Turbocov</option></select>
           </label>
-          <label class="vsc-field"><VsIcon name="layers" /><span>Coverage level</span>
+          <label class="vsc-field" :title="LEVEL_HINT"><VsIcon name="layers" /><span>Coverage level</span>
             <select v-model="form.level" class="vsc-input"><option>Auto</option><option>Line</option><option>Branch</option><option>Path</option></select>
           </label>
           <div class="vsc-group">Filter</div>

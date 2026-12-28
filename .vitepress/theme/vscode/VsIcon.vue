@@ -4,7 +4,7 @@ import { computed } from 'vue'
 /**
  * An icon the extension or VS Code itself shows, from the files in `icons/` (licences in `icons/NOTICE.md`):
  * - a codicon by its name (`play`, `debug-rerun`): it takes the colour of the text around it;
- * - `testo:<status>`: the coloured status icon of the Testo panel, its light or dark variant by the page's theme;
+ * - `testo:<status>`: the coloured status icon of the Tests view, its light or dark variant by the page's theme;
  * - `testo:activity`, `testo:mutation`: the extension's view icons, in the colour of the text;
  * - `file:php`, `file:json`: the file icon of VS Code's default Seti theme.
  */

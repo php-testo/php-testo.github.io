@@ -6,7 +6,7 @@ import VsWindow from './VsWindow.vue'
 import { provideMenu, useDemo, useTr } from './demo'
 import { CASES, leaves, type Leaf, type Status } from './tests'
 
-/** The Testo sidebar after a run, and the Testo panel with the output of whatever is selected. */
+/** The Testo sidebar after a run, and the Testo Channels panel with the output of whatever is selected. */
 const tr = useTr()
 const { events, say, sleep, play, reset } = useDemo()
 const menu = provideMenu()
@@ -71,7 +71,7 @@ function restart() {
 
 <template>
   <div>
-    <VsWindow active="testo" :label="tr('The Testo sidebar after a run, with the Testo panel below it', 'Боковая панель Testo после прогона и панель Testo под ней')" :events="events" :height="440" :side-width="320" :narrow-side="340">
+    <VsWindow active="testo" :label="tr('The Testo sidebar after a run, with the Testo Channels panel below it', 'Боковая панель Testo после прогона и панель Testo Channels под ней')" :events="events" :height="440" :side-width="320" :narrow-side="340">
       <template #side>
         <div class="vsc-view-title">Testo<span class="vsc-tools"><span class="vsc-tool"><VsIcon name="ellipsis" /></span></span></div>
         <div class="vsc-section"><span class="vsc-section-name"><span class="vsc-twisty"><VsIcon name="chevron-right" /></span>Settings</span></div>
@@ -85,7 +85,7 @@ function restart() {
           <span class="vsc-panel-tab">Output</span>
           <span class="vsc-panel-tab">Terminal</span>
           <span class="vsc-panel-tab">Test Results</span>
-          <span class="vsc-panel-tab is-active">Testo</span>
+          <span class="vsc-panel-tab is-active">Testo Channels</span>
         </div>
         <div class="vsc-out-tabs" role="tablist">
           <button v-for="name in tabs" :key="name" class="vsc-out-tab" :class="{ 'is-active': tab === name }" role="tab" :aria-selected="tab === name" @click="tab = name">{{ name }}</button>
