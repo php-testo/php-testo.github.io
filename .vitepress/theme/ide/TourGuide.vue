@@ -86,6 +86,8 @@ function place(boxes: Box[], menus: Box[]) {
   const left = taken.left - GAP - width >= EDGE && { x: taken.left - GAP - width, y }
   const right = taken.right + GAP + width <= innerWidth - EDGE && { x: taken.right + GAP, y }
   const below = taken.bottom + GAP + height <= innerHeight - EDGE && { x, y: taken.bottom + GAP }
+  // Below a list in the sidebar, or else out of the way in the corner, where it covers neither the editor's top nor the pop-ups.
+  if (props.step.side === 'below') return below || corner
   return props.step.side === 'left' && left || above || right || left || below || corner
 }
 

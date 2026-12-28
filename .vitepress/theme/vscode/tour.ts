@@ -152,15 +152,28 @@ export const stepsOf = (tr: (en: string, ru: string) => string, link: DocLink): 
     scene: { view: 'testing', tab: 'src/Grader.php' },
   },
   {
-    id: 'mutation',
+    id: 'mutation-setup',
     title: tr('Mutation testing', 'Мутационное тестирование'),
     text: tr(
-      `Coverage tells which code the tests execute, but not whether they check it. ${link('Infection', 'bridge/infection')} finds that out: it makes ${link('small changes to the code', 'theory/mutation-testing')} and looks whether the tests notice.`,
-      `Покрытие показывает, какой код выполняют тесты, но не говорит, проверяют ли они его. Это выясняет ${link('Infection', 'bridge/infection')}: он вносит в код ${link('небольшие изменения', 'theory/mutation-testing')} и смотрит, заметят ли их тесты.`,
+      `Coverage tells which code the tests execute, but not whether they check it. ${link('Infection', 'bridge/infection')} finds that out: it makes ${link('small changes to the code', 'theory/mutation-testing')} and looks whether the tests notice. It has to be installed together with its Testo adapter and given a config, and the <b>Mutations</b> view does it for you: it checks the project and puts a fix next to each red check.`,
+      `Покрытие показывает, какой код выполняют тесты, но не говорит, проверяют ли они его. Это выясняет ${link('Infection', 'bridge/infection')}: он вносит в код ${link('небольшие изменения', 'theory/mutation-testing')} и смотрит, заметят ли их тесты. Infection нужно установить вместе с адаптером для Testo и создать для него конфиг. Панель <b>Mutations</b> сделает это за вас: она проверяет проект и рядом с каждой красной проверкой ставит кнопку, которая её исправит.`,
     ),
     after: tr(
-      'A run with mutation runs the tests with coverage and starts Infection once all of them pass. <b>failsOnPurpose</b> fails here on purpose, so take a class whose tests pass.',
-      'Мутационный прогон выполняет тесты с покрытием и запускает Infection, только когда все они прошли. Здесь <b>failsOnPurpose</b> падает нарочно, поэтому возьмём класс, тесты которого проходят.',
+      'The last check stays red: the run with coverage has a failed test. The next step deals with it.',
+      'Последняя проверка останется красной: в прогоне с покрытием есть упавший тест. С этим разберёмся на следующем шаге.',
+    ),
+    task: tr('Click <b>Install Infection</b>, then <b>Create infection.json5</b>.', 'Нажмите <b>Install Infection</b>, а затем <b>Create infection.json5</b>.'),
+    target: 'setup',
+    side: 'below',
+    scene: { view: 'mutations' },
+    next: tr('Set it up', 'Настроить'),
+  },
+  {
+    id: 'mutation',
+    title: tr('The first mutation run', 'Первый мутационный прогон'),
+    text: tr(
+      'Infection is set up. A run with mutation runs the tests with coverage and starts Infection once all of them pass. <b>failsOnPurpose</b> fails here on purpose, so take a class whose tests pass.',
+      'Infection настроен. Мутационный прогон выполняет тесты с покрытием и запускает Infection, только когда все они прошли. Здесь <b>failsOnPurpose</b> падает нарочно, поэтому возьмём класс, тесты которого проходят.',
     ),
     task: tr('Right-click <b>GreeterTest</b> in the tree and choose <b>Run with Mutation</b>.', 'Щёлкните правой кнопкой по <b>GreeterTest</b> в дереве и выберите <b>Run with Mutation</b>.'),
     target: 'tests-tree',
