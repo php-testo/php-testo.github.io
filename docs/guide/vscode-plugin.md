@@ -52,7 +52,7 @@ The **Testing** view of VS Code knows only four outcomes of a test. Testo tells 
 
 <VsTests />
 
-**Run All Tests** and **Rerun** in the toolbar have an arrow that starts the same run in another mode: with the debugger, with coverage, or with mutation testing. A right click on a test, a data set, a class, or a file in the tree reruns just that part, in any of these modes or with a named run configuration. The same menu jumps to its source and shows its output.
+**Run All Tests** <VsButton icon="run-all" menu /> and **Rerun** <VsButton icon="debug-restart" menu /> in the toolbar have an arrow that starts the same run in another mode: with the debugger, with coverage, or with mutation testing. A right click on a test, a data set, a class, or a file in the tree reruns just that part, in any of these modes or with a named run configuration. The same menu jumps to its source and shows its output.
 
 The first item of the tree is the result of the whole run. Hover over the total to see how many assertions the tests made, and over the time to see where it went: the preparation before the first test, the tests themselves, and the final work such as building reports. When tests run concurrently, the tooltip also shows the gain.
 
@@ -67,14 +67,14 @@ The **Fails the run** column shows whether a status makes the run fail.
 
 | Status | Fails the run | Meaning |
 |---|:---:|---|
-| passed | no | Every assertion held. |
-| risky | no | The test finished but looks suspicious, for example it checked nothing. |
-| flaky | no | The test passed, but not on the first attempt. A test gets this status through the repeats of the <plugin>Retry</plugin> plugin. |
-| skipped | no | The test was not run. The <plugin>Skip</plugin> plugin skips tests. |
-| cancelled | no | The run was stopped before the test finished. |
-| failed | yes | An assertion or an expectation did not hold. |
-| error | yes | The test threw an exception it did not expect. |
-| aborted | yes | The test was broken not by its own code: an interceptor of Testo failed, or the run ended before the test did, for example on a fatal error of PHP or an `exit()`. |
+| <VsButton icon="testo:passed" plain>passed</VsButton> | no | Every assertion held. |
+| <VsButton icon="testo:risky" plain>risky</VsButton> | no | The test finished but looks suspicious, for example it checked nothing. |
+| <VsButton icon="testo:flaky" plain>flaky</VsButton> | no | The test passed, but not on the first attempt. A test gets this status through the repeats of the <plugin>Retry</plugin> plugin. |
+| <VsButton icon="testo:skipped" plain>skipped</VsButton> | no | The test was not run. The <plugin>Skip</plugin> plugin skips tests. |
+| <VsButton icon="testo:cancelled" plain>cancelled</VsButton> | no | The run was stopped before the test finished. |
+| <VsButton icon="testo:failed" plain>failed</VsButton> | yes | An assertion or an expectation did not hold. |
+| <VsButton icon="testo:error" plain>error</VsButton> | yes | The test threw an exception it did not expect. |
+| <VsButton icon="testo:aborted" plain>aborted</VsButton> | yes | The test was broken not by its own code: an interceptor of Testo failed, or the run ended before the test did, for example on a fatal error of PHP or an `exit()`. |
 :::
 
 ::: question How do the statuses of Testo map to the Testing view?
@@ -111,13 +111,13 @@ Yes. Click the button while the tests are still running: it turns green, and the
 
 ## Debugging {#debugging}
 
-**Debug** runs the same tests under Xdebug and stops at your breakpoints, both in tests and in the code under test. You don't need a `launch.json`: the extension starts its own debug session and closes it when the run ends.
+**Debug** <VsButton icon="debug-alt" /> runs the same tests under Xdebug and stops at your breakpoints, both in tests and in the code under test. You don't need a `launch.json`: the extension starts its own debug session and closes it when the run ends.
 
 It needs Xdebug 3 in the PHP that runs the tests and the [PHP Debug](https://marketplace.visualstudio.com/items?itemName=xdebug.php-debug) extension. Before the run, the extension checks both and names what is missing.
 
 ## Coverage {#coverage}
 
-**Run with Coverage** collects the coverage along with the tests. It fills the **Test Coverage** view of VS Code and marks the covered lines in the gutter.
+**Run with Coverage** <VsButton icon="run-coverage" /> collects the coverage along with the tests. It fills the **Test Coverage** view of VS Code and marks the covered lines in the gutter.
 
 <VsCoverage />
 
@@ -136,9 +136,9 @@ Coverage tells which code the tests execute, but not whether they check it. [Inf
 Mutation testing needs a few things besides Testo. As long as no mutation run is shown, the **Mutations** view checks them one by one and offers a fix for each missing piece:
 
 - **Coverage driver.** The engine from the settings must be loaded in PHP. **How to install** opens the instructions.
-- **Infection** and **the Testo adapter** `testo/bridge-infection`. **Install Infection** installs both with Composer in a terminal, after you confirm the command.
-- **Infection config.** **Create infection.json5** writes the config with the source folders taken from the `autoload` section of `composer.json`.
-- **A run ready to mutate.** Infection takes the coverage and the test results from a finished run where all tests passed. **Run All Tests with Mutation** makes one.
+- **Infection** and **the Testo adapter** `testo/bridge-infection`. **Install Infection** <VsButton icon="cloud-download" /> installs both with Composer in a terminal, after you confirm the command.
+- **Infection config.** **Create infection.json5** <VsButton icon="new-file" /> writes the config with the source folders taken from the `autoload` section of `composer.json`.
+- **A run ready to mutate.** Infection takes the coverage and the test results from a finished run where all tests passed. **Run All Tests with Mutation** <VsButton icon="play" /> makes one.
 
 <VsMutationSetup />
 
@@ -150,13 +150,15 @@ The list checks itself again whenever a fix finishes, the files change, or a run
 
 <VsMutations />
 
-**Show Only Escaped** leaves only the changes your tests did not notice. A click on a mutant selects it, and a double click or Enter opens its source with the cursor where the mutation starts.
+**Show Only Escaped** <VsButton icon="filter" /> leaves only the changes your tests did not notice. A click on a mutant selects it, and a double click or Enter opens its source with the cursor where the mutation starts.
 
 In the editor, each line with a mutant gets an icon in the gutter, and the escaped code is underlined. Hover over the line to see its mutants, or right-click its number and choose **Mutants on This Line…** to rerun, apply, or ignore them.
 
-The **Mutation Runs** view below lists the kept mutation runs, and a click shows one of them. A right click pins a run, opens its report, reruns its mutation testing, or selects its Testo run in the **History** view.
+The **Mutation Runs** view below lists the kept mutation runs, and a click shows one of them. A right click pins a run <VsButton icon="pin" />, opens its report, reruns its mutation testing <VsButton icon="debug-rerun" />, or selects its Testo run in the **History** view.
 
 The **Infection Options** section above them edits what the next mutation run uses: what to mutate, the git base, the threads, and the flags of Infection. While a run preset is active, the section shows the options of the preset read-only.
+
+<VsInfectionOptions />
 
 Infection also writes an HTML report of its own. **Open Mutation Report** on a coverage or mutation run in the **Tests** or **History** view opens it, in a tab or in the browser, as `testo.reports.openIn` says. The report loads its viewer from a CDN, so it stays empty without the internet.
 
@@ -167,7 +169,7 @@ The report is best read file by file: find a file with a low **Mutation Score**,
 ::: question What can I do with a single mutant?
 - **Rerun Mutants** checks it again, for example once you have made a test stricter.
 - **Run Covering Tests** runs the tests that reach its line.
-- **Apply Mutation** writes the change into the file, and **Revert Mutation** takes it out again.
+- **Apply Mutation** <VsButton icon="check" /> writes the change into the file, and **Revert Mutation** <VsButton icon="discard" /> takes it out again.
 - **Ignore This Statement** leaves the statement out of mutation testing with an `@infection-ignore-all` comment.
 :::
 
@@ -177,11 +179,11 @@ Yes. **Mutate This File** and **Mutate This Folder** in the context menu of the 
 
 ## Run History {#run-history}
 
-The **History** view of the Testo sidebar keeps your latest runs. **Replay** shows an earlier run in the **Tests** view just as it was, without running anything. **Repeat Run** starts it anew, and **Rerun** in its menu starts it with the debugger, with coverage, or with mutation testing.
+The **History** view of the Testo sidebar keeps your latest runs. **Replay** <VsButton icon="history" /> shows an earlier run in the **Tests** view just as it was, without running anything. **Repeat Run** <VsButton icon="debug-rerun" /> starts it anew, and **Rerun** in its menu starts it with the debugger, with coverage, or with mutation testing.
 
 <VsHistory />
 
-A run can be locked so that it is never deleted, or exported to a file for a colleague to import. A **Show history** lens above a test lists the runs that hold it.
+A run can be locked so that it is never deleted, or exported to a file <VsButton icon="export" /> for a colleague to import <VsButton icon="desktop-download" />. A **Show history** lens above a test lists the runs that hold it.
 
 ## Settings {#settings}
 
