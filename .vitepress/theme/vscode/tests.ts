@@ -1,6 +1,9 @@
 /** The run the Tests and History demos show: one suite of a small project, with every status worth seeing. */
 export type Status = 'passed' | 'failed' | 'flaky' | 'skipped'
 
+/** The mode a run command names: a plain run, with the debugger, with coverage, or with mutation testing. */
+export type RunMode = 'run' | 'debug' | 'coverage' | 'mutation'
+
 export interface Leaf {
   id: string
   name: string

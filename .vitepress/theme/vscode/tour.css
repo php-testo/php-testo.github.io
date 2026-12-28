@@ -1,0 +1,113 @@
+/* The tour of the VS Code extension: the window of `VsWindow` over the whole page. The card and the shade come from `ide/tour.css`. */
+.tour.vs-tour { display: block; background: none; }
+
+/* Absolute, not fixed: a fixed window would make a stacking context of its own, and its menus would stay under the shade. */
+.vs-tour .vsc {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.vs-tour .vsc-body { flex: 1; min-height: 0; height: auto; }
+.vs-tour.is-exploring .vsc-title-text { visibility: hidden; }
+
+/* The buttons of the tour in the empty middle of the title bar. */
+.vs-tour-exit {
+  position: fixed;
+  top: 2px;
+  left: 50%;
+  z-index: 15;
+  transform: translateX(-50%);
+}
+
+.vs-tour-exit button { height: 28px; }
+
+.vs-tour-tests { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+
+.vs-tour-history {
+  flex: none;
+  max-height: 160px;
+  overflow: auto;
+}
+
+.vs-tour-mutations { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+
+.vs-tour-editor { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.vs-tour-page { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; }
+.vs-tour-page > .ide { margin: 0; }
+.vs-tour-page .ide-scroll { border: 0; border-radius: 0; }
+
+.vs-tour-tab { display: flex; align-items: center; gap: 6px; height: 100%; }
+.vs-tour-close { display: grid; place-items: center; width: 20px; height: 20px; margin-right: -6px; border-radius: 4px; opacity: .7; }
+.vs-tour-close:hover { background: var(--vsc-hover); opacity: 1; }
+.vs-tour-editor-tools { align-self: center; margin-left: auto; padding-right: 8px; }
+
+.vs-tour-gutter { display: grid; flex: none; place-items: center; width: 18px; margin-left: -14px; }
+.vs-tour-gutter button { display: grid; place-items: center; color: var(--vsc-pass); }
+
+.vs-tour-lens {
+  padding-left: 76px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", system-ui, sans-serif;
+  font-size: 11.5px;
+  line-height: 17px;
+  color: var(--vsc-text-dim);
+}
+
+.vs-tour .vsc-line.is-covered { background: linear-gradient(90deg, var(--vsc-cover) 44px, color-mix(in srgb, var(--vsc-cover) 45%, transparent) 44px); }
+.vs-tour .vsc-line.is-missed { background: linear-gradient(90deg, var(--vsc-uncover) 44px, color-mix(in srgb, var(--vsc-uncover) 45%, transparent) 44px); }
+
+.vs-tour-bar {
+  flex: none;
+  width: 26px;
+  height: 9px;
+  margin-left: 4px;
+  border: 1px solid var(--vsc-fail);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.vs-tour-bar span { display: block; height: 100%; background: var(--vsc-fail); }
+.vs-tour-bar.is-full { border-color: var(--vsc-pass); }
+.vs-tour-bar.is-full span { background: var(--vsc-pass); }
+
+/* The Testo panel: a third of the window, as VS Code opens a panel. */
+.vs-tour-panel { height: 32%; min-height: 180px; }
+
+.vs-tour-out-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  padding: 0 10px 4px;
+  border-bottom: 1px solid var(--vsc-border);
+}
+
+.vs-tour-out-tab { padding: 0 8px !important; border-radius: 4px; line-height: 22px; color: var(--vsc-text-dim) !important; }
+.vs-tour-out-tab.is-active { background: var(--vsc-hover) !important; color: var(--vsc-text) !important; }
+
+.vs-tour-level {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 0 6px;
+  border: 1px solid var(--vsc-input-border);
+  border-radius: 3px;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.vs-tour-out { background: var(--vsc-bg); white-space: pre-wrap; overflow-wrap: anywhere; }
+.vs-tour-card + .vs-tour-card { margin-top: 8px; }
+.vs-tour-card-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", system-ui, sans-serif; font-weight: 600; color: var(--vsc-text); }
+
+/* The menus and tooltips of the window lie over the shade of the tour, as the menus of the IDE tour do. */
+.vs-tour .vsc-ctx { z-index: 25; }
+.vs-tour [data-tip]:hover::after { z-index: 30; }
+/* Below the editor's tab row (title 32px + tabs 35px), so the pills never cover Toggle Inline Coverage. */
+.vs-tour .vsc-events { z-index: 26; top: 78px; }
