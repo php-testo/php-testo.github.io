@@ -12,6 +12,9 @@ import { mutate, SOURCES } from './sources'
 const { lang } = useData()
 const tr = (en: string, ru: string) => lang.value === 'ru' ? ru : en
 
+/** Only the page, without the tab of IDEA: the same report on the page of the VS Code extension. */
+defineProps<{ bare?: boolean }>()
+
 type Status = 'Killed' | 'Survived' | 'Timeout'
 
 // The report has its own names for the statuses of the plugin.
@@ -116,7 +119,7 @@ const mutantHint = ({ mutator, status }: Mutant) => ({ title: `${mutator} ${stat
 </script>
 
 <template>
-  <IdeWebView :height="500" :min-width="600" tab="Mutation report" :tab-width="97" :label="tr('The HTML report of Infection', 'HTML-отчёт Infection')">
+  <IdeWebView :bare="bare" :height="500" :min-width="600" tab="Mutation report" :tab-width="97" :label="tr('The HTML report of Infection', 'HTML-отчёт Infection')">
     <div ref="page" class="inf">
       <div class="inf-title"><b>{{ title }}</b> Infection</div>
 

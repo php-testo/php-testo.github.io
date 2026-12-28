@@ -10,6 +10,9 @@ import sandbox from './sandbox.json'
 const { lang } = useData()
 const tr = (en: string, ru: string) => lang.value === 'ru' ? ru : en
 
+/** Only the page, without the tab of IDEA: the same report on the page of the VS Code extension. */
+defineProps<{ bare?: boolean }>()
+
 interface Failure {
   type: string
   message: string
@@ -170,7 +173,7 @@ const statusHint = (status: Status) => ({ title: titled(status), text: tr(STATUS
 </script>
 
 <template>
-  <IdeWebView :height="500" :min-width="600" tab="HTML report" :tab-width="75" :label="tr('The HTML report of Testo', 'HTML-отчёт Testo')">
+  <IdeWebView :bare="bare" :height="500" :min-width="600" tab="HTML report" :tab-width="75" :label="tr('The HTML report of Testo', 'HTML-отчёт Testo')">
     <header class="rep-top">
       <div class="rep-run">
         <b>Testo</b> <span class="rep-version">v{{ sandbox.version }}</span>

@@ -182,6 +182,7 @@ export default {
     app.component('IdeHtmlReport', defineAsyncComponent(() => import('./ide/IdeHtmlReport.vue')))
     app.component('IdeMutationReport', defineAsyncComponent(() => import('./ide/IdeMutationReport.vue')))
     app.component('IdeButton', defineAsyncComponent(() => import('./ide/IdeButton.vue')))
+    app.component('VsButton', defineAsyncComponent(() => import('./vscode/VsButton.vue')))
     app.component('IdeTour', defineAsyncComponent(() => import('./ide/IdeTour.vue')))
     app.component('IdeRun', defineAsyncComponent(() => import('./ide/IdeRun.vue')))
     app.component('IdeStatuses', defineAsyncComponent(() => import('./ide/IdeStatuses.vue')))
