@@ -308,7 +308,8 @@ The Run panel of the IDEA plugin below is live: click the counters, the tree, an
 <VsCodePluginButton url="https://marketplace.visualstudio.com/items?itemName=Testo.testo-vscode" />
 </div>
 <div class="home-ide-links">
-<a class="home-ide-link is-brand" href="/docs/guide/vscode-plugin">All about the extension</a>
+<a class="home-ide-link is-brand" href="/docs/guide/vscode-tour">Interactive tour</a>
+<a class="home-ide-link" href="/docs/guide/vscode-plugin">All about the extension</a>
 </div>
 </div>
 </div>

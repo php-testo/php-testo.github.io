@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import VsIcon from './VsIcon.vue'
 import { useMenu, type MenuItem } from './demo'
-import { leaves, STATUS_ICON, STATUS_ORDER, worst, type Case, type Leaf, type Status } from './tests'
+import { leaves, STATUS_ICON, STATUS_ORDER, worst, type Case, type Leaf, type RunMode, type Status } from './tests'
 
 /** The Tests view of the Testo sidebar: its toolbar, the counters that filter, and the tree of the run. */
 const props = defineProps<{
@@ -13,11 +13,13 @@ const props = defineProps<{
   pending: string[]
   /** The view shows a run of the History: its «…» menu then also holds the commands of a recorded run. */
   recorded?: boolean
+  /** The HTML report button of the summary row opens the report. */
+  report?: boolean
 }>()
 const selected = defineModel<string | null>('selected', { default: null })
 const only = defineModel<Status | null>('only', { default: null })
-/** Runs the given tests, or all of them. */
-const emit = defineEmits<{ run: [ids?: string[]] }>()
+/** Runs the given tests, or all of them, in the mode its command names. */
+const emit = defineEmits<{ run: [ids?: string[], mode?: RunMode], report: [] }>()
 const menu = useMenu()
 
 const all = computed(() => leaves(props.cases))
@@ -74,7 +76,8 @@ const iconOf = (row: Row) => row.status !== 'running'
 
 /** A command the demo has nothing to show for: the menu only closes. */
 const idle = (label: string): MenuItem => ({ label })
-const runs = (label: string, ids?: string[]): MenuItem => ({ label, run: () => emit('run', ids) })
+const modeOf = (label: string): RunMode => /Coverage/.test(label) ? 'coverage' : /Mutation/.test(label) ? 'mutation' : /Debug/.test(label) ? 'debug' : 'run'
+const runs = (label: string, ids?: string[]): MenuItem => ({ label, run: () => emit('run', ids, modeOf(label)) })
 
 function nodeMenu(event: MouseEvent, row: Row) {
   const output: MenuItem = { label: 'Show Output', run: () => selected.value = row.key === 'root' ? null : row.key }
@@ -123,19 +126,20 @@ function moreMenu(event: MouseEvent) {
       <button v-if="!running" class="vsc-tool" data-tip="More Actions…" aria-label="More Actions…" @click="moreMenu"><VsIcon name="ellipsis" /></button>
     </span>
   </div>
-  <div class="vsc-toolbar">
+  <div class="vsc-toolbar" data-tour="modes">
     <button
       class="vsc-tool"
       :class="{ 'vsc-pulse': !running && !only && selected === null }"
       :disabled="running"
       data-tip="Run All Tests"
       aria-label="Run All Tests"
+      data-tour="launch"
       @click="emit('run')"
       @contextmenu="runAllMenu($event, false)"
     >
       <VsIcon name="run-all" />
     </button>
-    <button class="vsc-tool vsc-tool-arrow" :disabled="running" aria-label="More ways to run all tests" @click="runAllMenu($event, true)"><VsIcon name="chevron-down" :size="12" /></button>
+    <button class="vsc-tool vsc-tool-arrow" :disabled="running" aria-label="More ways to run all tests" data-tour="run-all-arrow" @click="runAllMenu($event, true)"><VsIcon name="chevron-down" :size="12" /></button>
     <button class="vsc-tool" :disabled="running" data-tip="Rerun" aria-label="Rerun" @click="emit('run', all.map(t => t.id))"><VsIcon name="debug-restart" /></button>
     <button class="vsc-tool vsc-tool-arrow" :disabled="running" aria-label="More ways to rerun" @click="menu.open($event, rerunAs)"><VsIcon name="chevron-down" :size="12" /></button>
     <span class="vsc-tool"><VsIcon name="debug-rerun" /></span>
@@ -143,7 +147,7 @@ function moreMenu(event: MouseEvent) {
     <span class="vsc-tool"><VsIcon name="refresh" /></span>
     <span class="vsc-tool"><VsIcon name="beaker" /></span>
   </div>
-  <div class="vsc-counters">
+  <div class="vsc-counters" data-tour="counters">
     <button class="vsc-counter" :title="`${finished.length} of ${all.length} tests finished. Click to show the whole tree`" @click="press(null)">
       <VsIcon :name="running ? 'loading' : STATUS_ICON[worst(all.map(t => t.status))]" :class="{ 'vsc-spin': running }" />
       {{ finished.length }}/{{ all.length }} total
@@ -152,9 +156,10 @@ function moreMenu(event: MouseEvent) {
       <VsIcon :name="STATUS_ICON[c.status]" />{{ c.n }} {{ c.status }}
     </button>
     <span v-if="!running" class="vsc-counter is-plain">{{ seconds }} sec</span>
-    <span class="vsc-counter is-plain vsc-report"><VsIcon name="indent" class="vsc-link" />HTML report<VsIcon name="chevron-down" :size="12" /></span>
+    <button v-if="report" class="vsc-counter is-plain vsc-report" data-tour="html-report" data-tip="Open the HTML report" :disabled="running" @click="emit('report')"><VsIcon name="indent" class="vsc-link" />HTML report<VsIcon name="chevron-down" :size="12" /></button>
+    <span v-else class="vsc-counter is-plain vsc-report"><VsIcon name="indent" class="vsc-link" />HTML report<VsIcon name="chevron-down" :size="12" /></span>
   </div>
-  <div class="vsc-scroll" role="tree">
+  <div class="vsc-scroll" role="tree" data-tour="tests-tree">
     <div
       v-for="row in rows"
       :key="row.key"
@@ -162,6 +167,7 @@ function moreMenu(event: MouseEvent) {
       :class="{ 'is-selected': selected === row.key }"
       :style="{ paddingLeft: `${8 + row.depth * 14}px` }"
       role="treeitem"
+      :data-tour="row.key.startsWith('case:') ? row.key.replace(':', '-') : undefined"
       @click="selected = row.key === 'root' ? null : row.key"
       @contextmenu="nodeMenu($event, row)"
     >

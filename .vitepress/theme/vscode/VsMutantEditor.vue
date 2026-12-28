@@ -15,6 +15,8 @@ const props = defineProps<{
   cursor: number | null
   applied: string[]
   rerunnable: boolean
+  /** The tabs are drawn around it, as in the tour, where more files are open. */
+  tabless?: boolean
 }>()
 const emit = defineEmits<{ reveal: [key: string], rerun: [keys: string[]], apply: [key: string], ignore: [key: string] }>()
 const menu = useMenu()
@@ -65,7 +67,7 @@ const escapedLines = computed(() => new Set(props.file.mutants.filter(m => m.sta
 </script>
 
 <template>
-  <div class="vsc-tabs">
+  <div v-if="!tabless" class="vsc-tabs">
     <span class="vsc-tab is-active"><VsIcon name="file:php" />{{ file.path.replace('src/', '') }}<span class="vsc-tab-path">src/</span></span>
   </div>
   <div class="vsc-editor">

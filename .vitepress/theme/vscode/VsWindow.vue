@@ -14,19 +14,22 @@ const props = withDefaults(defineProps<{
   narrowSide?: number
   narrowMain?: number
   events?: DemoEvent[]
-}>(), { height: 420, sideWidth: 290, narrowSide: 300, narrowMain: 280, events: () => [] })
+  /** The views of the activity bar the reader may switch to: each becomes a button. */
+  views?: string[]
+}>(), { height: 420, sideWidth: 290, narrowSide: 300, narrowMain: 280, events: () => [], views: () => [] })
+const emit = defineEmits<{ view: [id: string] }>()
 
 const menu = useMenu()
 
 const ACTIVITY = [
-  { id: 'explorer', icon: 'files' },
+  { id: 'explorer', icon: 'files', title: 'Explorer' },
   { id: 'search', icon: 'search' },
   { id: 'git', icon: 'source-control' },
   { id: 'debug', icon: 'debug-alt' },
   { id: 'extensions', icon: 'extensions' },
-  { id: 'testing', icon: 'beaker' },
-  { id: 'testo', icon: 'testo:activity' },
-  { id: 'mutations', icon: 'testo:mutation' },
+  { id: 'testing', icon: 'beaker', title: 'Testing' },
+  { id: 'testo', icon: 'testo:activity', title: 'Testo' },
+  { id: 'mutations', icon: 'testo:mutation', title: 'Mutations' },
 ]
 </script>
 
@@ -48,10 +51,25 @@ const ACTIVITY = [
       <span class="vsc-title-text">shop — Visual Studio Code</span>
     </div>
     <div class="vsc-body">
-      <nav class="vsc-activity" aria-hidden="true">
-        <span v-for="item in ACTIVITY" :key="item.id" class="vsc-activity-item" :class="{ 'is-active': item.id === active }">
-          <VsIcon :name="item.icon" :size="20" />
-        </span>
+      <nav class="vsc-activity" :aria-hidden="!views.length">
+        <template v-for="item in ACTIVITY" :key="item.id">
+          <button
+            v-if="views.includes(item.id)"
+            type="button"
+            class="vsc-activity-item"
+            :class="{ 'is-active': item.id === active }"
+            :data-tip="item.title"
+            :aria-label="item.title"
+            :aria-pressed="item.id === active"
+            :data-tour="`activity-${item.id}`"
+            @click="emit('view', item.id)"
+          >
+            <VsIcon :name="item.icon" :size="20" />
+          </button>
+          <span v-else class="vsc-activity-item" :class="{ 'is-active': item.id === active }" aria-hidden="true">
+            <VsIcon :name="item.icon" :size="20" />
+          </span>
+        </template>
         <span class="vsc-activity-spacer" />
         <span class="vsc-activity-item"><VsIcon name="account" :size="20" /></span>
         <span class="vsc-activity-item"><VsIcon name="settings-gear" :size="20" /></span>

@@ -5,16 +5,19 @@ import JetBrainsPlugin from '../JetBrainsPlugin.vue'
 import OpenIdePlugin from '../OpenIdePlugin.vue'
 import VsCodePlugin from '../VsCodePlugin.vue'
 import IdeButton from './IdeButton.vue'
+import VsButton from '../vscode/VsButton.vue'
 import TourText from './TourText.vue'
-import type { TourStep } from './tour'
+import type { TourCard } from './tour'
 
 /** Dims the IDE around what the step is about and explains it on a card. The IDE under it stays clickable. */
 const props = defineProps<{
-  step: TourStep
+  step: TourCard
   index: number
   total: number
   /** Why the tour cannot go on yet. */
   waiting?: string
+  /** The tour of the VS Code extension: its buttons and only its own marketplace card. */
+  vscode?: boolean
 }>()
 
 const emit = defineEmits<{ next: [], back: [], close: [], restart: [], explore: [] }>()
@@ -100,7 +103,7 @@ function track() {
   const point = (props.step.point ? boxesOf(`.tour [data-tour~="${props.step.point}"]`) : [])
     .map(b => ({ left: b.left - 3, top: b.top - 3, right: b.right + 3, bottom: b.bottom + 3 }))
   if (differ(point, pointed.value)) pointed.value = point
-  const open = boxesOf('.tour .ide-popup')
+  const open = boxesOf('.tour :is(.ide-popup, .vsc-ctx)')
   const spot = place(boxes, open)
   if (differ(boxes, lit.value)) lit.value = boxes
   if (differ(open, popups.value)) popups.value = open
@@ -140,7 +143,7 @@ const frameOf = (box: Box) => ({ x: `${box.left}px`, y: `${box.top}px`, width: `
     class="tour-card"
     :class="{ 'is-placed': position, 'is-wide': step.wide }"
     :style="position ? { transform: `translate(${Math.round(position.x)}px, ${Math.round(position.y)}px)` } : undefined"
-    :aria-label="tr('The tour of the IDE plugin', 'Тур по плагину для IDE')"
+    :aria-label="vscode ? tr('The tour of the VS Code extension', 'Тур по расширению для VS Code') : tr('The tour of the IDE plugin', 'Тур по плагину для IDE')"
   >
     <header>
       <span>{{ index + 1 }} / {{ total }}</span>
@@ -151,23 +154,25 @@ const frameOf = (box: Box) => ({ x: `${box.left}px`, y: `${box.top}px`, width: `
     </header>
     <div aria-live="polite">
       <h1>{{ step.title }}</h1>
-      <p v-if="step.text"><TourText :html="step.text" /></p>
+      <p v-if="step.text"><TourText :vscode="vscode" :html="step.text" /></p>
       <ul v-if="step.ways" class="tour-ways">
         <li v-for="way in step.ways" :key="way.text">
           <span v-if="Array.isArray(way.icon)" class="tour-group">
-            <IdeButton v-for="icon in way.icon" :key="icon" :icon="icon" />
+            <component :is="vscode ? VsButton : IdeButton" v-for="icon in way.icon" :key="icon" :icon="icon" />
           </span>
-          <IdeButton v-else :icon="way.icon">{{ way.label }}</IdeButton>
-          <span><TourText :html="way.text" /></span>
+          <component :is="vscode ? VsButton : IdeButton" v-else :icon="way.icon">{{ way.label }}</component>
+          <span><TourText :vscode="vscode" :html="way.text" /></span>
         </li>
       </ul>
-      <p v-if="step.after"><TourText :html="step.after" /></p>
+      <p v-if="step.after"><TourText :vscode="vscode" :html="step.after" /></p>
       <div v-if="step.plugins" class="tour-plugins">
-        <JetBrainsPlugin />
-        <OpenIdePlugin />
+        <template v-if="!vscode">
+          <JetBrainsPlugin />
+          <OpenIdePlugin />
+        </template>
         <VsCodePlugin />
       </div>
-      <p v-if="step.task" class="tour-task"><TourText :html="step.task" /></p>
+      <p v-if="step.task" class="tour-task"><TourText :vscode="vscode" :html="step.task" /></p>
     </div>
     <footer>
       <template v-if="last">

@@ -45,6 +45,9 @@ export interface TourStep {
   next?: string
 }
 
+/** What the card of a tour reads from a step: the IDE of each tour sets its own scene around it. */
+export type TourCard = Omit<TourStep, 'scene' | 'opens'>
+
 /** A link to a page of the docs in the language of the tour, by its path under `docs/`. */
 export type DocLink = (text: string, page: string, anchor?: string) => string
 

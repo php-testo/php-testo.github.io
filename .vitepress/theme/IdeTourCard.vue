@@ -2,10 +2,17 @@
 import { computed } from 'vue'
 import { useData, withBase } from 'vitepress'
 
-/** The card that leads to the interactive tour of the IDE plugin, drawn like the cards of the marketplaces. */
+/** The card that leads to the interactive tour of the IDE plugin, or of the VS Code extension, drawn like the cards of the marketplaces. */
+const props = defineProps<{ vscode?: boolean }>()
 const { lang } = useData()
 const ru = computed(() => lang.value === 'ru')
-const href = computed(() => withBase(`${ru.value ? '/ru' : ''}/docs/guide/ide-tour`))
+const href = computed(() => withBase(`${ru.value ? '/ru' : ''}/docs/guide/${props.vscode ? 'vscode-tour' : 'ide-tour'}`))
+const title = computed(() => props.vscode
+  ? ru.value ? 'Интерактивный тур по расширению' : 'Interactive tour of the extension'
+  : ru.value ? 'Интерактивный тур по плагину' : 'Interactive tour of the plugin')
+const meta = computed(() => props.vscode
+  ? ru.value ? 'Окно VS Code во весь экран, прямо в браузере' : 'A full-screen VS Code right in the browser'
+  : ru.value ? 'Окно IDE во весь экран, прямо в браузере' : 'A full-screen IDE right in the browser')
 </script>
 
 <template>
@@ -27,8 +34,8 @@ const href = computed(() => withBase(`${ru.value ? '/ru' : ''}/docs/guide/ide-to
         </svg>
       </span>
       <span class="ide-tour-card-content">
-        <span class="ide-tour-card-title">{{ ru ? 'Интерактивный тур по плагину' : 'Interactive tour of the plugin' }}</span>
-        <span class="ide-tour-card-meta">{{ ru ? 'Окно IDE во весь экран, прямо в браузере' : 'A full-screen IDE right in the browser' }}</span>
+        <span class="ide-tour-card-title">{{ title }}</span>
+        <span class="ide-tour-card-meta">{{ meta }}</span>
       </span>
       <span class="ide-tour-card-arrow">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

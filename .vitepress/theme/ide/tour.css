@@ -393,7 +393,7 @@ button.tour-covered::after { content: ''; position: absolute; inset: 0 -3px; }
 .tour-card b { font-weight: 600; }
 .tour-card a { color: var(--vp-c-brand-1); text-decoration: underline; text-underline-offset: 2px; }
 .tour-card a:hover { color: var(--vp-c-brand-2); }
-.tour-card code { font: 12.5px var(--vp-font-family-mono); }
+.tour-card code { font: 12.5px var(--vp-font-family-mono); font-variant-ligatures: none; }
 
 .tour-card .tour-task {
   margin-top: 10px;

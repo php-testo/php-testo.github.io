@@ -307,7 +307,8 @@ final class Calculator
 <VsCodePluginButton url="https://marketplace.visualstudio.com/items?itemName=Testo.testo-vscode" />
 </div>
 <div class="home-ide-links">
-<a class="home-ide-link is-brand" href="/ru/docs/guide/vscode-plugin">Всё о расширении</a>
+<a class="home-ide-link is-brand" href="/ru/docs/guide/vscode-tour">Интерактивный тур</a>
+<a class="home-ide-link" href="/ru/docs/guide/vscode-plugin">Всё о расширении</a>
 </div>
 </div>
 </div>

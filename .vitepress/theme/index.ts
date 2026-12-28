@@ -184,6 +184,7 @@ export default {
     app.component('IdeButton', defineAsyncComponent(() => import('./ide/IdeButton.vue')))
     app.component('VsButton', defineAsyncComponent(() => import('./vscode/VsButton.vue')))
     app.component('IdeTour', defineAsyncComponent(() => import('./ide/IdeTour.vue')))
+    app.component('VsTour', defineAsyncComponent(() => import('./vscode/VsTour.vue')))
     app.component('IdeRun', defineAsyncComponent(() => import('./ide/IdeRun.vue')))
     app.component('IdeStatuses', defineAsyncComponent(() => import('./ide/IdeStatuses.vue')))
     app.component('IdeCoverage', defineAsyncComponent(() => import('./ide/IdeCoverage.vue')))
