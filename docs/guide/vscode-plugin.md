@@ -49,7 +49,7 @@ The extension also helps while you write tests and the config:
 
 ## The Testo Sidebar {#testo-sidebar}
 
-The **Testing** view of VS Code knows only four outcomes of a test. Testo tells apart more, so the extension adds a sidebar of its own. Its **Tests** view shows the latest run: a toolbar, a counter for each status, and the tree of tests with their durations. The **Testo Channels** panel at the bottom shows the output of the test selected in the tree. When you start a run, both come forward without taking the keyboard focus.
+The **Testing** view of VS Code knows only four outcomes of a test. Testo tells apart more, so the extension adds a sidebar of its own <VsButton icon="testo:activity" plain />. Its **Tests** view shows the latest run: a toolbar, a counter for each status, and the tree of tests with their durations. The **Testo Channels** panel at the bottom shows the output of the test selected in the tree. When you start a run, both come forward without taking the keyboard focus.
 
 <VsTests />
 
@@ -147,7 +147,7 @@ The list checks itself again whenever a fix finishes, the files change, or a run
 
 ### The Mutations View {#mutations-view}
 
-**Run with Mutation** runs the tests with coverage and starts Infection once all of them pass. The **Mutations** view then comes forward with that run, without taking the keyboard focus. It groups the mutants by file, mutator, or status, and shows the MSI: the share of mutants your tests caught. Select a mutant, and the **Mutant Diff** view below shows what it changed in the code, as a unified diff or side by side.
+**Run with Mutation** <VsButton icon="beaker" /> runs the tests with coverage and starts Infection once all of them pass. The **Mutations** view <VsButton icon="testo:mutation" plain /> then comes forward with that run, without taking the keyboard focus. It groups the mutants by file, mutator, or status <VsButton icon="list-tree" menu />, and shows the MSI: the share of mutants your tests caught. Select a mutant, and the **Mutant Diff** view below shows what it changed in the code, as a unified diff <VsButton icon="list-flat" /> or side by side <VsButton icon="split-horizontal" />.
 
 <VsMutations />
 
