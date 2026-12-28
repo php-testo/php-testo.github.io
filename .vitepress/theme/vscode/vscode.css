@@ -33,6 +33,7 @@
   --vsc-badge: #005fb8;
   --vsc-diff-del: #ffcecb;
   --vsc-diff-ins: #dcefd3;
+  --vsc-diff-mark: #0000001f;
   --vsc-cover: #2ea04366;
   --vsc-uncover: #f8514966;
   --vsc-code-keyword: #0000ff;
@@ -92,6 +93,7 @@
   --vsc-badge: #0078d4;
   --vsc-diff-del: #f8514933;
   --vsc-diff-ins: #2ea04333;
+  --vsc-diff-mark: #ffffff2e;
   --vsc-cover: #2ea04399;
   --vsc-uncover: #f8514999;
   --vsc-code-keyword: #569cd6;

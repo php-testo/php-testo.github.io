@@ -1,131 +1,184 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import VsCodeLine from './VsCodeLine.vue'
-import VsIcon from './VsIcon.vue'
-import { findMutant } from './mutants'
+import { changedPart, findMutant, snippetOf } from './mutants'
 
-/** The Mutant Diff editor: the original code against the mutant, unified or side by side. */
-const props = defineProps<{ mutant: string | null }>()
-const mode = defineModel<'unified' | 'split'>('mode', { default: 'unified' })
+/**
+ * The Mutant Diff view under Mutations: the snippet of Infection's diff for the selected mutant, unified or side by
+ * side, numbered from its first line in the file. It draws plain text, as the extension does: colours come with Open
+ * Diff in Editor.
+ */
+const props = defineProps<{ mutant: string | null, mode: 'unified' | 'split' }>()
 
 const hit = computed(() => findMutant(props.mutant))
-const name = computed(() => hit.value ? `${hit.value.mutant.mutator} · ${hit.value.file.path.replace('src/', '')}: Original ↔ Mutant` : '')
 
-interface Row {
-  left?: number
-  right?: number
+interface Cell {
+  no?: number
   text: string
-  kind?: 'del' | 'ins'
+  /** The changed part, between the text before and after it. */
+  mark?: [string, string, string]
 }
 
+interface Row {
+  left?: Cell
+  right?: Cell
+  sign: ' ' | '-' | '+'
+}
+
+/** Unified: the removed line before the added one, as Infection's diff writes them. */
 const unified = computed<Row[]>(() => {
   if (!hit.value) return []
   const { file, mutant } = hit.value
+  const { first, lines } = snippetOf(file, mutant)
   const rows: Row[] = []
-  let right = 0
-  file.code.forEach((text, i) => {
-    const no = i + 1
+  let right = first
+  lines.forEach((text, i) => {
+    const no = first + i
     if (no !== mutant.line) {
-      rows.push({ left: no, right: ++right, text })
+      rows.push({ left: { no, text }, right: { no: right++, text }, sign: ' ' })
       return
     }
-    rows.push({ left: no, text, kind: 'del' })
-    if (mutant.mutated !== null) rows.push({ right: ++right, text: mutant.mutated, kind: 'ins' })
+    const mutated = mutant.mutated
+    rows.push({ left: { no, text, mark: mutated === null ? undefined : changedPart(mutated, text) }, sign: '-' })
+    if (mutated !== null) rows.push({ right: { no: right++, text: mutated, mark: changedPart(text, mutated) }, sign: '+' })
   })
   return rows
 })
 
-/** Side by side: the original at the left, the mutant at the right, a blank where the mutant removed the line. */
+/** Side by side: a changed pair on one row, an empty cell where the mutant removed the line. */
 const split = computed(() => {
-  if (!hit.value) return { left: [] as Row[], right: [] as Row[] }
-  const { file, mutant } = hit.value
-  let right = 0
-  return {
-    left: file.code.map((text, i) => ({ left: i + 1, text, kind: i + 1 === mutant.line ? 'del' : undefined }) as Row),
-    right: file.code.map((text, i) => i + 1 !== mutant.line
-      ? { right: ++right, text }
-      : mutant.mutated === null ? { text: '' } : { right: ++right, text: mutant.mutated, kind: 'ins' }) as Row[],
+  const rows: Row[] = []
+  for (const row of unified.value) {
+    const last = rows[rows.length - 1]
+    if (row.sign === '+' && last?.sign === '-') last.right = row.right
+    else rows.push({ ...row })
   }
+  return rows
 })
 </script>
 
 <template>
-  <div class="vsc-tabs">
-    <span class="vsc-tab is-active"><VsIcon name="file:php" />{{ name }}</span>
-    <span class="vsc-tools vsc-diff-tools">
-      <span class="vsc-tool" data-tip="Apply Mutation"><VsIcon name="check" /></span>
-      <span class="vsc-tool" data-tip="Open Diff in Editor"><VsIcon name="go-to-file" /></span>
-      <button v-if="mode === 'split'" class="vsc-tool" data-tip="Unified" aria-label="Unified" @click="mode = 'unified'"><VsIcon name="list-flat" /></button>
-      <button v-else class="vsc-tool" data-tip="Side by Side" aria-label="Side by Side" @click="mode = 'split'"><VsIcon name="split-horizontal" /></button>
-    </span>
-  </div>
-  <div v-if="mode === 'unified'" class="vsc-code">
-    <VsCodeLine v-for="(row, i) in unified" :key="i" :text="row.text" :no="row.left ?? ''" :class="row.kind && `vsc-diff-${row.kind}`">
-      <template #gutter>
-        <span class="vsc-line-no vsc-line-no-2">{{ row.right ?? '' }}</span>
-        <span class="vsc-diff-sign">{{ row.kind === 'del' ? '−' : row.kind === 'ins' ? '+' : '' }}</span>
-      </template>
-    </VsCodeLine>
-  </div>
-  <div v-else class="vsc-split">
-    <div class="vsc-code">
-      <VsCodeLine v-for="(row, i) in split.left" :key="i" :text="row.text" :no="row.left" :class="row.kind && `vsc-diff-${row.kind}`" />
-    </div>
-    <div class="vsc-code">
-      <VsCodeLine v-for="(row, i) in split.right" :key="i" :text="row.text" :no="row.right ?? ''" :class="[row.kind && `vsc-diff-${row.kind}`, { 'vsc-diff-gap': row.right === undefined }]" />
-    </div>
+  <div class="vsc-diff">
+    <p v-if="!hit" class="vsc-diff-message">Select a mutant to see what it changes.</p>
+    <template v-else>
+      <div class="vsc-diff-title">{{ hit.mutant.mutator }} · {{ hit.file.path.replace('src/', '') }}</div>
+      <table v-if="mode === 'unified'">
+        <thead><tr><th>Original</th><th>Mutant</th><th /><th /></tr></thead>
+        <tbody>
+          <tr v-for="(row, i) in unified" :key="i" :class="{ 'is-del': row.sign === '-', 'is-ins': row.sign === '+' }">
+            <td class="vsc-diff-no">{{ row.left?.no }}</td>
+            <td class="vsc-diff-no">{{ row.right?.no }}</td>
+            <td class="vsc-diff-sign">{{ row.sign }}</td>
+            <td class="vsc-diff-code">
+              <template v-for="cell in [row.sign === '+' ? row.right! : row.left!]" :key="0">
+                <template v-if="cell.mark">{{ cell.mark[0] }}<mark>{{ cell.mark[1] }}</mark>{{ cell.mark[2] }}</template>
+                <template v-else>{{ cell.text }}</template>
+              </template>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <table v-else>
+        <thead><tr><th colspan="2">Original</th><th colspan="2">Mutant</th></tr></thead>
+        <tbody>
+          <tr v-for="(row, i) in split" :key="i">
+            <template v-for="(cell, side) in [row.left, row.right]" :key="side">
+              <td class="vsc-diff-no" :class="{ 'is-del': row.sign === '-' && side === 0, 'is-ins': row.sign === '-' && side === 1 && cell }">{{ cell?.no }}</td>
+              <td class="vsc-diff-code" :class="{ 'is-del': row.sign === '-' && side === 0, 'is-ins': row.sign === '-' && side === 1 && cell }">
+                <template v-if="cell?.mark">{{ cell.mark[0] }}<mark>{{ cell.mark[1] }}</mark>{{ cell.mark[2] }}</template>
+                <template v-else>{{ cell?.text }}</template>
+              </td>
+            </template>
+          </tr>
+        </tbody>
+      </table>
+    </template>
   </div>
 </template>
 
 <style scoped>
-.vsc-diff-tools {
-  align-self: center;
-  padding-right: 8px;
-}
-
-.vsc-tab {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-style: italic;
-}
-
-.vsc-line-no-2 {
-  width: 32px;
-  padding-right: 4px;
-}
-
-.vsc-diff-sign {
+.vsc-diff {
   flex: none;
-  width: 16px;
+  max-height: 190px;
+  overflow: auto;
+  padding: 4px 8px 8px 20px;
+  scrollbar-width: thin;
+}
+
+.vsc-diff-message {
+  margin: 6px 0;
   color: var(--vsc-text-dim);
 }
 
-.vsc-diff-del {
+.vsc-diff-title {
+  margin: 2px 0 6px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* The page styles every table of the docs: the view sets each of those properties back. */
+.vsc-diff table {
+  display: table;
+  margin: 0;
+  overflow: visible;
+  border-collapse: collapse;
+  font-family: var(--vp-font-family-mono);
+  font-size: 11.5px;
+  line-height: 17px;
+  font-variant-ligatures: none;
+}
+
+.vsc-diff tr {
+  border: 0;
+  background: none;
+}
+
+.vsc-diff th {
+  border: 0;
+  background: none;
+  padding: 0 6px 2px 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+  text-align: left;
+  color: var(--vsc-text-dim);
+}
+
+.vsc-diff td {
+  border: 0;
+  font-size: inherit;
+  padding: 0;
+  white-space: pre;
+}
+
+.vsc-diff .vsc-diff-no {
+  padding-right: 8px;
+  text-align: right;
+  color: var(--vsc-text-dim);
+  user-select: none;
+}
+
+.vsc-diff-sign {
+  width: 14px;
+  color: var(--vsc-text-dim);
+}
+
+.vsc-diff .vsc-diff-code {
+  padding-right: 12px;
+}
+
+.vsc-diff .is-del,
+.vsc-diff .is-del td {
   background: var(--vsc-diff-del);
 }
 
-.vsc-diff-ins {
+.vsc-diff .is-ins,
+.vsc-diff .is-ins td {
   background: var(--vsc-diff-ins);
 }
 
-.vsc-diff-gap {
-  background: repeating-linear-gradient(-45deg, transparent 0 4px, var(--vsc-border) 4px 5px);
-}
-
-.vsc-split {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-}
-
-.vsc-split .vsc-code + .vsc-code {
-  border-left: 1px solid var(--vsc-border);
-}
-
-.vsc-split :deep(.vsc-line-no) {
-  width: 34px;
-  padding-right: 10px;
+mark {
+  border-radius: 2px;
+  background: var(--vsc-diff-mark);
+  color: inherit;
 }
 </style>

@@ -2,11 +2,11 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import VsCodeLine from './VsCodeLine.vue'
 import VsIcon from './VsIcon.vue'
-import VsMutantDiff from './VsMutantDiff.vue'
+import VsMutantEditor from './VsMutantEditor.vue'
 import VsMutantTree from './VsMutantTree.vue'
 import VsWindow from './VsWindow.vue'
 import { provideMenu, useDemo, useTr } from './demo'
-import { ESCAPED, ESCAPED_KEY, MSI, MUTANT_COUNT } from './mutants'
+import { ESCAPED, ESCAPED_KEY, FILES, MSI, MUTANT_COUNT, findMutant } from './mutants'
 
 /**
  * «Mutation testing setup» of the Mutations view: the five checks, a fix on each failed one, and what the fix does.
@@ -257,10 +257,10 @@ const iconOf = (check: Check) => check.busyOn?.includes(busy.value) ? 'loading' 
           </div>
         </div>
 
-        <VsMutantTree v-else v-model="selected" group-by="file" />
+        <VsMutantTree v-else v-model="selected" group-by="file" :files="FILES" :seconds="7" :applied="[]" />
       </template>
 
-      <VsMutantDiff v-if="done" :mutant="selected" />
+      <VsMutantEditor v-if="done" :file="findMutant(selected)?.file ?? FILES[0]" :cursor="null" :applied="[]" :rerunnable="false" />
       <template v-else-if="config">
         <div class="vsc-tabs">
           <span class="vsc-tab is-active"><VsIcon name="file:json" />infection.json5</span>
