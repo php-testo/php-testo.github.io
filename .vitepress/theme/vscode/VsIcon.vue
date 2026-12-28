@@ -60,11 +60,11 @@ const MASKS = byName(import.meta.glob<string>(['./icons/testo/activity.svg', './
 }
 
 .vsc-icon-dark,
-:global(.dark) .vsc-icon-light {
+.dark .vsc-icon-light {
   display: none !important;
 }
 
-:global(.dark) .vsc-icon-dark {
+.dark .vsc-icon-dark {
   display: block !important;
 }
 
