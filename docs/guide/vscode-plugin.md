@@ -101,6 +101,10 @@ With Testo 0.10.41 or later, every run also writes the HTML report of Testo: one
 
 The button at the end of the summary row in the **Tests** view opens it. Its arrow chooses between a tab of VS Code and the browser, and also reveals the file or copies its path. **Testo: Open Report** opens the report of the latest run from the Command Palette.
 
+Below is the report of the Testo sandbox: its tests cover every status, data sets, retries, and concurrent runs. Switch the tabs and click the tests to see what is inside.
+
+<IdeHtmlReport />
+
 ::: question Can the report open by itself?
 Yes. Click the button while the tests are still running: it turns green, and the report opens as soon as the run finishes. To open it after every run, set `testo.reports.autoOpen` to `tab` or `browser`. Otherwise a notification tells you when the report is ready.
 :::
@@ -155,6 +159,10 @@ The **Mutation Runs** view below lists the kept mutation runs, and a click shows
 The **Infection Options** section above them edits what the next mutation run uses: what to mutate, the git base, the threads, and the flags of Infection. While a run preset is active, the section shows the options of the preset read-only.
 
 Infection also writes an HTML report of its own. **Open Mutation Report** on a coverage or mutation run in the **Tests** or **History** view opens it, in a tab or in the browser, as `testo.reports.openIn` says. The report loads its viewer from a CDN, so it stays empty without the internet.
+
+The report is best read file by file: find a file with a low **Mutation Score**, open it, and look at the escaped mutants right in the code. Try opening `Cart`, then `Discount.php`, and click a red dot.
+
+<IdeMutationReport />
 
 ::: question What can I do with a single mutant?
 - **Rerun Mutants** checks it again, for example once you have made a test stricter.
