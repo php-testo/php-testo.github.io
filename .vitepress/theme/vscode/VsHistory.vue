@@ -11,21 +11,33 @@ const tr = useTr()
 const { events, say, sleep, play } = useDemo()
 const menu = provideMenu()
 
+type Kind = 'run' | 'debug' | 'coverage' | 'mutation'
+
+const KINDS: Record<Kind, { icon: string, rerun: string, en: string, ru: string }> = {
+  run: { icon: 'play', rerun: 'Rerun', en: 'as a plain run', ru: 'обычным прогоном' },
+  debug: { icon: 'debug-alt', rerun: 'Rerun with Debugger', en: 'with the debugger', ru: 'с отладчиком' },
+  coverage: { icon: 'coverage', rerun: 'Rerun with Coverage', en: 'with coverage', ru: 'с покрытием' },
+  mutation: { icon: 'beaker', rerun: 'Rerun with Mutation', en: 'with mutation', ru: 'с мутациями' },
+}
+
 interface Run {
   id: string
   label: string
   at: string
-  kind: 'run' | 'coverage'
+  /** The kind it last ran in: its icon, and what Repeat Run repeats. */
+  kind: Kind
   cases: Case[]
 }
 
 const only = (...names: string[]) => CASES.filter(c => names.includes(c.name))
-const RUNS: Run[] = [
+/** The suite run comes from a CodeLens of testo.php: since 1.4.0 it reruns in any kind, as a run of tests does. */
+const RUNS = ref<Run[]>([
+  { id: 'suite', label: 'Suite Unit', at: '12/27/2026, 4:34:20 PM', kind: 'run', cases: CASES },
   { id: 'dp', label: 'tests/DataProviderTest.php', at: '12/27/2026, 4:33:43 PM', kind: 'coverage', cases: only('DataProviderTest') },
   { id: 'greeter', label: 'tests/GreeterTest.php', at: '12/27/2026, 4:33:07 PM', kind: 'run', cases: only('GreeterTest') },
   { id: 'calc', label: 'tests/CalculatorTest.php', at: '12/27/2026, 4:32:51 PM', kind: 'run', cases: only('CalculatorTest') },
   { id: 'all', label: 'All tests', at: '12/27/2026, 4:32:05 PM', kind: 'run', cases: CASES },
-]
+])
 
 const picked = ref('calc')
 /** How long the history keeps a run, as the extension stores it; a run not listed is `auto`. */
@@ -34,7 +46,7 @@ const pending = ref<string[]>([])
 const selected = ref<string | null>(null)
 const filter = ref<Status | null>(null)
 
-const run = computed(() => RUNS.find(r => r.id === picked.value)!)
+const run = computed(() => RUNS.value.find(r => r.id === picked.value)!)
 const summary = (r: Run) => {
   const tests = leaves(r.cases)
   const failed = tests.filter(t => t.status === 'failed').length
@@ -57,7 +69,8 @@ function repeat(r: Run, ids?: string[]) {
       pending.value = pending.value.slice(1)
       await sleep(180)
     }
-    say(tr(`Repeat Run: ${r.label} ran again`, `Repeat Run: ${r.label} снова запущен`))
+    const how = KINDS[r.kind]
+    say(tr(`${r.label} ran again ${how.en}`, `${r.label} снова запущен ${how.ru}`))
   })
 }
 
@@ -73,11 +86,11 @@ function retain(r: Run, how: keyof typeof RETAIN) {
 }
 
 function rowMenu(event: MouseEvent, r: Run) {
-  const again = (label: string): MenuItem => ({ label, run: () => repeat(r) })
+  const again = (kind: Kind): MenuItem => ({ label: KINDS[kind].rerun, run: () => { r.kind = kind; repeat(r) } })
   menu.open(event, [
     [
       { label: 'Replay', run: () => replay(r) },
-      { label: 'Rerun', items: [['Rerun', 'Rerun with Debugger', 'Rerun with Coverage', 'Rerun with Mutation'].map(again)] },
+      { label: 'Rerun', items: [(['run', 'debug', 'coverage', 'mutation'] as Kind[]).map(again)] },
     ],
     [{ label: 'Mutate' }, { label: 'Mutation Runs…' }],
     [
@@ -105,7 +118,7 @@ function rowMenu(event: MouseEvent, r: Run) {
         </div>
         <div class="vsc-history" role="list">
           <div v-for="r in RUNS" :key="r.id" class="vsc-row" :class="{ 'is-selected': picked === r.id }" style="padding-left: 12px" role="listitem" @click="replay(r)" @contextmenu="rowMenu($event, r)">
-            <VsIcon :name="r.kind === 'coverage' ? 'coverage' : 'play'" :class="passed(r) ? 'vsc-pass' : 'vsc-fail'" />
+            <VsIcon :name="KINDS[r.kind].icon" :class="passed(r) ? 'vsc-pass' : 'vsc-fail'" />
             <span class="vsc-row-label">{{ r.label }}</span>
             <span class="vsc-row-note">{{ r.at }} · {{ summary(r) }}{{ retention[r.id] === 'locked' ? ' · locked' : '' }}</span>
             <span class="vsc-history-actions">
@@ -124,7 +137,7 @@ function rowMenu(event: MouseEvent, r: Run) {
       </div>
     </VsWindow>
     <div class="vsc-caption">
-      <span>{{ tr('Pick a past run and repeat it; a right click on a run locks it, as in the History view.', 'Выберите прошлый прогон и повторите его, а правым кликом закрепите, как во вкладке History.') }}</span>
+      <span>{{ tr('Pick a past run and repeat it. A right click on a run locks it or reruns it in another mode, the Suite Unit run from a CodeLens too.', 'Выберите прошлый прогон и повторите его. Правый клик по прогону закрепит его или перезапустит в другом режиме, в том числе прогон Suite Unit, запущенный из CodeLens.') }}</span>
     </div>
   </div>
 </template>
