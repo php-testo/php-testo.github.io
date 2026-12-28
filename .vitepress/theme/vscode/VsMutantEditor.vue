@@ -124,13 +124,13 @@ const escapedLines = computed(() => new Set(props.file.mutants.filter(m => m.sta
   box-shadow: inset 0 0 0 1px var(--vsc-border);
 }
 
-.is-escaped > span:last-child {
+.is-escaped > :deep(span:last-child) {
   text-decoration: underline wavy #e05555;
   text-decoration-skip-ink: none;
   text-underline-offset: 3px;
 }
 
-:global(.dark) .is-escaped > span:last-child {
+.dark .is-escaped > :deep(span:last-child) {
   text-decoration-color: #c75450;
 }
 

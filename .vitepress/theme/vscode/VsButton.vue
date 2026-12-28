@@ -42,7 +42,7 @@ defineProps<{
   white-space: nowrap;
 }
 
-:global(.dark) .vsc-inline-button {
+.dark .vsc-inline-button {
   border-color: #2b2b2b;
   background: #181818;
   color: #cccccc;
