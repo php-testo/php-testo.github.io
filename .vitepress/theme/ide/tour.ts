@@ -39,7 +39,7 @@ export interface TourStep {
   /** A card for a long list. */
   wide?: boolean
   /** Where the card goes if there is room for it. */
-  side?: 'above' | 'left' | 'corner' | 'middle' | 'still'
+  side?: 'above' | 'left' | 'below' | 'corner' | 'middle' | 'still'
   scene: TourScene
   /** The label of the button, when going on does more than that. */
   next?: string

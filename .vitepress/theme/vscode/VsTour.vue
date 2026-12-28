@@ -10,11 +10,14 @@ import VsMutantDiff from './VsMutantDiff.vue'
 import VsMutantEditor from './VsMutantEditor.vue'
 import VsMutantTree from './VsMutantTree.vue'
 import VsMutationRuns from './VsMutationRuns.vue'
+import VsSetupInstall from './VsSetupInstall.vue'
+import VsSetupList from './VsSetupList.vue'
 import VsTestsView from './VsTestsView.vue'
 import VsWindow from './VsWindow.vue'
 import { provideMenu, useDemo, useTr, type MenuItem } from './demo'
 import { FILES, RUNS as MUTATION_RUNS, findMutant, keyOf } from './mutants'
 import { CASES, leaves, type Case, type Leaf, type RunMode, type Status } from './tests'
+import { CONFIG, setupChecks, setupEvents, startable, typeInstall, type Fix, type SetupState } from './setup'
 import { stepsOf, type TourView } from './tour'
 import '../ide/tour.css'
 import './tour.css'
@@ -75,10 +78,11 @@ const TREE = [
   { depth: 1, name: 'tests', folder: true },
   ...CASES.map(c => ({ depth: 2, name: CASE_FILE[c.name].replace('tests/', ''), path: CASE_FILE[c.name] })),
   { depth: 1, name: 'composer.json' },
-  { depth: 1, name: 'infection.json5' },
+  { depth: 1, name: 'infection.json5', path: 'infection.json5' },
   { depth: 1, name: 'testo.php' },
 ]
-const openable = (path?: string) => !!path && (path === TEST_FILE || FILES.some(f => f.path === path))
+const CONFIG_FILE = 'infection.json5'
+const openable = (path?: string) => !!path && (path === TEST_FILE || path === CONFIG_FILE || FILES.some(f => f.path === path))
 
 function folderMenu(event: MouseEvent, name: string) {
   if (name !== 'tests') return
@@ -166,6 +170,12 @@ function run(ids?: string[], mode: RunMode = 'run') {
     while (pending.value.length) {
       pending.value = pending.value.slice(1)
       await sleep(140)
+    }
+    if (mode === 'mutation' && !startable(setup.value)) {
+      settle(list, 'coverage')
+      if (!views.value.includes('mutations')) views.value = [...views.value, 'mutations']
+      view.value = 'mutations'
+      return say(tr('Infection is not set up yet: the Mutations view lists what is missing', 'Infection ещё не настроен: панель Mutations показывает, чего не хватает'), 'error')
     }
     if (mode === 'mutation' && failedIn(list)) {
       settle(list, 'coverage')
@@ -330,6 +340,83 @@ function groupMenu(event: MouseEvent) {
 
 const isApplied = computed(() => !!mutant.value && applied.value.includes(mutant.value))
 
+// --- the setup of mutation testing
+
+const setup = ref<{ installed: boolean, config: boolean }>({ installed: false, config: false })
+const EVENTS = computed(() => setupEvents(tr))
+/** The newest run with Coverage or Mutation, which the Ready run check looks at. */
+const setupState = computed<SetupState>(() => {
+  const newest = history.value.find(e => e.kind === 'coverage')
+  return { ...setup.value, run: newest && { label: newest.label, passed: passedAll(newest) } }
+})
+const setupBusy = ref(false)
+const installing = ref(false)
+const question = ref(false)
+const terminal = ref<string[] | null>(null)
+const setupSelected = ref<string | null>(null)
+const setupSuggested = computed(() => {
+  if (setupBusy.value || step.value.id !== 'mutation-setup') return null
+  if (!setup.value.installed) return 'infection'
+  if (!setup.value.config) return 'config'
+  return null
+})
+
+function fixSetup(id: Fix) {
+  if (setupBusy.value) return
+  if (id === 'installInfection') question.value = true
+  if (id === 'createConfig') play(createConfig)
+  if (id === 'runAllWithMutation') run(undefined, 'mutation')
+}
+
+function answerInstall(yes: boolean) {
+  question.value = false
+  if (yes) play(install)
+}
+
+async function install() {
+  setupBusy.value = installing.value = true
+  terminal.value = []
+  await typeInstall(line => terminal.value!.push(line), sleep)
+  setup.value = { ...setup.value, installed: true }
+  setupBusy.value = installing.value = false
+  say(EVENTS.value.installed)
+  await sleep(900)
+  say(EVENTS.value.rechecked)
+  await setupDone()
+}
+
+async function createConfig() {
+  setupBusy.value = true
+  await sleep(500)
+  setup.value = { ...setup.value, config: true }
+  setupBusy.value = false
+  openTab(CONFIG_FILE)
+  say(EVENTS.value.config)
+  await setupDone()
+}
+
+/** Once both fixes are made on their step, the tour moves on, leaving a moment to see the checks turn green. */
+async function setupDone() {
+  if (step.value.id !== 'mutation-setup' || !startable(setup.value)) return
+  await sleep(1800)
+  if (step.value.id === 'mutation-setup') goTo(stepIndex('mutation'))
+}
+
+/** «Set it up» of the step: the same fixes, without the question. */
+function autoSetup() {
+  play(async () => {
+    if (!setup.value.installed) await install()
+    if (!setup.value.config) await createConfig()
+  })
+}
+
+function recheck() {
+  const failed = setupChecks(setupState.value).filter(c => !c.passed).length
+  say(failed
+    ? tr(`The setup is checked again: ${failed} of 5 checks fail`, `Настройка проверена заново, проверок не пройдено: ${failed} из 5`)
+    : tr('The setup is checked again: all five checks pass', 'Настройка проверена заново: все пять проверок пройдены'), failed ? 'error' : 'ok')
+}
+
 // --- the History view
 
 function replay(entry: Entry) {
@@ -371,7 +458,9 @@ function goTo(to: number) {
   index.value = to
   menu.close()
   const { scene, id } = step.value
+  if (scene.view === 'mutations' && !views.value.includes('mutations')) views.value = [...views.value, 'mutations']
   if (scene.view && views.value.includes(scene.view)) view.value = scene.view
+  if (id !== 'mutation-setup' && !installing.value) terminal.value = null
   panel.value = launched.value && !!scene.panel
   if (scene.mutationRun && mutated.value) shownRun.value = scene.mutationRun
   if (scene.tab) openTab(scene.tab)
@@ -392,6 +481,7 @@ function restore() {
     settle(idsOf(CASES), 'run')
   }
   if (after('modes')) settle(idsOf(CASES), 'coverage')
+  if (after('mutation-setup')) setup.value = { installed: true, config: true }
   if (after('mutation')) {
     settle(caseIds('GreeterTest'), 'mutation')
     latest.value = casesOf(caseIds('GreeterTest'))
@@ -404,6 +494,7 @@ function next() {
     case 'launch': return run()
     case 'html-button': return openReport()
     case 'modes': return run(undefined, 'coverage')
+    case 'mutation-setup': return autoSetup()
     case 'mutation': return run(caseIds('GreeterTest'), 'mutation')
     default: goTo(index.value + 1)
   }
@@ -411,6 +502,7 @@ function next() {
 
 const waiting = computed(() => {
   if (infection.value) return tr('Infection is running…', 'Infection работает…')
+  if (installing.value && step.value.id === 'mutation-setup') return tr('Composer is installing Infection…', 'Composer устанавливает Infection…')
   if (running.value && ['tests', 'statuses', 'html-button', 'modes', 'mutation'].includes(step.value.id)) return tr('The tests are running…', 'Тесты выполняются…')
   return undefined
 })
@@ -427,6 +519,10 @@ function restart() {
   opened.value = []
   tab.value = null
   applied.value = []
+  setup.value = { installed: false, config: false }
+  setupBusy.value = installing.value = question.value = false
+  terminal.value = null
+  setupSelected.value = null
   goTo(0)
 }
 
@@ -458,7 +554,7 @@ onBeforeUnmount(() => observer?.disconnect())
           <div class="vsc-view-title">Explorer<span class="vsc-tools"><span class="vsc-tool"><VsIcon name="ellipsis" /></span></span></div>
           <div class="vsc-scroll" role="tree">
             <div
-              v-for="item in TREE"
+              v-for="item in TREE.filter(item => item.name !== CONFIG_FILE || setup.config)"
               :key="item.name"
               class="vsc-row"
               :class="{ 'is-selected': item.path && item.path === tab }"
@@ -545,6 +641,17 @@ onBeforeUnmount(() => observer?.disconnect())
         <template v-else>
           <div class="vsc-view-title">Mutations<span class="vsc-tools"><span class="vsc-tool"><VsIcon name="ellipsis" /></span></span></div>
           <div class="vsc-section"><span class="vsc-section-name"><span class="vsc-twisty"><VsIcon name="chevron-right" /></span>Infection Options</span></div>
+          <template v-if="!mutated && !infection">
+            <div class="vsc-section">
+              <span class="vsc-section-name"><span class="vsc-twisty"><VsIcon name="chevron-down" /></span>Mutations</span>
+            </div>
+            <div class="vs-tour-setup" data-tour="setup">
+              <VsSetupList v-model="setupSelected" :state="setupState" :busy="setupBusy" :suggested="setupSuggested" @fix="fixSetup" @start="fixSetup('runAllWithMutation')" @recheck="recheck" />
+            </div>
+            <div class="vsc-section"><span class="vsc-section-name"><span class="vsc-twisty"><VsIcon name="chevron-right" /></span>Mutant Diff</span></div>
+            <div class="vsc-section"><span class="vsc-section-name"><span class="vsc-twisty"><VsIcon name="chevron-right" /></span>Mutation Runs</span></div>
+          </template>
+          <template v-else>
           <div class="vs-tour-mutations" data-tour="mutations-view">
             <div class="vsc-section">
               <span class="vsc-section-name"><span class="vsc-twisty"><VsIcon name="chevron-down" /></span>Mutations</span>
@@ -588,6 +695,7 @@ onBeforeUnmount(() => observer?.disconnect())
               @rerun="id => say(tr(`Rerun Mutation Testing: Infection runs again on the run of «${MUTATION_RUNS.find(r => r.id === id)!.label}»`, `Rerun Mutation Testing: Infection снова запущен на прогоне «${MUTATION_RUNS.find(r => r.id === id)!.label}»`))"
             />
           </div>
+          </template>
         </template>
       </template>
 
@@ -595,7 +703,7 @@ onBeforeUnmount(() => observer?.disconnect())
         <div class="vsc-tabs">
           <span v-for="name in opened" :key="name" class="vsc-tab" :class="{ 'is-active': tab === name }">
             <button type="button" class="vs-tour-tab" @click="tab = name">
-              <VsIcon :name="name === 'html' ? 'indent' : 'file:php'" />{{ titleOf(name) }}<span v-if="name !== 'html'" class="vsc-tab-path">{{ name.split('/')[0] }}/</span>
+              <VsIcon :name="name === 'html' ? 'indent' : name === CONFIG_FILE ? 'file:json' : 'file:php'" />{{ titleOf(name) }}<span v-if="name.includes('/')" class="vsc-tab-path">{{ name.split('/')[0] }}/</span>
             </button>
             <button type="button" class="vs-tour-close" :aria-label="tr('Close', 'Закрыть')" @click="closeTab(name)"><VsIcon name="close" :size="14" /></button>
           </span>
@@ -620,6 +728,9 @@ onBeforeUnmount(() => observer?.disconnect())
               </template>
             </VsCodeLine>
           </div>
+          <div v-else-if="tab === CONFIG_FILE" class="vsc-code">
+            <VsCodeLine v-for="(line, i) in CONFIG" :key="i" :no="i + 1" :text="line" json />
+          </div>
           <IdeHtmlReport v-else-if="tab === 'html'" bare :height="editorHeight" />
           <VsMutantEditor
             v-else-if="tab && mutantFile(tab)"
@@ -642,7 +753,8 @@ onBeforeUnmount(() => observer?.disconnect())
         </div>
       </div>
 
-      <div v-if="panel" class="vsc-panel vs-tour-panel" data-tour="panel">
+      <VsSetupInstall v-if="terminal" part="terminal" :lines="terminal" />
+      <div v-else-if="panel" class="vsc-panel vs-tour-panel" data-tour="panel">
         <div class="vsc-panel-tabs">
           <span class="vsc-panel-tab">Problems</span>
           <span class="vsc-panel-tab">Output</span>
@@ -661,6 +773,10 @@ onBeforeUnmount(() => observer?.disconnect())
           </div>
         </div>
       </div>
+
+      <template #overlay>
+        <VsSetupInstall v-if="question" part="question" @answer="answerInstall" />
+      </template>
     </VsWindow>
 
     <div v-if="exploring" class="tour-exit vs-tour-exit">
@@ -669,7 +785,8 @@ onBeforeUnmount(() => observer?.disconnect())
       <button type="button" class="is-main" @click="toPluginPage">{{ tr('To the extension page', 'К странице о расширении') }}</button>
     </div>
 
-    <TourGuide v-if="!exploring" vscode :step="step" :index="index" :total="steps.length" :waiting="waiting" @next="next" @back="goTo(index - 1)" @restart="restart" @explore="exploring = true" @close="exploring = true" />
+    <!-- A modal question of VS Code covers the whole window, the guide too. -->
+    <TourGuide v-if="!exploring && !question" vscode :step="step" :index="index" :total="steps.length" :waiting="waiting" @next="next" @back="goTo(index - 1)" @restart="restart" @explore="exploring = true" @close="exploring = true" />
 
     <div class="tour-narrow">
       <p>{{ tr('The tour shows the whole window of VS Code and needs a wider screen. Open it on a computer, or read about the extension on its page.', 'В туре показано всё окно VS Code, и для него нужен экран шире. Откройте тур на компьютере или прочитайте о расширении на его странице.') }}</p>
