@@ -24,6 +24,7 @@ const byName = (files: Record<string, string>) => Object.fromEntries(Object.entr
 
 const CODICONS = byName(import.meta.glob<string>('./icons/codicons/*.svg', { query: '?raw', import: 'default', eager: true }))
 const STATUS = byName(import.meta.glob<string>(['./icons/testo/*.svg', '!./icons/testo/activity.svg', '!./icons/testo/mutation.svg'], { query: '?url', import: 'default', eager: true }))
+// The build inlines these small SVGs as data URIs, whose single quotes break an unquoted CSS `url()`.
 const MASKS = byName(import.meta.glob<string>(['./icons/testo/activity.svg', './icons/testo/mutation.svg'], { query: '?url', import: 'default', eager: true }))
 </script>
 
@@ -34,7 +35,7 @@ const MASKS = byName(import.meta.glob<string>(['./icons/testo/activity.svg', './
       <img class="vsc-icon-light" :src="kind.light" alt="">
       <img class="vsc-icon-dark" :src="kind.dark" alt="">
     </template>
-    <span v-else-if="kind.type === 'mask'" class="vsc-icon-mask" :style="{ '--vsc-icon-url': `url(${kind.url})` }" />
+    <span v-else-if="kind.type === 'mask'" class="vsc-icon-mask" :style="{ '--vsc-icon-url': `url(${JSON.stringify(kind.url)})` }" />
     <span v-else class="vsc-seti" :class="`vsc-seti-${kind.ext}`" />
   </span>
 </template>
