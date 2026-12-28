@@ -1,7 +1,7 @@
 ---
 outline: [2, 3]
 faqLevel: false
-llms_description: "How to run, debug and measure Testo tests in VS Code with the Testo PHP extension: installation, running tests from the gutter, the Testing view and code lenses, the Testo sidebar with the eight Testo statuses, status counters as filters and test output split into channel tabs, the HTML reports of Testo and Infection, Xdebug debugging, coverage with Xdebug, PCOV or Turbocov, mutation testing with Infection and its setup checks, run history, settings, run presets and PHP in Docker"
+llms_description: "How to run, debug and measure Testo tests in VS Code with the Testo PHP extension: installation, running tests from the gutter, the Testing view and code lenses, editor help while writing tests and the config (templates, group name completion, links for FinderConfig and SuiteConfig paths), the Testo sidebar with the eight Testo statuses, status counters as filters and test output split into channel tabs, the HTML reports of Testo and Infection, Xdebug debugging, coverage with Xdebug, PCOV or Turbocov, mutation testing with Infection, its setup checks, the Mutations, Mutation Runs and Mutant Diff views and Infection Options, run history, settings, run presets and PHP in Docker"
 ---
 
 # VS Code Extension
@@ -31,12 +31,20 @@ There are several ways to run the tests:
 - **From the editor.** Each test, class, and data set gets a run icon in the gutter.
 - **From the Testing view.** Run everything, a file, a class, a method, a function, or one data set. Rerun the failed tests or stop the run at any moment.
 - **From the Explorer.** **Run Testo Tests** in the context menu of a file or folder runs the tests inside it.
-- **From the code lenses.** **Run group** stands above each <attr>\Testo\Filter\Group</attr>, **Run suite** above each <class>\Testo\Application\Config\SuiteConfig</class>, and **Run all** above the <class>\Testo\Application\Config\ApplicationConfig</class> of the config file.
+- **From the code lenses.** **Run group** stands above each <attr>\Testo\Filter\Group</attr>, **Run suite** above each <class>\Testo\Application\Config\SuiteConfig</class>, and **Run all** above the <class>\Testo\Application\Config\ApplicationConfig</class>. Every Testo config file gets **Run suite** and **Run all**, even one that `testo.php` does not reach, and they run with that file as `--config`.
 - **From the Run and Debug view.** Launch configurations of type `testo` run all tests, the current file, or the test under the cursor. F5 debugs them.
 
 The test tree follows your edits as you type. It knows the rules of Testo: <attr>\Testo\Test</attr>, test classes, <attr>\Testo\Inline\TestInline</attr>, <attr>\Testo\Bench</attr>, naming conventions, inherited tests, and data providers.
 
 When a test fails, the editor shows Testo's message, the diff of the expected and actual values, and the line of the failed assertion.
+
+## Writing Tests {#writing-tests}
+
+The extension also helps while you write tests and the config:
+
+- **Templates.** In a test class, completion offers `test`, `data`, and `bench`: a test method, a data provider, and a benchmark. **Testo: New Test…** in the context menu of a folder creates a test file, and **Testo: New Test for Class** creates a test for a class, with a test method for each public method you pick.
+- **Groups.** Inside the string of <attr>\Testo\Filter\Group</attr>, completion offers the group names your tests already use.
+- **Paths in the config.** The paths in <class>\Testo\Application\Config\FinderConfig</class> and in the locations of <class>\Testo\Application\Config\SuiteConfig</class> are links to their files and folders. Completion offers the folders, and a path that does not exist gets a warning.
 
 ## The Testo Sidebar {#testo-sidebar}
 
@@ -44,7 +52,7 @@ The **Testing** view of VS Code knows only four outcomes of a test. Testo tells 
 
 <VsTests />
 
-**Run All Tests** and **Rerun** in the toolbar have an arrow that starts the same run in another mode: with the debugger, with coverage, or with mutation testing. A right click on a test in the tree does the same for that test alone.
+**Run All Tests** and **Rerun** in the toolbar have an arrow that starts the same run in another mode: with the debugger, with coverage, or with mutation testing. A right click on a test, a data set, a class, or a file in the tree reruns just that part, in any of these modes or with a named run configuration. The same menu jumps to its source and shows its output.
 
 The first item of the tree is the result of the whole run. Hover over the total to see how many assertions the tests made, and over the time to see where it went: the preparation before the first test, the tests themselves, and the final work such as building reports. When tests run concurrently, the tooltip also shows the gain.
 
@@ -138,7 +146,13 @@ The list checks itself again whenever a fix finishes, the files change, or a run
 
 <VsMutations />
 
-**Show Only Escaped** leaves only the changes your tests did not notice. In the editor, each line with a mutant gets an icon in the gutter, and the escaped code is underlined.
+**Show Only Escaped** leaves only the changes your tests did not notice. A click on a mutant selects it, and a double click or Enter opens its source with the cursor where the mutation starts.
+
+In the editor, each line with a mutant gets an icon in the gutter, and the escaped code is underlined. Hover over the line to see its mutants, or right-click its number and choose **Mutants on This Line…** to rerun, apply, or ignore them.
+
+The **Mutation Runs** view below lists the kept mutation runs, and a click shows one of them. A right click pins a run, opens its report, reruns its mutation testing, or selects its Testo run in the **History** view.
+
+The **Infection Options** section above them edits what the next mutation run uses: what to mutate, the git base, the threads, and the flags of Infection. While a run preset is active, the section shows the options of the preset read-only.
 
 Infection also writes an HTML report of its own. **Open Mutation Report** on a coverage or mutation run in the **Tests** or **History** view opens it, in a tab or in the browser, as `testo.reports.openIn` says. The report loads its viewer from a CDN, so it stays empty without the internet.
 
@@ -155,7 +169,7 @@ Yes. **Mutate This File** and **Mutate This Folder** in the context menu of the 
 
 ## Run History {#run-history}
 
-The **History** view of the Testo sidebar keeps your latest runs. **Replay** shows an earlier run in the **Tests** view just as it was, without running anything. **Repeat Run** starts it anew.
+The **History** view of the Testo sidebar keeps your latest runs. **Replay** shows an earlier run in the **Tests** view just as it was, without running anything. **Repeat Run** starts it anew, and **Rerun** in its menu starts it with the debugger, with coverage, or with mutation testing.
 
 <VsHistory />
 
@@ -168,5 +182,7 @@ The **Settings** section of the Testo sidebar edits the main options without tou
 <VsSettings />
 
 The **Preset** list picks a run preset of the folder. A preset is a `.run.xml` file in the project: commit it, and the whole team gets the same runs. You can edit, save, and create presets right in the sidebar. **Testo: Edit Run Configurations** opens a form with every option of a run.
+
+The **Filter** fields pick the tests by suites, types, and included or excluded groups. Suites and types are suggested from the Testo config of the folder. On **Default**, they set the filter of the folder, which applies when the whole folder runs and no preset is active.
 
 If PHP runs in Docker, set `testo.commandPrefix` to the command that reaches the container and `testo.pathMappings` to where the project is mounted in it. Every setting is described in the [settings reference](https://github.com/php-testo/vscode-plugin/blob/1.x/docs/settings.md) of the extension.
