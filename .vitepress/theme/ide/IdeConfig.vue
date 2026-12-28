@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import IdeIcon from './IdeIcon.vue'
 import { UNIT } from './unit'
 import './ide.css'
@@ -100,7 +100,7 @@ const outside = (event: Event) => {
   if (!target.closest('.ide-config-picker, .ide-config-add')) closePicker()
   if (!target.closest('.ide-config-place, .ide-config-gear')) placing.value = false
 }
-addEventListener('pointerdown', outside)
+onMounted(() => addEventListener('pointerdown', outside))
 onBeforeUnmount(() => removeEventListener('pointerdown', outside))
 
 const form = ref<HTMLElement>()

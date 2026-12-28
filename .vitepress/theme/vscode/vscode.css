@@ -33,6 +33,7 @@
   --vsc-badge: #005fb8;
   --vsc-diff-del: #ffcecb;
   --vsc-diff-ins: #dcefd3;
+  --vsc-diff-mark: #0000001f;
   --vsc-cover: #2ea04366;
   --vsc-uncover: #f8514966;
   --vsc-code-keyword: #0000ff;
@@ -92,6 +93,7 @@
   --vsc-badge: #0078d4;
   --vsc-diff-del: #f8514933;
   --vsc-diff-ins: #2ea04333;
+  --vsc-diff-mark: #ffffff2e;
   --vsc-cover: #2ea04399;
   --vsc-uncover: #f8514999;
   --vsc-code-keyword: #569cd6;
@@ -758,3 +760,94 @@
 .vsc-tok-variable { color: var(--vsc-code-variable); }
 .vsc-tok-key { color: var(--vsc-code-key); }
 .vsc-tok-comment { color: var(--vsc-code-comment); }
+
+/* The fields of a settings form: the Settings and Infection Options views */
+.vsc .vsc-form {
+  padding: 4px 12px 12px 20px;
+}
+
+.vsc .vsc-field {
+  display: grid;
+  grid-template-columns: 16px minmax(120px, 1fr) minmax(0, 1.3fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+}
+
+.vsc .vsc-field input[type="checkbox"] {
+  justify-self: start;
+  accent-color: var(--vsc-button);
+}
+
+.vsc .vsc-field-buttons {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 4px 24px;
+}
+
+.vsc .vsc-field-buttons .vsc-button:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+.vsc .vsc-input {
+  height: 26px;
+  min-width: 0;
+  padding: 0 6px;
+  border: 1px solid var(--vsc-input-border);
+  border-radius: 2px;
+  background: var(--vsc-input);
+  color: var(--vsc-text);
+  font: inherit;
+}
+
+.vsc select.vsc-input {
+  appearance: none;
+  padding-right: 24px;
+  background: var(--vsc-input) no-repeat right 6px center / 12px url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27 fill=%27none%27 stroke=%27%23888%27 stroke-width=%271.4%27%3E%3Cpath d=%27M4 6l4 4 4-4%27/%3E%3C/svg%3E");
+}
+
+.vsc .vsc-input:focus {
+  outline: 1px solid var(--vsc-focus);
+  outline-offset: -1px;
+}
+
+.vsc .vsc-input:disabled {
+  opacity: .6;
+}
+
+.vsc .vsc-with-button {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vsc .vsc-with-button .vsc-input {
+  flex: 1;
+  width: 0;
+}
+
+.vsc .vsc-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vsc .vsc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px 0 6px;
+  border-radius: 3px;
+  background: var(--vsc-secondary);
+  line-height: 20px;
+}
+
+.vsc .vsc-group {
+  margin: 8px 0 2px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--vsc-text-dim);
+}

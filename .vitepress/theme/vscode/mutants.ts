@@ -135,3 +135,46 @@ export function findMutant(key: string | null): { file: SourceFile, mutant: Muta
   }
   return undefined
 }
+
+/** A kept mutation run of the Mutation Runs view, with the files its Testo run covered. */
+export interface MutationRun {
+  id: string
+  /** The label of the Testo run it came from. */
+  label: string
+  at: string
+  seconds: number
+  files: SourceFile[]
+  report: boolean
+}
+
+export const RUNS: MutationRun[] = [
+  { id: 'all', label: 'All tests', at: '12/28/2026, 11:42:10 AM', seconds: 7, files: FILES, report: true },
+  { id: 'discount', label: 'tests/DiscountTest.php', at: '12/28/2026, 11:31:55 AM', seconds: 2, files: FILES.slice(0, 1), report: false },
+  { id: 'greeter', label: 'tests/GreeterTest.php', at: '12/27/2026, 5:02:37 PM', seconds: 2, files: FILES.slice(2, 3), report: true },
+]
+
+/** The figures of a run, as the Mutations view and the Mutation Runs view write them. */
+export function scoreOf(files: SourceFile[]) {
+  const all = files.flatMap(f => f.mutants)
+  const escaped = all.filter(m => m.status === 'Escaped').length
+  return { total: all.length, escaped, msi: Math.floor((all.length - escaped) / all.length * 100) }
+}
+
+/** The worst status first, as a line's mark and its list of mutants put them. */
+export const byWorst = (a: Mutant, b: Mutant) => (a.status === 'Escaped' ? 0 : 1) - (b.status === 'Escaped' ? 0 : 1)
+
+/** The lines Infection's diff of a mutant shows: three lines of context around the change, numbered as in the file. */
+export function snippetOf(file: SourceFile, mutant: Mutant) {
+  const first = Math.max(1, mutant.line - 3)
+  const last = Math.min(file.code.length, mutant.line + 3)
+  return { first, lines: file.code.slice(first - 1, last) }
+}
+
+/** The part of a changed line that differs from the original: what the Mutant Diff marks. */
+export function changedPart(original: string, mutated: string): [string, string, string] {
+  let head = 0
+  while (head < original.length && original[head] === mutated[head]) head++
+  let tail = 0
+  while (tail < mutated.length - head && original[original.length - 1 - tail] === mutated[mutated.length - 1 - tail]) tail++
+  return [mutated.slice(0, head), mutated.slice(head, mutated.length - tail), mutated.slice(mutated.length - tail)]
+}
