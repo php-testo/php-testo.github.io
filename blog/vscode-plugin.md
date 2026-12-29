@@ -35,3 +35,7 @@ Once the run is over, the escaped mutants are underlined right in your code, and
 ## Learn more
 
 The extension also keeps a history of your runs, runs presets from `.run.xml` files, and runs PHP in Docker. The [VS Code extension](/docs/guide/vscode-plugin.md) page goes through all of it, with more live panels.
+
+Or try it before you install: the interactive tour goes from the first run to mutation testing.
+
+<IdeTourCard vscode />
